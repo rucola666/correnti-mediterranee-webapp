@@ -6,7 +6,8 @@ import { ulid } from 'ulid';
 import { percorsiArchivio, leggiImpostazioni, RADICE_REPO, APP_ID } from './archivio.js';
 import { dentro, errore, leggiJson, scriviJson } from './fs-sicuro.js';
 import { analizzaCandidato, cartellaCandidato, archiviaCandidato } from './candidati.js';
-import { rileva, preparaMaster, salvaTassonomia, ESTENSIONI } from './rilevamento.js';
+import sharp from 'sharp';
+import { rileva, preparaMaster, salvaTassonomia, ESTENSIONI, sha256File, qualita, stampaMaxCm, LATO_MASTER } from './rilevamento.js';
 import { componiCodice, nomeCartella } from '../shared/schema/codice.js';
 import {
   oggetto as schemaOggetto, nativi as schemaNativi, aggiunti as schemaAggiunti, ricette as schemaRicette,
@@ -435,4 +436,76 @@ export async function percorsoFile(radice, uid, rel) {
   const ok = rel.startsWith('tassonomie/') || rel.startsWith('web/') || masters.includes(rel);
   if (!ok) throw errore(403, 'File non disponibile');
   return dentro(dir, rel);
+}
+
+// ---------- ritagli (cap. 4, D9) ----------
+
+/** Immagine sorgente di un ritaglio: sempre un'immagine intera, mai un altro ritaglio. */
+function sorgenteRitaglio(oggetto, id) {
+  const img = oggetto.immagini.find((i) => i.id === id);
+  if (!img) throw errore(404, 'Immagine non trovata');
+  if (img.derivata_da) throw errore(400, 'Si ritaglia dall\'immagine intera, non da un altro ritaglio');
+  if (!img.file?.startsWith('originali/')) throw errore(400, 'Originale non disponibile');
+  return img;
+}
+
+/**
+ * L'originale per l'interfaccia di ritaglio (l'unico punto in cui si vede, D9): JPEG orientato,
+ * lato lungo ≤ 2000 px. Le coordinate del ritaglio restano in pixel dell'originale orientato.
+ */
+export async function anteprimaOriginale(radice, uid, id) {
+  const dir = await trovaCartella(radice, uid);
+  const img = sorgenteRitaglio(await leggiJson(path.join(dir, 'oggetto.json')), id);
+  return sharp(path.join(dir, img.file)).rotate()
+    .resize({ width: 2000, height: 2000, fit: 'inside', withoutEnlargement: true })
+    .flatten({ background: '#ffffff' }).jpeg({ quality: 85 }).toBuffer();
+}
+
+/**
+ * Crea un ritaglio dall'originale: lavoro/<id>.png (mai ingrandito, ridotto oltre 4961 px),
+ * voce in oggetto.json con derivata_da e rettangolo, voce in nativi.json con le sue caratteristiche.
+ * Poi il ritaglio passa dai passi c (tassonomie) e d (tag) come un'immagine qualsiasi.
+ */
+export async function creaRitaglio(radice, uid, { da, x, y, w, h }) {
+  return inFila(uid, async () => {
+    let dir = await trovaCartella(radice, uid);
+    const imp = await leggiImpostazioni(radice);
+    const oggetto = await leggiJson(path.join(dir, 'oggetto.json'));
+    const nativi = await leggiJson(path.join(dir, 'nativi.json'));
+    const src = sorgenteRitaglio(oggetto, da);
+    const ns = nativi.immagini.find((i) => i.id === da);
+    const r = Object.fromEntries(Object.entries({ x, y, w, h }).map(([k, v]) => [k, Math.round(Number(v))]));
+    if (Object.values(r).some((v) => !Number.isFinite(v)) || r.x < 0 || r.y < 0 || r.w < 1 || r.h < 1) throw errore(400, 'Rettangolo non valido');
+    r.w = Math.min(r.w, ns.larghezza - r.x); r.h = Math.min(r.h, ns.altezza - r.y);
+    if (r.w < 16 || r.h < 16) throw errore(400, 'Il ritaglio è troppo piccolo (almeno 16 × 16 pixel dell\'originale)');
+
+    // lo stesso rettangolo (con qualche pixel di tolleranza) è lo stesso ritaglio (cap. 4)
+    const toll = Math.max(4, Math.round(Math.max(ns.larghezza, ns.altezza) * 0.005));
+    const uguale = oggetto.immagini.find((i) => i.derivata_da === da && i.ritaglio
+      && ['x', 'y', 'w', 'h'].every((k) => Math.abs(i.ritaglio[k] - r[k]) <= toll));
+    if (uguale) throw errore(409, `Questo ritaglio esiste già: ${uguale.id}`);
+
+    const usati = oggetto.immagini.filter((i) => i.id.startsWith(`${da}-r`)).map((i) => Number(i.id.split('-r')[1]));
+    const id = `${da}-r${String(Math.max(0, ...usati) + 1).padStart(2, '0')}`;
+    const rel = `lavoro/${id}.png`;
+    await fs.mkdir(path.join(dir, 'lavoro'), { recursive: true });
+    const lato = Math.max(r.w, r.h), ridotto = lato > LATO_MASTER;
+    let p = sharp(path.join(dir, src.file)).rotate().extract({ left: r.x, top: r.y, width: r.w, height: r.h });
+    if (ridotto) p = p.resize({ width: LATO_MASTER, height: LATO_MASTER, fit: 'inside', kernel: 'lanczos3', withoutEnlargement: true });
+    const info = await p.toColourspace('srgb').png({ compressionLevel: 6 }).toFile(path.join(dir, rel));
+    const sha256 = await sha256File(path.join(dir, rel));
+
+    oggetto.immagini.push({ id, file: rel, sha256, derivata_da: da, ritaglio: r, master: { file: rel, lato_lungo: Math.max(info.width, info.height), ridotto } });
+    nativi.immagini.push({
+      id, file_originale: ns.file_originale, sha256, formato: 'png', larghezza: r.w, altezza: r.h,
+      megapixel: Math.round((r.w * r.h) / 1e4) / 100, peso_byte: info.size, dpi_dichiarati: ns.dpi_dichiarati ?? null, canali: info.channels,
+      data_ripresa: ns.data_ripresa ?? null, fotocamera: ns.fotocamera ?? null,
+      qualita: qualita(lato), stampa_max_cm: stampaMaxCm(lato), derivata_da: da,
+    });
+    schemaNativi.parse(nativi);
+    await scriviJson(path.join(dir, 'nativi.json'), nativi);
+    dir = await salvaOggetto(radice, dir, oggetto, imp.archivista);
+    await registro(dir, { da: imp.archivista, azione: 'ritaglio', immagine: id, derivata_da: da, ritaglio: r, rev: oggetto.revisione });
+    return { id, ...(await leggiOggetto(radice, uid)) };
+  });
 }

@@ -264,7 +264,12 @@ function apriScheda(o, idImmagine) {
   let img = o.immagini.find((i) => i.id === idImmagine) ?? o.immagini[0];
   let q = vista.quadrante;
   const grande = el('div', { class: 'grande' });
-  const disegnaGrande = () => grande.replaceChildren(figura(o, img, q));
+  const ritaglia = el('a', { class: 'pulsante' }, t('archivio.ritaglia'));
+  const disegnaGrande = () => {
+    grande.replaceChildren(figura(o, img, q));
+    // si ritaglia sempre dall'immagine intera: da un ritaglio si riparte dalla sua sorgente
+    ritaglia.href = `/ritaglia/?uid=${o.uid}&img=${img.derivata_da ?? img.id}`;
+  };
   const quadranti = pulsanti(QUADRANTI.map((x) => [x, nomeQuadrante(x)]), q, (v) => { q = v; disegnaGrande(); }, { class: 'pulsanti quadranti' });
   const miniature = el('div', { class: 'miniature' }, o.immagini.map((i) => el('button', {
     type: 'button', 'aria-pressed': String(i.id === img.id), 'aria-label': i.id,
@@ -296,7 +301,8 @@ function apriScheda(o, idImmagine) {
         el('div', { class: 'riga' },
           el('a', { class: 'pulsante', href: `/registra/?uid=${o.uid}&passo=b` }, riprendi ? t('registra.riprendi') : t('archivio.modifica_dati')),
           riprendi ? null : el('a', { class: 'pulsante', href: `/registra/?uid=${o.uid}&passo=d` }, t('archivio.modifica_tag')),
-          riprendi ? null : el('a', { class: 'pulsante', href: `/registra/?uid=${o.uid}&passo=c` }, t('archivio.tassonomie')))))));
+          riprendi ? null : el('a', { class: 'pulsante', href: `/registra/?uid=${o.uid}&passo=c` }, t('archivio.tassonomie')),
+          riprendi ? null : ritaglia)))));
   disegnaGrande();
   scheda.showModal();
 }

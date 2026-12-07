@@ -190,7 +190,8 @@
     "fatto_testo": "La cartella è nell'archivio. Puoi modificarla quando vuoi.",
     "un_altro": "Registra un altro oggetto",
     "home": "Torna alla home",
-    "lotto_caricato": "candidati pronti"
+    "lotto_caricato": "candidati pronti",
+    "ritaglia": "Ritaglia un dettaglio"
   },
   "archivio": {
     "titolo": "Archivio",
@@ -284,6 +285,26 @@
       "supporto": "Supporto",
       "tecnica_foto": "Tecnica fotografica",
       "luogo_ripresa": "Luogo di ripresa"
-    }
+    },
+    "ritaglia": "Ritaglia un dettaglio",
+    "ritaglio_di": "ritaglio di"
+  },
+  "ritaglia": {
+    "titolo": "Ritaglia un dettaglio",
+    "intro": "Trascina sull'immagine per scegliere il dettaglio; poi sposta il riquadro o tira gli angoli. Il ritaglio è una nuova immagine dell'oggetto: avrà le sue tassonomie e i suoi tag.",
+    "solo_qui": "Questa è l'unica schermata in cui si vede l'originale.",
+    "sorgente": "Immagine da ritagliare",
+    "selezione": "Selezione",
+    "nessuna_selezione": "Nessuna selezione: trascina sull'immagine.",
+    "px_originale": "px dell'originale",
+    "qualita": "qualità",
+    "stampa_max": "stampa max",
+    "crea": "Crea il ritaglio e passa alle tassonomie",
+    "annulla": "Annulla",
+    "tutta": "Seleziona tutto",
+    "creazione": "Creazione del ritaglio…",
+    "ritagli_esistenti": "Ritagli già fatti",
+    "nessun_ritaglio": "Nessun ritaglio da questa immagine.",
+    "solo_intere": "Questa immagine è già un ritaglio: si ritaglia solo dalle immagini intere."
   }
 }

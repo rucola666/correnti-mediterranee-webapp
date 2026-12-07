@@ -166,3 +166,7 @@ progress { accent-color: var(--grigio-90); }
 .segnaposto { background: var(--grigio-05); color: var(--grigio-50); border: 1px dashed var(--grigio-30); }
 button.elemento { background: none; border: 1px solid transparent; }
 button.elemento:hover { border-color: var(--grigio-15); }
+/* Ritaglio: riquadro di selezione sopra l'originale (bordo bianco e nero, si vede su ogni immagine) */
+.riquadro { border: 2px solid var(--bianco); outline: 1px solid var(--nero); box-shadow: 0 0 0 9999px rgb(15 18 21 / 0.45); }
+.maniglia { background: var(--bianco); border: 1px solid var(--nero); }
+.pulsante[aria-current="true"] { border: var(--bordo-forte); }

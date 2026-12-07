@@ -417,7 +417,16 @@ async function passoC(dati, attiva) {
     return createImageBitmap(await r.blob(), { imageOrientation: 'from-image' });
   };
 
-  editorAttivo = await creaEditor(contenitore, { ricetta: dati.tassonomie[corrente] ?? undefined });
+  // un ritaglio parte dalla ricetta della sua immagine intera (senza le correzioni a pennello, che valgono solo lì)
+  const daSorgente = (id) => {
+    const v = o.immagini.find((i) => i.id === id), base = v?.derivata_da && dati.tassonomie[v.derivata_da];
+    if (!base) return undefined;
+    const r = structuredClone(base);
+    if (r.sfondo) r.sfondo.correzioni = [];
+    delete r.creato_da; delete r.creato_il;
+    return r;
+  };
+  editorAttivo = await creaEditor(contenitore, { ricetta: dati.tassonomie[corrente] ?? daSorgente(corrente) });
   const editor = editorAttivo;
   await editor.carica(await caricaImmagine(corrente));
 
@@ -561,7 +570,8 @@ async function passoD(dati) {
     ...o.immagini.map((i) => {
       agg.immagini[i.id] ??= {};
       return el('section', { class: 'pannello tag-immagine' },
-        el('figure', {}, el('img', { src: copertina(i.id), alt: i.id, class: 'carta' }), el('figcaption', { class: 't-dato' }, i.id)),
+        el('figure', {}, el('img', { src: copertina(i.id), alt: i.id, class: 'carta' }), el('figcaption', { class: 't-dato' }, i.id),
+          i.derivata_da ? null : el('a', { href: `/ritaglia/?uid=${o.uid}&img=${i.id}`, class: 't-didascalia' }, t('registra.ritaglia'))),
         bloccoTag(agg.immagini[i.id], 'immagine'));
     }),
     errore,

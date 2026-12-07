@@ -1,6 +1,7 @@
 // Applicazione Express: API su archivio/ + file statici della webapp (cap. 1, C1).
 import express from 'express';
 import path from 'node:path';
+import { appendFile } from 'node:fs/promises';
 import sharp from 'sharp';
 import { RADICE_REPO, APP_ID, preparaArchivio, leggiImpostazioni, aggiornaImpostazioni, percorsiArchivio } from './archivio.js';
 import { leggiJson, dentro, errore } from './fs-sicuro.js';
@@ -85,11 +86,15 @@ export async function creaApp({ archivio = path.join(RADICE_REPO, 'archivio') } 
   app.use('/', statico('app'));
 
   // ---------- errori in italiano semplice ----------
-  app.use((err, _req, res, _next) => {
+  app.use((err, req, res, _next) => {
     let status = err.status ?? err.statusCode ?? (err.name === 'ZodError' ? 400 : 500);
     if (err.type === 'entity.too.large') status = 413;
-    if (status >= 500) console.error(err);
-    const msg = status >= 500 ? 'Qualcosa non ha funzionato sul server. Riprova.'
+    if (status >= 500) {
+      console.error(err);
+      // registro degli errori nell'archivio, per poterli ritrovare dopo
+      appendFile(path.join(archivio, 'errori.log'), `${new Date().toISOString()} ${req.method} ${req.originalUrl}\n${err.stack ?? err}\n\n`).catch(() => {});
+    }
+    const msg = status >= 500 ? `Qualcosa non ha funzionato sul server (${err.message ?? err}). Riprova.`
       : err.name === 'ZodError' ? `Dati non validi: ${err.issues?.map((i) => `${i.path.join('.')} ${i.message}`).join('; ')}`
       : status === 413 ? 'File troppo grande' : err.message;
     res.status(status).json({ errore: msg });

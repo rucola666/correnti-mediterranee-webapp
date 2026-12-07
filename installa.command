@@ -39,4 +39,6 @@ mkdir -p archivio/in-arrivo archivio/registrati
 
 echo
 echo "Fatto. Per aprire l'archivio fai doppio clic su avvia.command"
-read -n 1 -s -r -p "Premi un tasto per chiudere."
+# senza terminale (es. GitHub Actions) non aspetta un tasto
+[ -t 0 ] && read -n 1 -s -r -p "Premi un tasto per chiudere."
+exit 0

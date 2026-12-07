@@ -9,7 +9,7 @@
   },
   "scripts": {
     "start": "node server/index.js",
-    "test": "node --test test/",
+    "test": "node --test test/*.test.js",
     "unisci": "node scripts/unisci-archivi.js",
     "sito": "node scripts/costruisci-sito.js"
   },

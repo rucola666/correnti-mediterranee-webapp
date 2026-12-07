@@ -6,6 +6,7 @@ import sharp from 'sharp';
 import { RADICE_REPO, APP_ID, preparaArchivio, leggiImpostazioni, aggiornaImpostazioni, percorsiArchivio } from './archivio.js';
 import { leggiJson, dentro, errore } from './fs-sicuro.js';
 import { siglaArchivista } from '../shared/schema/codice.js';
+import { indiceArchivio, elencaViste, salvaVista, eliminaVista } from './indice.js';
 import { creaCandidato, scriviFileCandidato, elencaCandidati, analizzaCandidato, cartellaCandidato } from './candidati.js';
 import {
   registraCandidato, leggiOggetto, elencaOggetti, aggiornaNativi, leggiGps, trovaCartella,
@@ -55,6 +56,10 @@ export async function creaApp({ archivio = path.join(RADICE_REPO, 'archivio') } 
   });
 
   // oggetti
+  api.get('/indice', async (_req, res) => res.json(await indiceArchivio(archivio)));
+  api.get('/viste', async (_req, res) => res.json(await elencaViste(archivio)));
+  api.post('/viste', async (req, res) => res.json(await salvaVista(archivio, req.body ?? {})));
+  api.delete('/viste/:nome', async (req, res) => res.json(await eliminaVista(archivio, req.params.nome)));
   api.get('/oggetti', async (_req, res) => res.json(await elencaOggetti(archivio)));
   api.post('/oggetti', async (req, res) => res.json(await registraCandidato(archivio, req.body ?? {})));
   api.get('/oggetti/:uid', async (req, res) => res.json(await leggiOggetto(archivio, req.params.uid)));

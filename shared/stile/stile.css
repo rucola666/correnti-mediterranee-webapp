@@ -116,7 +116,7 @@ button.primario { background: var(--grigio-90); color: var(--bianco); border-col
 button.primario:hover:not(:disabled) { background: var(--nero); }
 button:disabled { color: var(--grigio-50); border-color: var(--grigio-15); background: var(--grigio-05); cursor: not-allowed; }
 button[aria-pressed="true"] { border: var(--bordo-forte); }
-input[type="text"], input[type="number"], select, textarea {
+input[type="text"], input[type="number"], input[type="search"], select, textarea {
   background: var(--grigio-05); border: var(--bordo-sottile); border-radius: var(--raggio);
   min-height: 36px; padding: 6px 10px;
 }
@@ -159,3 +159,10 @@ progress { accent-color: var(--grigio-90); }
 .proposto { border: 2px dashed var(--grigio-50); }
 .chip { background: var(--grigio-05); border: var(--bordo-sottile); border-radius: var(--raggio); }
 .chips { background: var(--bianco); border: var(--bordo-sottile); border-radius: var(--raggio); }
+
+/* Archivio: da dove viene una corrispondenza. Catalogo = contorno chiaro, noi = pieno scuro */
+.marca-catalogo { background: var(--bianco); color: var(--grigio-70); border: var(--bordo); border-radius: var(--raggio); }
+.marca-noi { background: var(--grigio-90); color: var(--bianco); border: 1px solid var(--grigio-90); border-radius: var(--raggio); }
+.segnaposto { background: var(--grigio-05); color: var(--grigio-50); border: 1px dashed var(--grigio-30); }
+button.elemento { background: none; border: 1px solid transparent; }
+button.elemento:hover { border-color: var(--grigio-15); }

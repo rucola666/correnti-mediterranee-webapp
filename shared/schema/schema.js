@@ -255,6 +255,7 @@ export const ricette = z.looseObject({
 const condizione = z.lazy(() => z.union([
   z.looseObject({ tutti: z.array(condizione) }),
   z.looseObject({ qualsiasi: z.array(condizione) }),
+  z.looseObject({ non: condizione }),
   z.looseObject({ campo: testo }), // uguale | contiene | da | a …
 ]));
 

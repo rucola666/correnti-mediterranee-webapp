@@ -262,6 +262,8 @@ function costruisciSfondo() {
   const attivo = el('input', { type: 'checkbox', checked: sf.attivo });
   const tele = el('div', { class: `tela-maschera scacchiera${sf.attivo ? '' : ' spenta'}` });
   attivo.addEventListener('change', () => { sf.attivo = attivo.checked; tele.classList.toggle('spenta', !sf.attivo); inviaContesto(); });
+  const trasp = el('input', { type: 'checkbox', checked: sf.trasparente !== false });
+  trasp.addEventListener('change', () => { sf.trasparente = trasp.checked; QUADRANTI.forEach(calcola); });
 
   const telaMaschera = el('canvas', { 'aria-label': t('tassonomie.maschera') });
   const sopra = el('canvas', { class: 'sopra' });
@@ -313,6 +315,8 @@ function costruisciSfondo() {
       el('h2', { class: 't-sottotitolo' }, d.nome),
       el('p', { class: 't-didascalia' }, d.descrizione),
       el('label', {}, attivo, ' ', t('tassonomie.sfondo_attiva')),
+      el('label', { title: t('tassonomie.sfondo_trasparente_aiuto') }, trasp, ' ', t('tassonomie.sfondo_trasparente')),
+      el('p', { class: 't-didascalia' }, t('tassonomie.sfondo_trasparente_aiuto')),
       d.parametri.filter((p) => p.principale).map((p) => cursore(p, sf[p.k], sposta(p.k))),
       el('details', {}, el('summary', { class: 't-didascalia' }, t('tassonomie.avanzate')),
         el('div', { class: 'cursori' }, d.parametri.filter((p) => !p.principale).map((p) => cursore(p, sf[p.k], sposta(p.k))))),

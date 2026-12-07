@@ -14,6 +14,9 @@ import { calcolaMaschera, mascheraInRgba } from './sfondo.js';
 
 const QUADRANTI = ['silhouette-piena', 'silhouette-contorno', 'mezzitoni', 'tratto'];
 
+/** Sfondo tolto → trasparente nei PNG (predefinito), oppure carta se l'utente lo sceglie. */
+const trasparente = (sf) => !!sf?.attivo && sf.trasparente !== false;
+
 let tele = {};
 let sorgente = null;            // ImageBitmap già orientata (EXIF applicato da createImageBitmap)
 let anteprima = null;           // ImageData dell'anteprima
@@ -68,7 +71,7 @@ function elabora() {
     daCalcolare.delete(q);
     const t0 = performance.now();
     const res = esegui(ctx, r.motore, r.parametri);
-    const rgba = dipingi(res, r.inverti, r.inchiostro, r.carta);
+    const rgba = dipingi(res, r.inverti, r.inchiostro, r.carta, null, trasparente(contestoAttuale?.sfondo) ? maschera : null);
     disegna(tele[q], ctx.w, ctx.h, rgba);
     postMessage({ tipo: 'calcolato', quadrante: q, ms: performance.now() - t0, T: res.T ?? null, seq: r.seq });
   }
@@ -92,15 +95,16 @@ async function pienaRisoluzione(ricetta) {
   }
   const g = ricetta.globali;
   let c = creaContesto(id, s, { canale: g.canale, preSfocatura: g.pre_sfocatura, maschera: m });
-  id = null; m = null; // libera la memoria: da qui serve solo il grigio
+  id = null; // libera la memoria: da qui servono solo il grigio e la maschera
+  const alfa = trasparente(ricetta.sfondo) ? m : null;
   for (const q of QUADRANTI) {
     const r = ricetta.quadranti[q];
     const res = esegui(c, r.motore, r.parametri);
-    file[r.file ?? `${q}.png`] = await png(w, h, dipingi(res, r.inverti, g.inchiostro, g.carta));
+    file[r.file ?? `${q}.png`] = await png(w, h, dipingi(res, r.inverti, g.inchiostro, g.carta, null, alfa));
     c.libera();
     avanza(q);
   }
-  c = null;
+  c = null; m = null;
   return file;
 }
 

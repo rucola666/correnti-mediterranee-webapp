@@ -52,6 +52,8 @@
     "usa": "Usa",
     "sfondo": "Rimozione dello sfondo",
     "sfondo_attiva": "Togli lo sfondo",
+    "sfondo_trasparente": "Sfondo trasparente nei PNG",
+    "sfondo_trasparente_aiuto": "Acceso: il PNG ha tre valori, trasparente, inchiostro e carta. Spento: lo sfondo diventa carta.",
     "pennello": "Pennello",
     "pennello_aiuto": "Dipingi sulla maschera: bianco = oggetto, nero = sfondo.",
     "pennello_nessuno": "Spento",

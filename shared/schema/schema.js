@@ -236,6 +236,7 @@ export const ricette = z.looseObject({
     sfumatura: z.number().optional(),
     pulizia: z.number().optional(),
     maschera: testo.optional(),
+    trasparente: z.boolean().optional(),
   }),
   globali: z.looseObject({
     canale: z.enum(['l', 'r', 'g', 'b']),

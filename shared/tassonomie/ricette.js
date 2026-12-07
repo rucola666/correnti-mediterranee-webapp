@@ -45,7 +45,7 @@ export function ricettaDaPreset(motori, preset, chiavePreset, extra = {}) {
     immagine: extra.immagine ?? 'img01',
     sorgente_sha256: extra.sorgente_sha256 ?? null,
     master: extra.master ?? undefined,
-    sfondo: { attivo: false, metodo: 'riempimento-bordi', ...valoriSfondo(motori), correzioni: [] },
+    sfondo: { attivo: false, metodo: 'riempimento-bordi', ...valoriSfondo(motori), trasparente: true, correzioni: [] },
     globali: { canale: motori.globali.canale.iniziale, pre_sfocatura: motori.globali.pre_sfocatura.iniziale, ...COLORI_PREDEFINITI },
     quadranti,
     preset: chiavePreset ?? preset.predefinito,

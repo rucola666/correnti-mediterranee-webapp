@@ -37,3 +37,13 @@ test('con la maschera lo sfondo diventa carta prima dei motori', () => {
   assert.equal(r.out[0], 1);
   assert.ok(ctx.src[0] === 255);
 });
+
+test('con lo sfondo tolto il PNG ha tre valori: trasparente, inchiostro, carta', async () => {
+  const { dipingi } = await import('../shared/tassonomie/motori.js');
+  const id = disco(), m = calcolaMaschera(id, 1, { sfumatura: 0 });
+  const ctx = creaContesto(id, 1, { maschera: m });
+  const px = dipingi(esegui(ctx, 'fixed', { t: 128 }), false, '#0F1215', '#FFFFFF', null, m);
+  assert.equal(px[3], 0);                       // angolo: sfondo trasparente
+  const c = 4 * (75 * 200 + 100);
+  assert.deepEqual([...px.slice(c, c + 4)], [15, 18, 21, 255]); // centro: inchiostro opaco
+});

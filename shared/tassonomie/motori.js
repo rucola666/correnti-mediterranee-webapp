@@ -172,9 +172,12 @@ export function esegui(ctx, motore, parametri) {
 
 export const esadecimaleInRgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 
-/** Colora il risultato con inchiostro e carta. Restituisce i pixel RGBA. */
-export function dipingi(res, inv, inchiostro = '#0F1215', carta = '#FFFFFF', dst = null) {
+/**
+ * Colora il risultato con inchiostro e carta. Restituisce i pixel RGBA.
+ * `alfa` (facoltativo): maschera 0..1 dello sfondo; dove vale 0 il pixel è trasparente.
+ */
+export function dipingi(res, inv, inchiostro = '#0F1215', carta = '#FFFFFF', dst = null, alfa = null) {
   const o = res.out, d = dst ?? new Uint8ClampedArray(o.length * 4), I = esadecimaleInRgb(inchiostro), P = esadecimaleInRgb(carta);
-  for (let i = 0; i < o.length; i++) { const v = inv ? 1 - o[i] : o[i]; for (let k = 0; k < 3; k++) d[4 * i + k] = I[k] + (P[k] - I[k]) * v; d[4 * i + 3] = 255; }
+  for (let i = 0; i < o.length; i++) { const v = inv ? 1 - o[i] : o[i]; for (let k = 0; k < 3; k++) d[4 * i + k] = I[k] + (P[k] - I[k]) * v; d[4 * i + 3] = alfa ? Math.round(alfa[i] * 255) : 255; }
   return d;
 }

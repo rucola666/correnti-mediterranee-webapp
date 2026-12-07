@@ -30,7 +30,7 @@ export function elementi(indice, livello = 'oggetti') {
   const out = [];
   for (const o of indice) {
     const base = {
-      uid: o.uid, codice: o.codice, titolo: o.titolo, tipo: o.tipo, stato: o.stato, modificato_il: o.modificato_il,
+      uid: o.uid, codice: o.codice, titolo: o.titolo, tipo: o.tipo, stato: o.stato, modificato_il: o.modificato_il, pubblicabile: o.pubblicabile,
       decennio: decennio(o.nativi?.datazione?.da), nativi: o.nativi ?? {},
     };
     if (livello === 'immagini') {

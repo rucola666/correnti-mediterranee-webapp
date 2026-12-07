@@ -7,6 +7,7 @@ import { RADICE_REPO, APP_ID, preparaArchivio, leggiImpostazioni, aggiornaImpost
 import { leggiJson, dentro, errore } from './fs-sicuro.js';
 import { siglaArchivista } from '../shared/schema/codice.js';
 import { unisciCandidato, zipOggetto, riceviZip } from './unione.js';
+import { controlloSito, costruisciSito } from './sito.js';
 import { indiceArchivio, elencaViste, salvaVista, eliminaVista } from './indice.js';
 import { creaCandidato, scriviFileCandidato, elencaCandidati, analizzaCandidato, cartellaCandidato } from './candidati.js';
 import {
@@ -85,6 +86,13 @@ export async function creaApp({ archivio = path.join(RADICE_REPO, 'archivio') } 
   api.put('/oggetti/:uid/tassonomie/:img', async (req, res) => res.json(await salvaRicetta(archivio, req.params.uid, req.params.img, req.body)));
   api.post('/oggetti/:uid/concludi', async (req, res) => res.json(await concludi(archivio, req.params.uid)));
 
+  // sito statico (tappa 7)
+  api.get('/esporta-sito', async (_req, res) => res.json(await controlloSito(archivio)));
+  api.post('/esporta-sito', async (req, res) => {
+    const r = await costruisciSito(archivio, { confermaTermini: req.body?.conferma_termini ?? [] });
+    res.json({ ...r, dest: path.resolve(r.dest) });
+  });
+
   api.use((_req, res) => res.status(404).json({ errore: 'Richiesta sconosciuta' }));
   app.use('/api', api);
 
@@ -102,6 +110,8 @@ export async function creaApp({ archivio = path.join(RADICE_REPO, 'archivio') } 
   app.use('/vendor/fontkit', statico('node_modules/@pdf-lib/fontkit/dist'));
   app.use('/vendor/pdfjs', statico('node_modules/pdfjs-dist/build'));
   app.use('/docs', statico('docs'));
+  // anteprima del sito esportato, così com'è (percorsi relativi: funziona anche da una sottocartella)
+  app.use('/sito-anteprima', express.static(path.join(archivio, 'sito'), { index: 'index.html', dotfiles: 'ignore', setHeaders: (r) => r.set('Cache-Control', 'no-cache') }));
   app.use('/', statico('app'));
 
   // ---------- errori in italiano semplice ----------

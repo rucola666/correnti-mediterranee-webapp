@@ -1,0 +1,6 @@
+/* Esporta il sito: solo impaginazione. */
+.elenco-sito { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.elenco-sito li { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; padding: 6px 0; border-bottom: var(--bordo-sottile); }
+.sezione-sito { display: grid; gap: 10px; }
+.esito-sito { display: grid; gap: 8px; padding: 16px; }
+.azioni-sito { display: flex; gap: 8px; flex-wrap: wrap; }

@@ -1,19 +1,17 @@
 // Archivio e viste (tappa 3, cap. 7 §1): cerca, filtra su nativi e aggiunti, livello oggetti/immagini,
 // cambio di tassonomia, disposizioni, viste salvate. La vista corrente sta anche nell'indirizzo (#…),
 // così un ricaricamento o un link la riaprono identica.
+// Lo stesso file gira nel sito statico in sola lettura (tappa 7): lì fonte.js legge archivio.json.
 
 import { intestazione, t, $, el, api } from '/comune.js';
+import { SITO, caricaDati, elencaViste, urlTassonomia } from './fonte.js';
 import { applicaVista, faccette, VISTA_VUOTA } from '/shared/viste/viste.js';
 import { QUADRANTI } from '/shared/tassonomie/ricette.js';
 
 await intestazione();
 const pagina = $('#pagina');
-const [indice, campi, motori] = await Promise.all([
-  api('GET', '/indice'),
-  api('GET', '/campi').then((r) => r.campi),
-  fetch('/shared/tassonomie/motori.json').then((r) => r.json()),
-]);
-let viste = await api('GET', '/viste');
+const { indice, campi, motori, viste: visteIniziali } = await caricaDati();
+let viste = visteIniziali;
 const nomeQuadrante = (q) => motori.quadranti?.[q]?.nome ?? motori[q]?.nome ?? q;
 
 // ---------------------------------------------------------------- vista ⇄ controlli
@@ -31,7 +29,8 @@ function filtroDaUi(u) {
   }
   if (u.tipo) c.push({ campo: 'tipo', uguale: u.tipo });
   if (u.provenienza) c.push({ campo: 'nativi.fonte.sigla', uguale: u.provenienza });
-  if (u.stato) c.push({ campo: 'stato', uguale: u.stato });
+  if (u.stato === 'da-completare') c.push({ campo: 'pubblicabile', uguale: false });
+  else if (u.stato) c.push({ campo: 'stato', uguale: u.stato });
   if (u.dal !== '') c.push({ campo: 'nativi.datazione.a', da: Number(u.dal) });
   if (u.al !== '') c.push({ campo: 'nativi.datazione.da', a: Number(u.al) });
   for (const s of u.scelte) c.push({ campo: s.campo, uguale: s.valore });
@@ -50,6 +49,7 @@ function uiDaFiltro(f) {
     else if (!u.tipo && c.campo === 'tipo' && 'uguale' in c) u.tipo = c.uguale;
     else if (!u.provenienza && c.campo === 'nativi.fonte.sigla' && 'uguale' in c) u.provenienza = c.uguale;
     else if (!u.stato && c.campo === 'stato' && 'uguale' in c) u.stato = c.uguale;
+    else if (!u.stato && c.campo === 'pubblicabile' && c.uguale === false) u.stato = 'da-completare';
     else if (u.dal === '' && c.campo === 'nativi.datazione.a' && 'da' in c && !('a' in c)) u.dal = String(c.da);
     else if (u.al === '' && c.campo === 'nativi.datazione.da' && 'a' in c && !('da' in c)) u.al = String(c.a);
     else if ('uguale' in c && (c.campo?.startsWith('aggiunti.') || c.campo === 'nativi.soggetti_fonte')) u.scelte.push({ campo: c.campo, valore: c.uguale });
@@ -83,7 +83,7 @@ const controlli = el('aside', { class: 'controlli' });
 function aggiorna() {
   vista.filtro = filtroDaUi(ui);
   history.replaceState(null, '', `#${encodeURIComponent(JSON.stringify(vista))}`);
-  linkPdf.href = `/stampa/${location.hash}`;
+  if (!SITO) linkPdf.href = `/stampa/${location.hash}`;
   disegnaFaccette();
   disegnaRisultati();
 }
@@ -129,7 +129,7 @@ function disegnaControlli() {
       el('h2', { class: 't-sottotitolo' }, t('archivio.filtri')),
       etichetta(t('archivio.tipo'), scelta([['', t('archivio.tutti')], ['ObjA', t('archivio.tipo_ObjA')], ['ObjF', t('archivio.tipo_ObjF')]], ui.tipo, (v) => { ui.tipo = v; aggiorna(); })),
       etichetta(t('archivio.provenienza'), scelta([['', t('archivio.tutti')], ...provenienze.map((p) => [p.valore, `${p.valore} (${p.n})`])], ui.provenienza, (v) => { ui.provenienza = v; aggiorna(); })),
-      etichetta(t('archivio.stato'), scelta([['', t('archivio.tutti')], ['registrato', t('archivio.stato_registrato')], ['in-registrazione', t('archivio.stato_in-registrazione')]], ui.stato, (v) => { ui.stato = v; aggiorna(); })),
+      SITO ? null : etichetta(t('archivio.stato'), scelta([['', t('archivio.tutti')], ['registrato', t('archivio.stato_registrato')], ['in-registrazione', t('archivio.stato_in-registrazione')], ['da-completare', t('archivio.da_completare_sito')]], ui.stato, (v) => { ui.stato = v; aggiorna(); })),
       el('div', { class: 'campo' }, el('span', { class: 't-didascalia' }, t('archivio.datazione')),
         el('div', { class: 'anni' }, el('span', { class: 't-didascalia' }, t('archivio.dal')), anno('dal'), el('span', { class: 't-didascalia' }, t('archivio.al')), anno('al'))),
       faccetteBox, altreBox,
@@ -163,8 +163,7 @@ function disegnaFaccette() {
       },
     }, `${valore} `, el('span', { class: 't-dato secondario' }, String(n)))))) : null);
   const tag = Object.keys(campi).map((c) => gruppo(`aggiunti.${c}`, `${campi[c].etichetta} · ${t('archivio.secondo_noi').toLowerCase()}`, faccette(indice, `aggiunti.${c}`, vista.livello)));
-  faccetteBox.replaceChildren(...tag.filter(Boolean),
-    gruppo('nativi.soggetti_fonte', t('archivio.soggetti_fonte'), faccette(indice, 'nativi.soggetti_fonte', vista.livello)));
+  faccetteBox.replaceChildren(...[...tag, gruppo('nativi.soggetti_fonte', t('archivio.soggetti_fonte'), faccette(indice, 'nativi.soggetti_fonte', vista.livello))].filter(Boolean));
   altreBox.replaceChildren(...(ui.altre.length ? [el('span', { class: 't-didascalia' }, t('archivio.altre_condizioni')),
     ...ui.altre.map((c, i) => el('span', { class: 'chip t-dato' }, JSON.stringify(c),
       el('button', { type: 'button', 'aria-label': t('archivio.togli'), onclick: () => { ui.altre.splice(i, 1); aggiorna(); } }, '×')))] : []));
@@ -187,7 +186,7 @@ function disegnaViste(messaggio = '') {
     vista.titolo = titolo.value.trim();
     try {
       const r = await api('POST', '/viste', { ...vista, filtro: filtroDaUi(ui) });
-      viste = await api('GET', '/viste');
+      viste = await elencaViste();
       aggiorna();
       box.replaceWith(disegnaViste(`${t('archivio.vista_salvata')}: ${r.vista.titolo}`));
     } catch (e) { stato.textContent = `⚠ ${e.message}`; }
@@ -196,16 +195,16 @@ function disegnaViste(messaggio = '') {
   const elimina = corrente ? el('button', { type: 'button', onclick: async () => {
     if (!confirm(t('archivio.conferma_elimina'))) return;
     await api('DELETE', `/viste/${corrente.nome}`);
-    viste = await api('GET', '/viste');
+    viste = await elencaViste();
     const nuovo = disegnaViste(); box.replaceWith(nuovo);
   } }, t('archivio.elimina_vista')) : null;
-  const box = el('section', { class: 'gruppo' }, el('h2', { class: 't-sottotitolo' }, t('archivio.viste')), apri, titolo, el('div', { class: 'riga' }, salva, elimina), stato);
+  const box = SITO
+    ? el('section', { class: 'gruppo' }, el('h2', { class: 't-sottotitolo' }, t('archivio.viste')), apri)
+    : el('section', { class: 'gruppo' }, el('h2', { class: 't-sottotitolo' }, t('archivio.viste')), apri, titolo, el('div', { class: 'riga' }, salva, elimina), stato);
   return box;
 }
 
 // ---------------------------------------------------------------- risultati
-
-const urlTassonomia = (o, img, q) => `/file/${o.uid}/web/${img.id}/${q}.webp?r=${o.revisione ?? 0}`;
 
 function figura(o, img, q, attr = {}) {
   if (img?.tassonomie) return el('img', { src: urlTassonomia(o, img, q), alt: o.titolo, loading: 'lazy', class: 'carta', ...attr });
@@ -228,7 +227,8 @@ function cartellino(e) {
     el('span', { class: 'didascalia' },
       el('span', { class: 't-dato' }, vista.livello === 'immagini' ? `${o.codice} · ${img.id}` : o.codice),
       el('span', { class: 't-didascalia' }, o.titolo),
-      o.stato === 'in-registrazione' ? el('span', { class: 't-didascalia secondario' }, t('archivio.stato_in-registrazione')) : null,
+      o.stato === 'in-registrazione' ? el('span', { class: 't-didascalia secondario' }, t('archivio.stato_in-registrazione'))
+        : !SITO && o.pubblicabile === false ? el('span', { class: 't-didascalia non-pubblicabile' }, `⚠ ${t('archivio.non_pubblicabile')}`) : null,
       el('span', { class: 'marche' }, marche(e.corrispondenze))));
   if (vista.layout.tipo !== 'griglia' && img?.larghezza && img?.altezza) scheda.style.setProperty('--ar', `${img.larghezza} / ${img.altezza}`);
   return scheda;
@@ -239,7 +239,8 @@ function disegnaRisultati() {
   risultati.dataset.layout = vista.layout.tipo;
   if (!indice.length) {
     conteggio.textContent = '';
-    risultati.replaceChildren(el('p', { class: 't-testo' }, t('archivio.archivio_vuoto'), ' ', el('a', { href: '/registra/' }, t('archivio.registra'))));
+    risultati.replaceChildren(SITO ? el('p', { class: 't-testo' }, t('sito.vuoto'))
+      : el('p', { class: 't-testo' }, t('archivio.archivio_vuoto'), ' ', el('a', { href: '/registra/' }, t('archivio.registra'))));
     return;
   }
   // la sequenza nel tempo raggruppa sempre per decennio, in ordine di data
@@ -288,6 +289,19 @@ function apriScheda(o, idImmagine) {
   const tagImmagini = o.immagini.filter((i) => i.aggiunti && Object.keys(i.aggiunti).length)
     .flatMap((i) => [el('p', { class: 't-dato' }, i.id), el('dl', {}, tag(i.aggiunti))]);
   const riprendi = o.stato === 'in-registrazione';
+  const f = o.nativi?.fonte;
+  const attribuzione = f && (f.nome || f.diritti_immagini) ? el('section', { class: 'attribuzione' },
+    el('h3', { class: 't-sottotitolo' }, t('archivio.fonte')),
+    el('p', { class: 't-testo' }, f.url ? el('a', { href: f.url, target: '_blank', rel: 'noopener' }, f.nome ?? f.url) : f.nome, f.id ? el('span', { class: 't-dato secondario' }, ` · ${f.id}`) : null),
+    f.attribuzione ? el('p', { class: 't-didascalia' }, f.attribuzione) : null,
+    f.diritti_immagini ? el('p', { class: 't-didascalia' }, `${t('archivio.diritti')}: ${f.diritti_immagini}`) : null,
+    SITO ? el('p', { class: 't-didascalia' }, t('sito.solo_tassonomie')) : null) : null;
+  const azioni = SITO ? null : el('div', { class: 'riga' },
+    el('a', { class: 'pulsante', href: `/registra/?uid=${o.uid}&passo=b` }, riprendi ? t('registra.riprendi') : t('archivio.modifica_dati')),
+    riprendi ? null : el('a', { class: 'pulsante', href: `/registra/?uid=${o.uid}&passo=d` }, t('archivio.modifica_tag')),
+    riprendi ? null : el('a', { class: 'pulsante', href: `/registra/?uid=${o.uid}&passo=c` }, t('archivio.tassonomie')),
+    riprendi ? null : ritaglia,
+    el('a', { class: 'pulsante', href: `/api/oggetti/${o.uid}/zip`, download: '', title: t('archivio.scarica_zip_aiuto') }, t('archivio.scarica_zip')));
 
   scheda.replaceChildren(el('div', { class: 'contenuto' },
     el('header', { class: 'testata-scheda' },
@@ -300,12 +314,7 @@ function apriScheda(o, idImmagine) {
         el('section', {}, el('h3', { class: 't-sottotitolo' }, t('archivio.scheda_noi')),
           Object.keys(o.aggiunti ?? {}).length ? el('p', { class: 't-didascalia' }, t('archivio.livello_oggetto')) : null,
           el('dl', {}, tag(o.aggiunti)), ...tagImmagini),
-        el('div', { class: 'riga' },
-          el('a', { class: 'pulsante', href: `/registra/?uid=${o.uid}&passo=b` }, riprendi ? t('registra.riprendi') : t('archivio.modifica_dati')),
-          riprendi ? null : el('a', { class: 'pulsante', href: `/registra/?uid=${o.uid}&passo=d` }, t('archivio.modifica_tag')),
-          riprendi ? null : el('a', { class: 'pulsante', href: `/registra/?uid=${o.uid}&passo=c` }, t('archivio.tassonomie')),
-          riprendi ? null : ritaglia,
-          el('a', { class: 'pulsante', href: `/api/oggetti/${o.uid}/zip`, download: '', title: t('archivio.scarica_zip_aiuto') }, t('archivio.scarica_zip')))))));
+        attribuzione, azioni))));
   disegnaGrande();
   scheda.showModal();
 }
@@ -313,8 +322,14 @@ scheda.addEventListener('click', (e) => { if (e.target === scheda) scheda.close(
 
 // ---------------------------------------------------------------- avvio
 
+// su un telefono i controlli stanno chiusi sopra i risultati
+const apriControlli = el('button', { type: 'button', class: 'apri-controlli', 'aria-expanded': 'false', onclick: () => {
+  const aperti = controlli.classList.toggle('aperti');
+  apriControlli.setAttribute('aria-expanded', String(aperti));
+} }, t('archivio.filtri_e_vista'));
 pagina.replaceChildren(
-  el('div', { class: 'intro' }, el('h1', { class: 't-titolo' }, t('archivio.titolo')), el('p', { class: 't-didascalia' }, t('archivio.intro'))),
-  el('div', { class: 'archivio' }, controlli, el('div', { class: 'colonna-risultati' }, el('div', { class: 'barra-risultati' }, conteggio, linkPdf), risultati)));
+  el('div', { class: 'intro' }, el('h1', { class: 't-titolo' }, t(SITO ? 'sito.titolo' : 'archivio.titolo')), el('p', { class: 't-didascalia' }, t(SITO ? 'sito.intro' : 'archivio.intro'))),
+  el('div', { class: 'archivio' }, el('div', { class: 'colonna-controlli' }, apriControlli, controlli),
+    el('div', { class: 'colonna-risultati' }, el('div', { class: 'barra-risultati' }, conteggio, SITO ? null : linkPdf), risultati)));
 disegnaControlli();
 aggiorna();

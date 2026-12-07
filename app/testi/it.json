@@ -19,7 +19,9 @@
     "stile_aiuto": "I cinque stili tipografici e la palette, per verificare le modifiche a stile.css.",
     "prossimamente": "In arrivo nella prossima tappa",
     "registra_aiuto": "Da una cartella, da immagini sciolte o da un candidato in arrivo: quattro passi, pochi minuti.",
-    "archivio_aiuto": "Guarda gli oggetti attraverso le tassonomie: cerca, filtra, raggruppa e salva le viste."
+    "archivio_aiuto": "Guarda gli oggetti attraverso le tassonomie: cerca, filtra, raggruppa e salva le viste.",
+    "esporta": "Esporta il sito",
+    "esporta_aiuto": "Il sito statico in sola consultazione, da aprire nel browser o pubblicare su GitHub Pages."
   },
   "nome": {
     "titolo": "Come ti chiami?",
@@ -322,7 +324,12 @@
     "ritaglio_di": "ritaglio di",
     "pdf": "PDF A3 di questa vista",
     "scarica_zip": "Scarica la cartella (zip)",
-    "scarica_zip_aiuto": "Per portare l'oggetto in un altro archivio. La posizione GPS delle foto viene tolta, se non l'hai aggiunta ai metadati."
+    "scarica_zip_aiuto": "Per portare l'oggetto in un altro archivio. La posizione GPS delle foto viene tolta, se non l'hai aggiunta ai metadati.",
+    "filtri_e_vista": "Filtri e vista",
+    "non_pubblicabile": "Non pubblicabile",
+    "da_completare_sito": "Da completare per il sito",
+    "fonte": "Fonte",
+    "diritti": "Diritti delle immagini"
   },
   "ritaglia": {
     "titolo": "Ritaglia un dettaglio",
@@ -361,5 +368,41 @@
     "vuota": "La vista non contiene immagini da stampare.",
     "titolo_predefinito": "Archivio visivo",
     "anteprima": "Anteprima (così verrà stampato)"
+  },
+  "sito": {
+    "nome": "Correnti Mediterranee · Archivio visivo",
+    "titolo": "Archivio visivo",
+    "intro": "Gli oggetti raccolti nel laboratorio Correnti Mediterranee, visti attraverso quattro tassonomie visive. Cerca, filtra, raggruppa e cambia la tassonomia.",
+    "vuoto": "Nessun oggetto pubblicato.",
+    "solo_tassonomie": "Il sito mostra solo le tassonomie visive, non le immagini originali."
+  },
+  "esporta": {
+    "titolo": "Esporta il sito",
+    "intro": "Crea il sito statico dell'archivio, in sola consultazione: viste, filtri e schede, con le sole tassonomie visive. Niente originali, niente posizioni GPS che non hai scelto di aggiungere.",
+    "pronti": "Pronti per il sito",
+    "esclusi": "Esclusi dal sito",
+    "esclusi_aiuto": "Questi oggetti non verranno pubblicati finché non li completi. Puoi esportare lo stesso: resteranno fuori.",
+    "termini": "Fonti con termini propri",
+    "termini_aiuto": "Queste fonti hanno termini d'uso propri. Pubblicali solo se li hai letti e consentono di mostrare le tassonomie visive.",
+    "termini_conferma": "Ho letto i termini: pubblica",
+    "completa": "Completa",
+    "esporta": "Esporta il sito",
+    "fatto": "Sito esportato",
+    "apri": "Apri il sito",
+    "dove": "Cartella",
+    "pubblicati": "oggetti pubblicati",
+    "github": "Per pubblicarlo su GitHub Pages carica il contenuto della cartella in un repository e attiva Pages (Settings → Pages).",
+    "motivi": {
+      "in-registrazione": "registrazione da completare",
+      "diritti": "mancano i diritti delle immagini",
+      "tassonomie": "mancano le tassonomie di qualche immagine",
+      "termini": "termini della fonte da confermare",
+      "titolo": "titolo da sistemare",
+      "tipo": "tipo da scegliere",
+      "immagine": "nessuna immagine",
+      "archivista": "manca l'archivista"
+    },
+    "nessuno": "Nessuno.",
+    "pubblicati_1": "oggetto pubblicato"
   }
 }

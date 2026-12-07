@@ -3,7 +3,7 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { percorsiArchivio } from './archivio.js';
 import { leggiJson, scriviJson, dentro, errore } from './fs-sicuro.js';
-import { vista as schemaVista, QUADRANTI } from '../shared/schema/schema.js';
+import { vista as schemaVista, QUADRANTI, mancantiPerPubblicare } from '../shared/schema/schema.js';
 import { slug } from '../shared/schema/codice.js';
 
 const val = (x) => (x && typeof x === 'object' && 'valore' in x ? x.valore : x) ?? null;
@@ -14,7 +14,7 @@ function nativiCompatti(n) {
   const d = n.descrizione ?? {};
   const dz = d.datazione ?? null;
   return pulito({
-    fonte: n.fonte ? pulito({ tipo: n.fonte.tipo, sigla: n.fonte.sigla, nome: n.fonte.nome }) : null,
+    fonte: n.fonte ? pulito({ tipo: n.fonte.tipo, sigla: n.fonte.sigla, nome: n.fonte.nome, id: n.fonte.id, url: n.fonte.url, attribuzione: n.fonte.attribuzione, diritti_immagini: n.fonte.diritti_immagini }) : null,
     titolo: val(d.titolo),
     tipologia: val(d.tipologia),
     descrizione: val(d.descrizione),
@@ -37,8 +37,10 @@ function nativiCompatti(n) {
 async function esiste(f) { try { await fs.access(f); return true; } catch { return false; } }
 
 /** Una voce dell'indice per ogni oggetto in registrati/ (anche quelli in registrazione). */
-export async function indiceArchivio(radice) {
-  const dir = percorsiArchivio(radice).registrati;
+export const indiceArchivio = (radice) => indiceCartelle(percorsiArchivio(radice).registrati);
+
+/** Indice di una cartella che contiene cartelle di oggetti (registrati/ o sito/oggetti/). */
+export async function indiceCartelle(dir) {
   const out = [];
   for (const nome of (await fs.readdir(dir)).sort()) {
     if (nome.startsWith('.')) continue;
@@ -59,6 +61,7 @@ export async function indiceArchivio(radice) {
       uid: o.uid, codice: o.codice, titolo: o.titolo, tipo: o.tipo_confermato ? o.tipo : null, stato: o.stato, passo: o.passo,
       cartella: nome, revisione: o.revisione, modificato_il: o.modificato_il, copertina: o.copertina,
       nativi: n ? nativiCompatti(n) : {}, aggiunti: a?.oggetto ?? {}, immagini,
+      pubblicabile: o.stato === 'registrato' && immagini.every((i) => i.tassonomie) && !mancantiPerPubblicare({ ...o, tipo: o.tipo_confermato ? o.tipo : null }, n).length,
     }));
   }
   return out;

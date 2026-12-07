@@ -62,3 +62,13 @@
 .dati-scheda dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 6px 0 0; }
 .dati-scheda dd { margin: 0; }
 .barra-risultati { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+
+/* telefono: controlli chiusi sopra i risultati */
+.apri-controlli { display: none; width: 100%; }
+@media (max-width: 820px) {
+  .apri-controlli { display: block; }
+  .controlli { display: none; position: static; max-height: none; overflow: visible; margin-top: 12px; }
+  .controlli.aperti { display: grid; }
+}
+.non-pubblicabile { justify-self: start; padding: 0 6px; border: 1px solid var(--nero); border-radius: var(--raggio); }
+.attribuzione { display: grid; gap: 4px; }

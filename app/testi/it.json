@@ -125,6 +125,7 @@
     "principale": "Principale",
     "includi": "Includi",
     "manca_immagine": "Aggiungi almeno un'immagine per continuare",
+    "scheda_senza_immagini": "Nella cartella c'è candidato.json ma nessuna immagine (JPEG, PNG, TIFF o WebP): aggiungi l'immagine accanto al file e riprova.",
     "non_si_apre": "Questo file non si apre: sostituiscilo o rimuovilo",
     "tipo_domanda": "Ti interessa la cosa fotografata (Artefatto) o la fotografia in sé (Foto)?",
     "tipo_A": "Artefatto",

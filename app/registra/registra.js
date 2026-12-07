@@ -134,7 +134,11 @@ function raggruppa(file) {
 
 async function carica(file, stato) {
   const gruppi = raggruppa(file);
-  if (!gruppi.size) { stato.replaceChildren(msg(t('registra.manca_immagine'))); return; }
+  if (!gruppi.size) {
+    const soloScheda = file.some((f) => f.percorso.endsWith('candidato.json'));
+    stato.replaceChildren(msg(t(soloScheda ? 'registra.scheda_senza_immagini' : 'registra.manca_immagine')));
+    return;
+  }
   const totale = [...gruppi.values()].reduce((n, g) => n + g.length, 0);
   let fatti = 0;
   const barra = el('progress', { max: totale, value: 0 });

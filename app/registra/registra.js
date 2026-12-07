@@ -144,7 +144,7 @@ async function carica(file, stato) {
     for (const [nome, voci] of gruppi) {
       const { id } = await api('POST', '/candidati', { nome: nome.split('/').pop() });
       for (const v of voci) {
-        const r = await fetch(`/api/candidati/file?id=${encodeURIComponent(id)}&percorso=${encodeURIComponent(v.rel)}`, { method: 'PUT', body: v.file });
+        const r = await fetch(`/api/candidati/file?id=${encodeURIComponent(id)}&percorso=${encodeURIComponent(v.rel)}`, { method: 'PUT', headers: { 'Content-Type': 'application/octet-stream' }, body: v.file });
         if (!r.ok) throw new Error((await r.json().catch(() => ({}))).errore ?? `Errore ${r.status}`);
         barra.value = ++fatti;
       }
@@ -423,7 +423,7 @@ async function passoC(dati, attiva) {
     Object.assign(ed.ricetta(), { immagine: id, sorgente_sha256: v.sha256 ?? null, master: { lato_lungo: v.master.lato_lungo, ridotto: v.master.ridotto } });
     const { file } = await ed.pieno((v) => (barra.value = v));
     for (const [nome, blob] of Object.entries(file)) {
-      const r = await fetch(`/api/oggetti/${o.uid}/tassonomie/${id}/file/${nome}`, { method: 'PUT', body: blob });
+      const r = await fetch(`/api/oggetti/${o.uid}/tassonomie/${id}/file/${nome}`, { method: 'PUT', headers: { 'Content-Type': 'application/octet-stream' }, body: blob });
       if (!r.ok) throw new Error((await r.json().catch(() => ({}))).errore ?? `Errore ${r.status}`);
     }
     return api('PUT', `/oggetti/${o.uid}/tassonomie/${id}`, ed.ricetta());

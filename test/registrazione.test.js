@@ -38,7 +38,7 @@ let uidIccd;
 test('candidato ICCD precompilato: riconosciuto, titolo e tipo proposti', async () => {
   const { id } = await chiama('POST', '/api/candidati', { nome: 'iccd_120073710_ritratto-bambino-con-cane' });
   const scheda = readFileSync(new URL('../docs/esempi/candidato_iccd_120073710_ritratto-bambino-con-cane/candidato.json', import.meta.url));
-  await chiama('PUT', `/api/candidati/file?id=${id}&percorso=candidato.json`, scheda, 'application/octet-stream');
+  await chiama('PUT', `/api/candidati/file?id=${id}&percorso=candidato.json`, scheda, 'application/json; charset=utf-8'); // come lo invia il browser per un .json trascinato
   await chiama('PUT', `/api/candidati/file?id=${id}&percorso=120073710_0.jpg`, await immagine(820, 1280), 'application/octet-stream');
   await chiama('PUT', `/api/candidati/file?id=${id}&percorso=allegati/scheda-iccd.pdf`, Buffer.from('%PDF-1.4'), 'application/octet-stream');
   await assert.rejects(chiama('PUT', `/api/candidati/file?id=${id}&percorso=../fuori.jpg`, Buffer.from('x'), 'application/octet-stream'));

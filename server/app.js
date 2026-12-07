@@ -17,7 +17,10 @@ export async function creaApp({ archivio = path.join(RADICE_REPO, 'archivio') } 
   await preparaArchivio(archivio);
   const app = express();
   app.disable('x-powered-by');
-  app.use(express.json({ limit: '5mb' }));
+  // i caricamenti di file arrivano grezzi: un candidato.json non va interpretato come corpo JSON
+  const json = express.json({ limit: '5mb' });
+  const eCaricamento = (req) => req.method === 'PUT' && /\/file(\/|$)/.test(req.path);
+  app.use((req, res, next) => (eCaricamento(req) ? next() : json(req, res, next)));
   const binario = express.raw({ type: () => true, limit: '600mb' });
 
   // ---------- API ----------

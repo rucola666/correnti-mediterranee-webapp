@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Archivio visivo Correnti Mediterranee</title>
+<link rel="stylesheet" href="/shared/stile/stile.css">
+<link rel="stylesheet" href="/base.css">
+<link rel="stylesheet" href="/home.css">
+</head>
+<body class="t-testo">
+<main class="pagina">
+  <div class="intro">
+    <h1 class="t-titolo" data-t="home.titolo"></h1>
+    <p class="t-sottotitolo secondario" data-t="home.sottotitolo"></p>
+    <p class="t-testo" data-t="home.intro"></p>
+  </div>
+  <nav class="voci">
+    <a class="voce pannello" href="/tassonomie/"><span class="t-sottotitolo" data-t="home.tassonomie"></span><span class="t-didascalia" data-t="home.tassonomie_aiuto"></span></a>
+    <div class="voce pannello disattivato" aria-disabled="true"><span class="t-sottotitolo" data-t="home.registra"></span><span class="t-didascalia" data-t="home.prossimamente"></span></div>
+    <div class="voce pannello disattivato" aria-disabled="true"><span class="t-sottotitolo" data-t="home.archivio"></span><span class="t-didascalia" data-t="home.prossimamente"></span></div>
+    <a class="voce pannello" href="/stile/"><span class="t-sottotitolo" data-t="home.stile"></span><span class="t-didascalia" data-t="home.stile_aiuto"></span></a>
+  </nav>
+</main>
+<script type="module">
+  import { intestazione } from '/comune.js';
+  await intestazione({ home: true });
+</script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+/* Pagina /stile: solo layout (i colori dei tasselli vengono dai token). */
+.sezione { display: grid; gap: 12px; }
+.riga { display: grid; grid-template-columns: 11em 1fr; gap: 16px; align-items: baseline; padding-top: 12px; }
+.palette { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 12px; }
+.colore { display: grid; gap: 6px; }
+.colore figcaption { display: grid; }
+.tassello { height: 64px; border: var(--bordo-sottile); border-radius: var(--raggio); background: var(--campione); }
+.stato { padding: 10px 14px; max-width: 48ch; }
+.campo-esempio { display: grid; gap: 4px; max-width: 32ch; }
+.pulsanti { display: flex; gap: 8px; flex-wrap: wrap; }

@@ -1,0 +1,175 @@
+{
+  "formato": "cm-motori/1",
+  "versione": "tassonomie@1",
+  "quadranti": {
+    "silhouette-piena": {
+      "nome": "Silhouette piena",
+      "file": "silhouette-piena.png",
+      "motori": ["fixed"],
+      "predefinito": "fixed",
+      "descrizione": "La sagoma dell'oggetto riempita di inchiostro."
+    },
+    "silhouette-contorno": {
+      "nome": "Silhouette contorno",
+      "file": "silhouette-contorno.png",
+      "motori": ["outline"],
+      "predefinito": "outline",
+      "descrizione": "Solo il bordo della sagoma, come una linea."
+    },
+    "mezzitoni": {
+      "nome": "Mezzitoni",
+      "file": "mezzitoni.png",
+      "motori": ["agauss", "amean", "sauvola", "atk"],
+      "predefinito": "agauss",
+      "descrizione": "Bianco e nero che conserva forme interne, texture e toni.",
+      "guida": [
+        "Adaptive Gaussian: il punto di partenza; finestra piccola per linee e texture, grande per forme piene.",
+        "Adaptive mean: linee più nitide, leggermente «a blocchi».",
+        "Sauvola: documenti, stampe e fotografie sbiadite, carta ingiallita.",
+        "Atkinson: quando si vogliono conservare i toni senza grigi."
+      ]
+    },
+    "tratto": {
+      "nome": "Disegno al tratto",
+      "file": "tratto.png",
+      "motori": ["canny"],
+      "predefinito": "canny",
+      "descrizione": "Solo le linee di contorno, come un ricalco."
+    }
+  },
+  "motori": {
+    "fixed": {
+      "nome": "Fixed threshold",
+      "famiglia": "globale",
+      "quadranti": ["silhouette-piena"],
+      "istogramma": true,
+      "descrizione": "Una sola soglia per tutta l'immagine: ciò che è più scuro di T diventa inchiostro.",
+      "quando": "Il più diretto: si vede il taglio muoversi mentre trascini. Funziona quando soggetto e sfondo hanno luminosità diverse.",
+      "parametri": [
+        { "k": "t", "nome": "Soglia T", "min": 0, "max": 255, "passo": 1, "iniziale": 128, "principale": true,
+          "aiuto": "Più alta = più inchiostro; più bassa = solo le parti più scure." }
+      ]
+    },
+    "outline": {
+      "nome": "Silhouette outline",
+      "famiglia": "contorno",
+      "quadranti": ["silhouette-contorno"],
+      "istogramma": true,
+      "descrizione": "Fa una sagoma (con soglia automatica o manuale) e ne disegna solo il bordo.",
+      "quando": "Collega sagoma e contorno: il profilo esterno dell'oggetto e delle sue parti.",
+      "parametri": [
+        { "k": "t", "nome": "Soglia T", "min": -1, "max": 255, "passo": 1, "iniziale": -1, "principale": true,
+          "aiuto": "−1 = automatica (metodo di Otsu). Spostala a mano se la sagoma perde dei pezzi." },
+        { "k": "d", "nome": "Spessore linea", "min": 1, "max": 8, "passo": 1, "iniziale": 2, "principale": true,
+          "aiuto": "Spessore del bordo, in pixel dell'anteprima." }
+      ]
+    },
+    "amean": {
+      "nome": "Adaptive mean",
+      "famiglia": "adattiva",
+      "quadranti": ["mezzitoni"],
+      "descrizione": "Confronta ogni pixel con la media della sua zona (la finestra).",
+      "quando": "Linee nitide, leggermente «a blocchi». Il più semplice da spiegare.",
+      "parametri": [
+        { "k": "w", "nome": "Finestra", "min": 3, "max": 201, "passo": 2, "iniziale": 25, "principale": true,
+          "aiuto": "Piccola = linee sottili e texture; grande = forme piene, vicine a una sagoma." },
+        { "k": "c", "nome": "Offset C", "min": -30, "max": 40, "passo": 1, "iniziale": 8, "principale": true,
+          "aiuto": "Alzandolo sparisce la grana della carta." }
+      ]
+    },
+    "agauss": {
+      "nome": "Adaptive Gaussian",
+      "famiglia": "adattiva",
+      "quadranti": ["mezzitoni"],
+      "descrizione": "Confronta ogni pixel con una media sfumata della sua zona: linee morbide e naturali.",
+      "quando": "Il miglior punto di partenza per i mezzitoni, anche con luce non uniforme.",
+      "parametri": [
+        { "k": "w", "nome": "Finestra", "min": 3, "max": 201, "passo": 2, "iniziale": 25, "principale": true,
+          "aiuto": "Piccola = linee sottili e texture; grande = forme piene, vicine a una sagoma." },
+        { "k": "c", "nome": "Offset C", "min": -30, "max": 40, "passo": 1, "iniziale": 8, "principale": true,
+          "aiuto": "Alzandolo sparisce la grana della carta." }
+      ]
+    },
+    "sauvola": {
+      "nome": "Sauvola",
+      "famiglia": "adattiva",
+      "quadranti": ["mezzitoni"],
+      "descrizione": "Usa media e contrasto della zona; pensato per i documenti.",
+      "quando": "Lascia pulita la carta e piene le linee: ideale per stampe sbiadite, lettere, mappe, carta ingiallita.",
+      "parametri": [
+        { "k": "w", "nome": "Finestra", "min": 3, "max": 201, "passo": 2, "iniziale": 31, "principale": true,
+          "aiuto": "Piccola = linee sottili e texture; grande = forme piene." },
+        { "k": "k", "nome": "k", "min": 0.02, "max": 0.8, "passo": 0.01, "iniziale": 0.3, "principale": true,
+          "aiuto": "Più alto = carta più pulita, linee più sottili." },
+        { "k": "r", "nome": "R", "min": 32, "max": 200, "passo": 1, "iniziale": 128, "principale": false,
+          "aiuto": "Contrasto di riferimento. Di solito non serve toccarlo." }
+      ]
+    },
+    "atk": {
+      "nome": "Atkinson dither",
+      "famiglia": "dithering",
+      "quadranti": ["mezzitoni"],
+      "descrizione": "Simula i grigi con la densità dei punti, disperdendo solo parte dell'errore.",
+      "quando": "Quando si vogliono conservare i toni senza grigi: contrasto alto e bianchi puliti.",
+      "parametri": [
+        { "k": "br", "nome": "Luminosità", "min": -100, "max": 100, "passo": 1, "iniziale": 0, "principale": true,
+          "aiuto": "Più alta = più carta." },
+        { "k": "ct", "nome": "Contrasto", "min": 0.2, "max": 3, "passo": 0.05, "iniziale": 1, "principale": true,
+          "aiuto": "Più alto = zone piene più nette, meno grana nei mezzi toni." }
+      ]
+    },
+    "canny": {
+      "nome": "Canny",
+      "famiglia": "contorno",
+      "quadranti": ["tratto"],
+      "descrizione": "Trova i bordi, li assottiglia a un pixel e tiene solo quelli collegati.",
+      "quando": "Il contorno più pulito, come un ricalco. È il motore più lento dei sette.",
+      "parametri": [
+        { "k": "b", "nome": "Sfocatura", "min": 0, "max": 5, "passo": 0.1, "iniziale": 1.4, "principale": false,
+          "aiuto": "Più alta = meno dettagli minuti, linee più lunghe e tranquille." },
+        { "k": "lo", "nome": "Soglia bassa", "min": 1, "max": 150, "passo": 1, "iniziale": 15, "principale": true,
+          "aiuto": "Quanto un bordo debole può allungare una linea già trovata." },
+        { "k": "hi", "nome": "Soglia alta", "min": 1, "max": 250, "passo": 1, "iniziale": 40, "principale": true,
+          "aiuto": "Più alta = solo i bordi più netti." },
+        { "k": "d", "nome": "Spessore linea", "min": 0, "max": 4, "passo": 1, "iniziale": 0, "principale": false,
+          "aiuto": "0 = linea di un pixel." }
+      ]
+    }
+  },
+  "globali": {
+    "canale": {
+      "nome": "Canale",
+      "aiuto": "Da quale informazione di colore si parte. Il rosso schiarisce le macchie rossastre, il blu le scurisce.",
+      "opzioni": [
+        { "valore": "l", "nome": "Luminanza" },
+        { "valore": "r", "nome": "Rosso" },
+        { "valore": "g", "nome": "Verde" },
+        { "valore": "b", "nome": "Blu" }
+      ],
+      "iniziale": "l"
+    },
+    "pre_sfocatura": {
+      "nome": "Pre-sfocatura",
+      "aiuto": "Ammorbidisce l'immagine prima della soglia: toglie grana e rumore.",
+      "opzioni": [
+        { "valore": 0, "nome": "Nessuna" },
+        { "valore": 0.7, "nome": "Leggera" },
+        { "valore": 1.5, "nome": "Media" },
+        { "valore": 3, "nome": "Forte" }
+      ],
+      "iniziale": 0
+    }
+  },
+  "sfondo": {
+    "nome": "Rimozione dello sfondo",
+    "descrizione": "Prende il colore dei bordi dell'immagine e toglie tutto ciò che è simile e collegato ai bordi.",
+    "parametri": [
+      { "k": "tolleranza", "nome": "Tolleranza", "min": 1, "max": 100, "passo": 1, "iniziale": 18, "principale": true,
+        "aiuto": "Più alta = toglie anche sfondi meno uniformi, ma rischia di mangiare l'oggetto." },
+      { "k": "pulizia", "nome": "Pulizia", "min": 0, "max": 6, "passo": 1, "iniziale": 1, "principale": false,
+        "aiuto": "Toglie puntini e piccoli buchi dal bordo della maschera." },
+      { "k": "sfumatura", "nome": "Sfumatura", "min": 0, "max": 3, "passo": 1, "iniziale": 1, "principale": false,
+        "aiuto": "Ammorbidisce il bordo di 1–2 pixel." }
+    ]
+  }
+}

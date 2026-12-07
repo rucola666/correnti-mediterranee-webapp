@@ -1,0 +1,19 @@
+{
+  "name": "correnti-archivio",
+  "version": "0.1.0",
+  "description": "Archivio visivo Correnti Mediterranee: webapp locale del laboratorio",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server/index.js",
+    "test": "node --test test/"
+  },
+  "dependencies": {
+    "express": "^5.3.0",
+    "ulid": "^3.0.2",
+    "zod": "^4.6.7"
+  }
+}

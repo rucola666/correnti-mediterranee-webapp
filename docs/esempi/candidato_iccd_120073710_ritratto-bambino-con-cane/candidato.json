@@ -1,0 +1,54 @@
+{
+  "formato": "cm-candidato/1",
+  "tipo_proposto": "ObjF",
+  "nativi": {
+    "fonte": {
+      "tipo": "catalogo",
+      "sigla": "ICCD",
+      "nome": "Catalogo Generale dei Beni Culturali (ICCD), Alto Adige",
+      "id": "120073710",
+      "url": "https://catalogo.beniculturali.it/detail/AltoAdige/PhotographicHeritage/120073710",
+      "diritti_metadati": "CC BY 4.0",
+      "attribuzione": "ICCD — Ministero della Cultura",
+      "estratto_il": "2026-12-05T20:13:54.380Z",
+      "categoria_fonte": "PhotographicHeritage"
+    },
+    "descrizione": {
+      "titolo": {
+        "valore": "Ritratto di un bambino con cappello, bastone e cane",
+        "origine": "catalogo"
+      },
+      "descrizione": {
+        "valore": "Ripresa in studio. Ritratto di un bambino in piedi con cappello e capelli lunghi. Tiene un bastone. Vicino a lui un cane.",
+        "origine": "catalogo"
+      },
+      "datazione": {
+        "valore": "1896-1905",
+        "da": 1896,
+        "a": 1905,
+        "origine": "catalogo"
+      },
+      "soggetti_fonte": [
+        "ritratto",
+        "bambino",
+        "bambina",
+        "cappello",
+        "cane",
+        "bastone",
+        "costume"
+      ]
+    },
+    "foto": {
+      "fotografo": "Fotostudio Waldmüller",
+      "supporto": "lastra di vetro",
+      "tecnica": "fotografato (lastra di vetro)",
+      "nativa_digitale": false
+    }
+  },
+  "immagini": [
+    {
+      "file": "120073710_0.jpg",
+      "ruolo": "principale"
+    }
+  ]
+}

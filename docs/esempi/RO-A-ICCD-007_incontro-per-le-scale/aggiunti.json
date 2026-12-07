@@ -1,0 +1,43 @@
+{
+  "formato": "cm-aggiunti/1",
+  "oggetto": {
+    "soggetto": [
+      "cane",
+      "bambino",
+      "scala"
+    ],
+    "gesto": [
+      "incontro"
+    ]
+  },
+  "immagini": {
+    "img01": {
+      "inquadratura": [
+        "figura intera",
+        "fronte"
+      ]
+    },
+    "img02": {
+      "inquadratura": [
+        "profilo"
+      ]
+    },
+    "img01-r01": {
+      "inquadratura": [
+        "dettaglio"
+      ],
+      "soggetto": [
+        "cane"
+      ]
+    }
+  },
+  "rimossi": [
+    {
+      "dove": "oggetto",
+      "campo": "soggetto",
+      "voce": "gatto",
+      "il": "2027-01-15T11:02:00Z",
+      "da": "Rocco"
+    }
+  ]
+}

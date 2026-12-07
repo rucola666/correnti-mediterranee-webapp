@@ -1,0 +1,141 @@
+{
+  "formato": "cm-nativi/1",
+  "tipo": "ObjA",
+  "registrazione": {
+    "archivista": "Rocco",
+    "data": "2027-01-15T10:12:00Z",
+    "app": "correnti-archivio@0.1.0",
+    "modo": "cartella"
+  },
+  "fonte": {
+    "tipo": "catalogo",
+    "sigla": "ICCD",
+    "nome": "Catalogo Generale dei Beni Culturali (ICCD)",
+    "id": "0900342189",
+    "codice_sistema": "ICCD10024949",
+    "url": "https://catalogo.beniculturali.it/detail/HistoricOrArtisticProperty/0900342189",
+    "uri_lod": "https://w3id.org/arco/resource/HistoricOrArtisticProperty/0900342189",
+    "url_pdf": "http://sigecweb.beniculturali.it/sigec/item/print/ICCD10024949",
+    "diritti_metadati": "CC-BY 4.0",
+    "diritti_immagini": "Beni Culturali Standard (BCS)",
+    "attribuzione": "ICCD — Ministero della Cultura",
+    "estratto_il": "2026-12-05T20:11:33.120Z",
+    "categoria_fonte": "HistoricOrArtisticProperty"
+  },
+  "descrizione": {
+    "titolo": {
+      "valore": "Incontro per le scale, bambino con cane (scultura)",
+      "origine": "catalogo"
+    },
+    "titoli_alternativi": [],
+    "tipologia": {
+      "valore": "scultura",
+      "origine": "catalogo"
+    },
+    "descrizione": {
+      "valore": "Figure: bambino. Animali: cane. Elementi architettonici: scala. Oggetti: giocattolo",
+      "origine": "catalogo"
+    },
+    "autori": [
+      {
+        "nome": "Cecioni Adriano",
+        "date": "1836-1886",
+        "ruolo": "autore",
+        "uri": "https://w3id.org/arco/resource/Agent/77f940c4c749dd13046936ec0f4fecb0"
+      }
+    ],
+    "datazione": {
+      "valore": "1884-1886",
+      "da": 1884,
+      "a": 1886,
+      "origine": "catalogo"
+    },
+    "luogo": {
+      "valore": "Firenze (FI)",
+      "ruolo": "conservazione",
+      "origine": "catalogo"
+    },
+    "condizione_giuridica": "proprietà Stato",
+    "soggetti_fonte": [
+      "bambino con cane",
+      "Incontro per le scale"
+    ],
+    "iconclass": [
+      "31 D 11 22 1 (+5)",
+      "33 A 13",
+      "41 A 34 B 11"
+    ],
+    "notizie_storiche": "Il modello in gesso di \"Incontro per le scale\" fu esposto a Torino nel 1880 … (testo completo dalla scheda)",
+    "bibliografia": [
+      "Somarè E - 1932",
+      "Vitali L - 1953",
+      "Cecioni A - 1905"
+    ]
+  },
+  "artefatto": {
+    "materiali": [
+      "marmo"
+    ],
+    "tecniche": [
+      "scultura"
+    ],
+    "materia_tecnica_testo": "marmo/ scultura",
+    "dimensioni": {
+      "altezza_cm": null,
+      "larghezza_cm": null,
+      "profondita_cm": null,
+      "diametro_cm": null,
+      "testo": null
+    },
+    "provenienza": null,
+    "categoria": "storico-artistico"
+  },
+  "immagini": [
+    {
+      "id": "img01",
+      "file_originale": "ICCD10024949_0.jpg",
+      "sha256": "9f2c…",
+      "formato": "jpeg",
+      "larghezza": 817,
+      "altezza": 1280,
+      "megapixel": 1.05,
+      "peso_byte": 214332,
+      "dpi_dichiarati": 300,
+      "canali": 3,
+      "data_ripresa": null,
+      "fotocamera": null,
+      "qualita": "media",
+      "stampa_max_cm": 10.8,
+      "derivata_da": null
+    },
+    {
+      "id": "img02",
+      "file_originale": "ICCD10024949_1.jpg",
+      "sha256": "41aa…",
+      "formato": "jpeg",
+      "larghezza": 853,
+      "altezza": 1280,
+      "megapixel": 1.09,
+      "peso_byte": 198001,
+      "dpi_dichiarati": 300,
+      "canali": 3,
+      "data_ripresa": null,
+      "fotocamera": null,
+      "qualita": "media",
+      "stampa_max_cm": 10.8,
+      "derivata_da": null
+    },
+    {
+      "id": "img01-r01",
+      "file_originale": null,
+      "sha256": null,
+      "formato": "png",
+      "larghezza": 400,
+      "altezza": 520,
+      "megapixel": 0.21,
+      "qualita": "bassa",
+      "stampa_max_cm": 4.4,
+      "derivata_da": "img01"
+    }
+  ]
+}

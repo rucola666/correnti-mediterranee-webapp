@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Threshold playground</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: workshop bench tool, plain and exact; the images do the talking.
+   IDEA: a contact sheet of test prints under the same light, one per effect.
+   PICTURE: the grid of live result panels itself, filling the screen.
+   COLOUR and TYPE: aluminium ground, black ink, one orange pointer; Geist.
+   LAYOUT: thin control bar on top, auto-filling grid of panels, settings JSON at the end. */
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--card:light-dark(#fff,#1d1f22);--ink:light-dark(#111,#e9eaec);--mut:light-dark(#5b5f66,#9a9ea6);--line:light-dark(#d3d5d9,#2c2f34);--acc:#ff4f00}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Geist,system-ui,sans-serif;overflow-x:clip}
+header{padding:18px max(3vw,14px) 12px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:end;border-bottom:1px solid var(--line)}
+h1{font-size:26px;line-height:1.05;margin:0 12px 2px 0;font-weight:700;flex:1 1 220px}
+h1 small{display:block;font-size:13px;font-weight:400;color:var(--mut);margin-top:4px}
+.f{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--mut)}
+select,button,input[type=color]{font:inherit;font-size:15px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;min-height:36px;padding:4px 10px}
+input[type=color]{padding:2px;width:44px}
+button{cursor:pointer}button:hover{border-color:var(--acc)}
+button.pri{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:500}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#thumbs{display:flex;gap:6px;overflow-x:auto;padding:8px max(3vw,14px) 0}
+#thumbs button{padding:2px;min-height:0;flex:none}#thumbs img{display:block;height:44px;border-radius:3px}
+#thumbs button.on{border-color:var(--acc);border-width:2px}
+main{align-items:start;padding:14px max(3vw,14px) 30px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--col,340px)),1fr));gap:14px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.panel.big{grid-column:1/-1}
+.ph{display:flex;gap:6px;align-items:center}.ph select{flex:1}
+.ms{font-size:12px;color:var(--mut);white-space:nowrap;font-variant-numeric:tabular-nums;min-width:48px;text-align:right}
+.ph button{padding:4px 8px}
+canvas.out{width:100%;height:auto;display:block;background:repeating-conic-gradient(#8882 0 25%,transparent 0 50%) 0 0/16px 16px;border-radius:3px;touch-action:none;cursor:crosshair;image-rendering:auto}
+canvas.hist{width:100%;height:40px;display:block}canvas.hist[hidden]{display:none}
+.ctrls{display:grid;gap:4px}
+.ctrls label{display:grid;grid-template-columns:8.5em minmax(0,1fr) 3.6em;gap:8px;align-items:center;font-size:13px}
+.ctrls output{font-variant-numeric:tabular-nums;text-align:right}
+input[type=range]{width:100%;accent-color:var(--acc);height:24px}
+.pf{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;font-size:13px}
+.pf .sp{flex:1}
+.note{font-size:12px;color:var(--mut);margin:0}
+#add{min-height:160px;border:2px dashed var(--line);background:transparent;font-size:16px;color:var(--mut)}
+footer{padding:0 max(3vw,14px) 40px}
+footer textarea{width:100%;height:140px;font:12px/1.4 ui-monospace,monospace;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px}
+#ov{position:fixed;inset:0;background:#000d;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;z-index:9;color:#fff}
+#ov.on{display:flex}#ov img{max-width:100%;max-height:82vh;background:#fff}
+#ov a{color:var(--acc)}
+#drop{position:fixed;inset:0;border:4px dashed var(--acc);pointer-events:none;display:none;z-index:8}
+body.dragging #drop{display:block}
+</style>
+</head>
+<body>
+<header>
+  <h1>Threshold playground<small>Load images, give each panel an effect, drag sliders. Hold a panel to see the original.</small></h1>
+  <label class="f">Images<button class="pri" id="loadBtn" type="button">Load images…</button></label>
+  <input id="file" type="file" accept="image/*" multiple hidden>
+  <label class="f">Preview size<select id="psize"><option>600</option><option selected>900</option><option>1200</option><option>1600</option></select></label>
+  <label class="f">Channel<select id="chan"><option value="l">Luminance</option><option value="r">Red</option><option value="g">Green</option><option value="b">Blue</option></select></label>
+  <label class="f">Pre-blur<select id="pblur"><option value="0">None</option><option value="0.7">Light</option><option value="1.5">Medium</option><option value="3">Strong</option></select></label>
+  <label class="f">Ink<input type="color" id="ink" value="#111111"></label>
+  <label class="f">Paper<input type="color" id="paper" value="#ffffff"></label>
+  <label class="f">Panel width<select id="col"><option value="260px">Small</option><option value="340px" selected>Medium</option><option value="520px">Large</option></select></label>
+</header>
+<div id="thumbs"></div>
+<main id="grid"><button id="add" type="button">+ Add panel</button></main>
+<footer>
+  <details><summary>Settings of all panels (JSON, to copy into notes)</summary><textarea id="json" readonly></textarea></details>
+  <p class="note">Sample image is generated in the page. Times are measured in this browser on the preview image, on the main thread with plain JavaScript (no GPU). Spatial sliders are in preview pixels and are scaled up for the full-size render.</p>
+</footer>
+<div id="ov" role="dialog" aria-modal="true"><img alt="Full size result"><div><a id="dl" download="threshold.png">Download PNG</a> · right-click the image to save it if the download is blocked · <button type="button" id="ovx">Close</button></div></div>
+<div id="drop"></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const P=(k,l,min,max,step,v)=>({k,l,min,max,step,v});
+
+/* ---------- image maths (gray = Float32Array 0..255) ---------- */
+function blur1(src,w,h,r){ // separable box blur, clamped edges, O(n)
+  const tmp=new Float32Array(src.length),dst=new Float32Array(src.length),d=2*r+1;
+  for(let y=0;y<h;y++){const o=y*w;let a=0;
+    for(let i=-r;i<=r;i++)a+=src[o+Math.min(w-1,Math.max(0,i))];
+    for(let x=0;x<w;x++){tmp[o+x]=a/d;a+=src[o+Math.min(w-1,x+r+1)]-src[o+Math.max(0,x-r)];}}
+  for(let x=0;x<w;x++){let a=0;
+    for(let i=-r;i<=r;i++)a+=tmp[Math.min(h-1,Math.max(0,i))*w+x];
+    for(let y=0;y<h;y++){dst[y*w+x]=a/d;a+=tmp[Math.min(h-1,y+r+1)*w+x]-tmp[Math.max(0,y-r)*w+x];}}
+  return dst;
+}
+function gauss(src,w,h,s){
+  if(s<0.3)return src;
+  const n=3,wi=Math.sqrt(12*s*s/n+1);let wl=Math.floor(wi);if(wl%2==0)wl--;
+  const m=Math.round((12*s*s-n*wl*wl-4*n*wl-3*n)/(-4*wl-4));let o=src;
+  for(let i=0;i<n;i++){const sz=i<m?wl:wl+2;o=blur1(o,w,h,(sz-1)/2);}
+  return o;
+}
+function histo(src){const H=new Float64Array(256);for(let i=0;i<src.length;i++)H[Math.max(0,Math.min(255,src[i]|0))]++;return H}
+function otsu(H){let tot=0,sum=0;for(let i=0;i<256;i++){tot+=H[i];sum+=i*H[i]}
+  let wB=0,sB=0,best=0,T=128;for(let t=0;t<256;t++){wB+=H[t];if(!wB)continue;const wF=tot-wB;if(!wF)break;sB+=t*H[t];
+    const mB=sB/wB,mF=(sum-sB)/wF,v=wB*wF*(mB-mF)**2;if(v>best){best=v;T=t+1}}return T}
+function triangle(H){let lo=0,hi=255,pk=0;while(lo<255&&!H[lo])lo++;while(hi>0&&!H[hi])hi--;
+  for(let i=0;i<256;i++)if(H[i]>H[pk])pk=i;
+  const far=(pk-lo)>(hi-pk)?lo:hi,dx=far-pk,dy=-H[pk],nrm=Math.hypot(dx,dy)||1;let best=-1,T=pk;
+  const a=Math.min(pk,far),b=Math.max(pk,far);
+  for(let i=a;i<=b;i++){const d=Math.abs(dy*(i-pk)-dx*(H[i]-H[pk]))/nrm;if(d>best){best=d;T=i}}return T}
+function morph(m,w,h,r,isMax){ // binary dilate (max) / erode (min), square window
+  if(r<1)return m;let o=m;
+  for(let pass=0;pass<2;pass++){const n=new Float32Array(o.length);
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){let v=isMax?0:1;
+      for(let i=-r;i<=r;i++){const xx=pass?x:Math.min(w-1,Math.max(0,x+i)),yy=pass?Math.min(h-1,Math.max(0,y+i)):y;const q=o[yy*w+xx];v=isMax?Math.max(v,q):Math.min(v,q)}
+      n[y*w+x]=v}o=n}
+  return o;
+}
+function sobel(g,w,h){const gx=new Float32Array(g.length),gy=new Float32Array(g.length),mag=new Float32Array(g.length);
+  for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x;
+    const a=g[i-w-1],b=g[i-w],c=g[i-w+1],d=g[i-1],f=g[i+1],G=g[i+w-1],H=g[i+w],I=g[i+w+1];
+    const X=(c+2*f+I)-(a+2*d+G),Y=(G+2*H+I)-(a+2*b+c);gx[i]=X;gy[i]=Y;mag[i]=Math.hypot(X,Y)/4}
+  return{gx,gy,mag}}
+const map=(src,f)=>{const o=new Float32Array(src.length);for(let i=0;i<src.length;i++)o[i]=f(src[i],i);return o};
+const B=4; // bayer matrices
+const bayer=n=>{let m=[[0]];while(m.length<n){const k=m.length,z=[];for(let y=0;y<2*k;y++){z[y]=[];for(let x=0;x<2*k;x++){const q=4*m[y%k][x%k];z[y][x]=q+[[0,2],[3,1]][y/k|0][x/k|0]}}m=z}return m};
+
+/* ---------- effects: run(c,p) returns {out:Float32Array 0..1 (1 = paper), T?} ---------- */
+const R=(c,px)=>Math.max(1,Math.round(px*c.s/2));
+const E={
+ orig:{n:'Original',g:'Reference',p:[],run:()=>({rgb:1})},
+ gray:{n:'Grayscale (after channel and pre-blur)',g:'Reference',p:[],run:c=>({out:map(c.src,v=>v/255)})},
+ fixed:{n:'Fixed threshold',g:'Global',hist:1,p:[P('t','Threshold T',0,255,1,128)],run:(c,p)=>({out:map(c.src,v=>v>=p.t?1:0),T:p.t})},
+ otsu:{n:'Otsu (auto T)',g:'Global',hist:1,p:[P('o','Nudge T',-60,60,1,0)],run:(c,p)=>{const T=otsu(c.hist)+p.o;return{out:map(c.src,v=>v>=T?1:0),T}}},
+ tri:{n:'Triangle (auto T)',g:'Global',hist:1,p:[P('o','Nudge T',-60,60,1,0)],run:(c,p)=>{const T=triangle(c.hist)+p.o;return{out:map(c.src,v=>v>=T?1:0),T}}},
+ multi:{n:'Multi-level posterize',g:'Global',hist:1,p:[P('l','Levels',2,6,1,3),P('m','Even 0 / histogram 1',0,1,1,1),P('o','Shift',-60,60,1,0)],run:(c,p)=>{
+   const L=p.l,T=[];if(p.m){const tot=c.src.length;let acc=0,j=1;for(let i=0;i<256&&j<L;i++){acc+=c.hist[i];if(acc>=tot*j/L){T.push(i+1);j++}}}else for(let j=1;j<L;j++)T.push(Math.round(256*j/L));
+   const t=T.map(x=>x+p.o);return{out:map(c.src,v=>{let k=0;while(k<t.length&&v>=t[k])k++;return k/(L-1)}),T:t}}},
+ amean:{n:'Adaptive mean',g:'Adaptive',p:[P('w','Window px',3,201,2,25),P('c','Offset C',-30,40,1,8)],run:(c,p)=>{const m=c.box(R(c,p.w));return{out:map(c.src,(v,i)=>v>m[i]-p.c?1:0)}}},
+ agauss:{n:'Adaptive Gaussian',g:'Adaptive',p:[P('w','Window px',3,201,2,25),P('c','Offset C',-30,40,1,8)],run:(c,p)=>{const m=c.gauss(p.w*c.s/6);return{out:map(c.src,(v,i)=>v>m[i]-p.c?1:0)}}},
+ bradley:{n:'Bradley (percent)',g:'Adaptive',p:[P('w','Window px',3,301,2,111),P('t','Darker by %',0,50,1,15)],run:(c,p)=>{const m=c.box(R(c,p.w));return{out:map(c.src,(v,i)=>v*100<=m[i]*(100-p.t)?0:1)}}},
+ niblack:{n:'Niblack',g:'Adaptive',p:[P('w','Window px',3,201,2,31),P('k','k',-1,0.5,0.01,-0.2)],run:(c,p)=>{const r=R(c,p.w),m=c.box(r),q=c.box2(r);
+   return{out:map(c.src,(v,i)=>v>m[i]+p.k*Math.sqrt(Math.max(0,q[i]-m[i]*m[i]))?1:0)}}},
+ sauvola:{n:'Sauvola',g:'Adaptive',p:[P('w','Window px',3,201,2,31),P('k','k',0.02,0.8,0.01,0.3),P('r','R',32,200,1,128)],run:(c,p)=>{const r=R(c,p.w),m=c.box(r),q=c.box2(r);
+   return{out:map(c.src,(v,i)=>v>m[i]*(1+p.k*(Math.sqrt(Math.max(0,q[i]-m[i]*m[i]))/p.r-1))?1:0)}}},
+ sobel:{n:'Sobel edge threshold',g:'Contour',p:[P('b','Blur sigma',0,5,0.1,1),P('t','Threshold',1,150,1,30)],run:(c,p)=>{const{mag}=sobel(c.gauss(p.b*c.s),c.w,c.h);return{out:map(mag,v=>v>=p.t?0:1)}}},
+ canny:{n:'Canny',g:'Contour',p:[P('b','Blur sigma',0,5,0.1,1.4),P('lo','Low',1,150,1,15),P('hi','High',1,250,1,40),P('d','Line weight',0,4,1,0)],run:(c,p)=>{
+   const{w,h}=c,{gx,gy,mag}=sobel(c.gauss(p.b*c.s),w,h),nm=new Float32Array(mag.length),e=new Uint8Array(mag.length),st=[];
+   for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x,m=mag[i];if(!m)continue;let a=Math.atan2(gy[i],gx[i])*180/Math.PI;if(a<0)a+=180;
+     const o=a<22.5||a>=157.5?1:a<67.5?w+1:a<112.5?w:w-1;if(m>=mag[i+o]&&m>=mag[i-o])nm[i]=m}
+   for(let i=0;i<nm.length;i++)if(nm[i]>=p.hi){e[i]=1;st.push(i)}
+   while(st.length){const i=st.pop();for(const o of[-w-1,-w,-w+1,-1,1,w-1,w,w+1]){const j=i+o;if(j>=0&&j<e.length&&!e[j]&&nm[j]>=p.lo){e[j]=1;st.push(j)}}}
+   let out=map(e,v=>v);out=morph(out,w,h,Math.round(p.d*c.s),true);return{out:map(out,v=>1-v)}}},
+ dog:{n:'DoG lines',g:'Contour',p:[P('s','Sigma',0.3,6,0.1,1.2),P('k','Ratio k',1.1,3,0.05,1.6),P('t','Tau',0.9,1,0.002,0.98),P('f','Softness phi',1,200,1,60)],run:(c,p)=>{
+   const a=c.gauss(p.s*c.s),b=c.gauss(p.s*p.k*c.s);return{out:map(a,(v,i)=>{const D=(v-p.t*b[i])/255;return D>0?1:Math.max(0,1+Math.tanh(p.f*D))})}}},
+ xdog:{n:'XDoG ink',g:'Contour',p:[P('s','Sigma',0.3,6,0.1,1.2),P('k','Ratio k',1.1,3,0.05,1.6),P('q','Sharpen p',0,60,1,20),P('e','Level eps',0,1,0.01,0.55),P('f','Softness phi',1,200,1,20)],run:(c,p)=>{
+   const a=c.gauss(p.s*c.s),b=c.gauss(p.s*p.k*c.s);return{out:map(a,(v,i)=>{const D=((1+p.q)*v-p.q*b[i])/255;return D>=p.e?1:Math.max(0,1+Math.tanh(p.f*(D-p.e)))})}}},
+ outline:{n:'Silhouette outline',g:'Contour',hist:1,p:[P('t','Threshold T (-1 = Otsu)',-1,255,1,-1),P('d','Line weight',1,8,1,2)],run:(c,p)=>{
+   const T=p.t<0?otsu(c.hist):p.t,m=map(c.src,v=>v>=T?0:1),er=morph(m,c.w,c.h,Math.max(1,Math.round(p.d*c.s)),false);return{out:map(m,(v,i)=>v&&!er[i]?0:1),T}}},
+ bayer:{n:'Bayer ordered dither',g:'Dither',p:[P('n','Matrix 2^n',1,3,1,2),P('z','Dot size',1,6,1,1),P('br','Brightness',-100,100,1,0),P('ct','Contrast',0.2,3,0.05,1)],run:(c,p)=>{
+   const n=2**p.n,M=bayer(n),z=Math.max(1,Math.round(p.z*c.s)),w=c.w;
+   return{out:map(c.src,(v,i)=>{const x=(i%w)/z|0,y=(i/w|0)/z|0,g=((v-128)*p.ct+128+p.br)/255;return g>(M[y%n][x%n]+0.5)/(n*n)?1:0})}}},
+ fs:{n:'Floyd–Steinberg dither',g:'Dither',p:[P('br','Brightness',-100,100,1,0),P('ct','Contrast',0.2,3,0.05,1)],run:(c,p)=>diffuse(c,p,[[1,0,7/16],[-1,1,3/16],[0,1,5/16],[1,1,1/16]])},
+ atk:{n:'Atkinson dither',g:'Dither',p:[P('br','Brightness',-100,100,1,0),P('ct','Contrast',0.2,3,0.05,1)],run:(c,p)=>diffuse(c,p,[[1,0,1/8],[2,0,1/8],[-1,1,1/8],[0,1,1/8],[1,1,1/8],[0,2,1/8]])}
+};
+function diffuse(c,p,K){const{w,h}=c,g=map(c.src,v=>(v-128)*p.ct+128+p.br),o=new Float32Array(g.length);
+  for(let y=0;y<h;y++){const rev=y&1;for(let k=0;k<w;k++){const x=rev?w-1-k:k,i=y*w+x,v=g[i]>=128?255:0,er=g[i]-v;o[i]=v?1:0;
+    for(const[dx,dy,f]of K){const xx=x+(rev?-dx:dx),yy=y+dy;if(xx>=0&&xx<w&&yy<h)g[yy*w+xx]+=er*f}}}
+  return{out:o}}
+
+/* ---------- context: one per image size, caches blurs ---------- */
+function makeCtx(id,s){
+  const w=id.width,h=id.height,d=id.data,ch=$('#chan').value;let raw=new Float32Array(w*h);
+  for(let i=0;i<w*h;i++){const r=d[4*i],g=d[4*i+1],b=d[4*i+2];raw[i]=ch=='l'?0.299*r+0.587*g+0.114*b:ch=='r'?r:ch=='g'?g:b}
+  const src=gauss(raw,w,h,+$('#pblur').value*s),cache=new Map,
+   memo=(k,f)=>{if(!cache.has(k)){if(cache.size>40)cache.clear();cache.set(k,f())}return cache.get(k)};
+  let sq;
+  return{w,h,s,src,id,hist:histo(src),
+    box:r=>memo('b'+r,()=>blur1(src,w,h,r)),
+    box2:r=>memo('q'+r,()=>blur1(sq||(sq=map(src,v=>v*v)),w,h,r)),
+    gauss:sg=>memo('g'+sg.toFixed(2),()=>gauss(src,w,h,sg))};
+}
+const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+function paint(c,res,inv){
+  if(res.rgb)return c.id;const im=new ImageData(c.w,c.h),d=im.data,I=hex($('#ink').value),Pp=hex($('#paper').value),o=res.out;
+  for(let i=0;i<o.length;i++){let v=inv?1-o[i]:o[i];for(let k=0;k<3;k++)d[4*i+k]=I[k]+(Pp[k]-I[k])*v;d[4*i+3]=255}
+  return im;
+}
+
+/* ---------- images ---------- */
+const imgs=[];let cur=null,ctx=null;
+function sample(){const cv=document.createElement('canvas');cv.width=1000;cv.height=700;const g=cv.getContext('2d');
+  const bg=g.createRadialGradient(330,260,40,500,350,720);bg.addColorStop(0,'#f2ead8');bg.addColorStop(1,'#6e6450');g.fillStyle=bg;g.fillRect(0,0,1000,700);
+  g.fillStyle='#3a3226';g.beginPath();g.arc(300,250,70,0,7);g.fill();g.beginPath();g.moveTo(170,620);g.quadraticCurveTo(190,350,300,330);g.quadraticCurveTo(410,350,430,620);g.fill();
+  g.strokeStyle='#5a4e3c';g.lineWidth=3;for(let i=0;i<14;i++){g.beginPath();g.moveTo(560,140+i*14);g.lineTo(900,120+i*14+Math.sin(i)*6);g.stroke()}
+  g.fillStyle='#8a7c64';g.font='italic 46px Georgia,serif';g.fillText('Archivio 1932',560,420);
+  g.font='22px Georgia,serif';g.fillStyle='#9c8f76';['faded caption, low contrast','in the shadowed corner'].forEach((t,i)=>g.fillText(t,600,520+i*30));
+  g.strokeStyle='#2a241b';g.lineWidth=6;g.beginPath();g.arc(780,610,50,0,7);g.stroke();
+  g.fillStyle='rgba(120,90,40,.25)';g.beginPath();g.ellipse(870,300,90,60,0.4,0,7);g.fill();
+  const id=g.getImageData(0,0,1000,700);for(let i=0;i<id.data.length;i+=4){const n=(Math.random()-.5)*26;for(let k=0;k<3;k++)id.data[i+k]+=n}g.putImageData(id,0,0);
+  return cv}
+function addImage(src,name){const it={src,name};imgs.push(it);const b=document.createElement('button');b.type='button';b.title=name;
+  const t=document.createElement('img');t.alt=name;t.src=src instanceof HTMLCanvasElement?src.toDataURL('image/jpeg',.6):src.src;b.append(t);
+  b.onclick=()=>select(it,b);$('#thumbs').append(b);return[it,b]}
+function select(it,b){cur=it;document.querySelectorAll('#thumbs button').forEach(x=>x.classList.toggle('on',x==b));rebuild()}
+function sized(src,max){const W=src.naturalWidth||src.width,H=src.naturalHeight||src.height,k=Math.min(1,max/Math.max(W,H)),cv=document.createElement('canvas');
+  cv.width=Math.round(W*k);cv.height=Math.round(H*k);const g=cv.getContext('2d',{willReadFrequently:true});g.drawImage(src,0,0,cv.width,cv.height);return g.getImageData(0,0,cv.width,cv.height)}
+function rebuild(){if(!cur)return;ctx=makeCtx(sized(cur.src,+$('#psize').value),1);panels.forEach(dirty)}
+function loadFiles(files){let first=null;[...files].filter(f=>f.type.startsWith('image/')).forEach(f=>{const im=new Image();
+  im.onload=()=>{const r=addImage(im,f.name);if(!first){first=r;select(...r)}};im.src=URL.createObjectURL(f)})}
+
+/* ---------- panels ---------- */
+const panels=[],todo=new Set;let raf=0,uid=0;
+function dirty(pn){todo.add(pn);if(!raf)raf=requestAnimationFrame(flush)}
+function flush(){raf=0;if(!ctx)return;for(const pn of todo){const t0=performance.now(),res=E[pn.eff].run(ctx,pn.p),dt=performance.now()-t0;
+    pn.res=res;pn.last=paint(ctx,res,pn.inv);const cv=pn.el.cv;cv.width=ctx.w;cv.height=ctx.h;cv.getContext('2d').putImageData(pn.last,0,0);
+    pn.el.ms.textContent=res.rgb?'':dt<1?'<1 ms':Math.round(dt)+' ms';drawHist(pn,res)}
+  todo.clear();$('#json').value=JSON.stringify(panels.map(p=>({effect:E[p.eff].n,...p.p,invert:p.inv})),null,1)}
+function drawHist(pn,res){const hc=pn.el.hc;hc.hidden=!E[pn.eff].hist;if(hc.hidden)return;const W=hc.width=hc.clientWidth*devicePixelRatio||256,Hh=hc.height=40*devicePixelRatio,g=hc.getContext('2d'),H=ctx.hist;
+  const mx=Math.max(...H)||1;g.fillStyle=getComputedStyle(document.body).color;g.globalAlpha=.55;
+  for(let i=0;i<256;i++){const bh=Math.sqrt(H[i]/mx)*Hh;g.fillRect(i*W/256,Hh-bh,Math.ceil(W/256),bh)}
+  g.globalAlpha=1;g.fillStyle='#ff4f00';[].concat(res.T??[]).forEach(t=>g.fillRect(t*W/256-1,0,2*devicePixelRatio,Hh))}
+const opts=(()=>{const gs={};for(const[k,e]of Object.entries(E))(gs[e.g]??=[]).push(`<option value="${k}">${e.n}</option>`);
+  return Object.entries(gs).map(([g,o])=>`<optgroup label="${g}">${o.join('')}</optgroup>`).join('')})();
+function addPanel(eff,vals={}){const pn={id:++uid,eff,p:{},inv:false};const el=document.createElement('section');el.className='panel';
+  el.innerHTML=`<div class="ph"><select aria-label="Effect">${opts}</select><span class="ms"></span><button type="button" class="big" title="Enlarge">⤢</button><button type="button" class="x" title="Remove panel">×</button></div>
+   <canvas class="out"></canvas><canvas class="hist"></canvas><div class="ctrls"></div>
+   <div class="pf"><label><input type="checkbox" class="inv"> Invert</label><span class="sp"></span><button type="button" class="dup">Duplicate</button><button type="button" class="full">Full size</button></div>`;
+  const q=s=>el.querySelector(s);pn.el={root:el,cv:q('canvas.out'),hc:q('canvas.hist'),ms:q('.ms'),ct:q('.ctrls')};
+  const sel=q('select');sel.value=eff;
+  const setEff=(e,v={})=>{pn.eff=e;pn.p={};pn.el.ct.innerHTML='';
+    for(const d of E[e].p){pn.p[d.k]=v[d.k]??d.v;const L=document.createElement('label');
+      L.innerHTML=`<span>${d.l}</span><input type="range" min="${d.min}" max="${d.max}" step="${d.step}" value="${pn.p[d.k]}"><output>${pn.p[d.k]}</output>`;
+      const r=L.querySelector('input'),o=L.querySelector('output');r.oninput=()=>{pn.p[d.k]=+r.value;o.textContent=r.value;dirty(pn)};pn.el.ct.append(L)}
+    dirty(pn)};
+  sel.onchange=()=>setEff(sel.value);
+  q('.inv').onchange=e=>{pn.inv=e.target.checked;dirty(pn)};
+  q('.x').onclick=()=>{panels.splice(panels.indexOf(pn),1);el.remove();todo.delete(pn)};
+  q('.big').onclick=()=>{el.classList.toggle('big');dirty(pn)};
+  q('.dup').onclick=()=>{const n=addPanel(pn.eff,{...pn.p});n.inv=pn.inv;n.el.root.querySelector('.inv').checked=pn.inv;el.after(n.el.root);panels.splice(panels.indexOf(n),1);panels.splice(panels.indexOf(pn)+1,0,n)};
+  q('.full').onclick=()=>full(pn);
+  const cv=pn.el.cv,show=on=>{if(!ctx||!pn.last)return;cv.getContext('2d').putImageData(on?ctx.id:pn.last,0,0)};
+  cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);show(1)};cv.onpointerup=cv.onpointercancel=()=>show(0);
+  $('#grid').insertBefore(el,$('#add'));panels.push(pn);setEff(eff,vals);return pn}
+
+let fullUrl=null;
+function full(pn){if(!cur)return;const W=cur.src.naturalWidth||cur.src.width,H=cur.src.naturalHeight||cur.src.height,id=sized(cur.src,Math.min(4000,Math.max(W,H)));
+  const c=makeCtx(id,id.width/ctx.w),res=E[pn.eff].run(c,pn.p),cv=document.createElement('canvas');cv.width=c.w;cv.height=c.h;cv.getContext('2d').putImageData(paint(c,res,pn.inv),0,0);
+  cv.toBlob(b=>{if(fullUrl)URL.revokeObjectURL(fullUrl);fullUrl=URL.createObjectURL(b);$('#ov img').src=fullUrl;const a=$('#dl');a.href=fullUrl;a.download=`${pn.eff}-${(cur.name||'image').replace(/\.\w+$/,'')}.png`;$('#ov').classList.add('on')},'image/png')}
+$('#ovx').onclick=()=>$('#ov').classList.remove('on');
+addEventListener('keydown',e=>{if(e.key=='Escape')$('#ov').classList.remove('on')});
+
+/* ---------- wiring ---------- */
+$('#loadBtn').onclick=()=>$('#file').click();
+$('#file').onchange=e=>loadFiles(e.target.files);
+['psize','chan','pblur'].forEach(i=>$('#'+i).onchange=rebuild);
+['ink','paper'].forEach(i=>$('#'+i).oninput=()=>panels.forEach(dirty));
+$('#col').onchange=e=>{document.documentElement.style.setProperty('--col',e.target.value);panels.forEach(pn=>pn.res&&drawHist(pn,pn.res))};
+$('#add').onclick=()=>addPanel('agauss');
+addEventListener('dragover',e=>{e.preventDefault();document.body.classList.add('dragging')});
+addEventListener('dragleave',e=>{if(!e.relatedTarget)document.body.classList.remove('dragging')});
+addEventListener('drop',e=>{e.preventDefault();document.body.classList.remove('dragging');loadFiles(e.dataTransfer.files)});
+
+const[s0,b0]=addImage(sample(),'sample');
+['orig','otsu','agauss','sauvola','canny','xdog','atk'].forEach(e=>addPanel(e));
+select(s0,b0);
+}
+</script>
+</body>
+</html>

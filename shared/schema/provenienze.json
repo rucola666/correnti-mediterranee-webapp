@@ -1,0 +1,13 @@
+{
+  "formato": "cm-provenienze/1",
+  "provenienze": {
+    "ICCD": { "nome": "Catalogo Generale dei Beni Culturali (ICCD)", "chiave": "iccd", "cartelle": ["ICCD"] },
+    "MdL":  { "nome": "Musée du Louvre", "chiave": "louvre", "cartelle": ["Louvre_Collections", "Louvre"] },
+    "BM":   { "nome": "British Museum", "chiave": "bm", "cartelle": ["British_Museum"] },
+    "NAM":  { "nome": "Museo Archeologico Nazionale di Atene", "chiave": "nam", "cartelle": ["NAM_Athens", "NAM"] },
+    "GEM":  { "nome": "Grand Egyptian Museum", "chiave": "gem", "cartelle": ["GEM"] },
+    "SC":   { "nome": "SearchCulture.gr", "chiave": "searchculture", "cartelle": ["SearchCulture"] },
+    "CP":   { "nome": "Collezione privata", "chiave": null, "cartelle": [] },
+    "NA":   { "nome": "Non applicabile / provenienza sconosciuta", "chiave": null, "cartelle": [] }
+  }
+}

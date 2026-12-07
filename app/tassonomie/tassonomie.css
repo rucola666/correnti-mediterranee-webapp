@@ -1,0 +1,44 @@
+/* Laboratorio tassonomie: solo layout. Font e colori stanno in shared/stile/stile.css. */
+.intro { display: grid; gap: 6px; max-width: 70ch; }
+.zona-rilascio { display: grid; place-items: center; gap: 12px; min-height: 180px; padding: 24px; cursor: pointer; text-align: center; }
+#lavoro { display: grid; gap: 24px; }
+.barra { display: grid; grid-template-columns: minmax(260px, 1fr) minmax(320px, 2fr) minmax(220px, 1fr); gap: 24px; align-items: start; }
+@media (width < 1100px) { .barra { grid-template-columns: 1fr; } }
+.gruppo { display: grid; gap: 8px; }
+.preset { display: flex; flex-wrap: wrap; gap: 8px; }
+.globali { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); align-items: end; }
+.globali label { display: grid; gap: 4px; }
+.globali input[type="color"] { width: 100%; height: 36px; padding: 2px; }
+.info { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 0; }
+.info dd { margin: 0; }
+
+.quadranti { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 16px; align-items: start; }
+.quadrante { display: grid; gap: 10px; padding: 12px; }
+.quadrante header { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.quadrante header select { max-width: 60%; }
+.tela { width: 100%; height: auto; display: block; border-radius: 2px; }
+canvas.istogramma { width: 100%; height: 36px; display: block; }
+.cursori { display: grid; gap: 6px; }
+.cursore { display: grid; grid-template-columns: 8.5em minmax(0, 1fr) 4em; gap: 8px; align-items: center; }
+.cursore output { text-align: right; }
+.cursore .aiuto { grid-column: 1 / -1; margin-top: -4px; }
+.riga-opzioni { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+details > summary { cursor: pointer; }
+.alternative { display: grid; gap: 6px; }
+.alternative li { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+.alternative ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.alternative button { min-height: 28px; padding: 2px 10px; }
+
+.sfondo { display: grid; grid-template-columns: minmax(280px, 1fr) minmax(280px, 1.4fr); gap: 16px; padding: 16px; align-items: start; }
+@media (width < 900px) { .sfondo { grid-template-columns: 1fr; } }
+.sfondo .controlli { display: grid; gap: 10px; align-content: start; }
+.pennello { display: flex; flex-wrap: wrap; gap: 8px; }
+.tela-maschera { position: relative; touch-action: none; }
+.tela-maschera canvas { width: 100%; height: auto; display: block; }
+.tela-maschera canvas.sopra { position: absolute; inset: 0; height: 100%; cursor: crosshair; }
+.tela-maschera.spenta { opacity: 0.35; }
+
+.salva { display: grid; gap: 8px; }
+.salva .azioni { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.ricetta { white-space: pre-wrap; max-height: 420px; overflow: auto; padding: 12px; margin: 8px 0 0; }
+.zona-rilascio.compatta { min-height: 0; padding: 10px 16px; grid-auto-flow: column; justify-content: start; }

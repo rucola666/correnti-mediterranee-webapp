@@ -1,0 +1,60 @@
+{
+  "formato": "cm-nativi/1",
+  "tipo": "ObjF",
+  "registrazione": {
+    "archivista": "Rocco",
+    "data": "2027-01-15T15:00:00Z",
+    "app": "correnti-archivio@0.1.0",
+    "modo": "manuale"
+  },
+  "fonte": {
+    "tipo": "personale",
+    "sigla": "CP",
+    "nome": "Archivio di famiglia (esempio)",
+    "diritti_immagini": "Proprietà del partecipante, uso consentito per il laboratorio e il sito"
+  },
+  "descrizione": {
+    "titolo": {
+      "valore": "Giornata al mare",
+      "origine": "utente"
+    },
+    "datazione": {
+      "valore": "2019-08-14",
+      "da": 2019,
+      "a": 2019,
+      "origine": "exif"
+    },
+    "luogo": {
+      "valore": "Polignano a Mare",
+      "ruolo": "ripresa",
+      "origine": "utente"
+    }
+  },
+  "foto": {
+    "fotografo": "Rocco",
+    "supporto": "digitale",
+    "tecnica": "digitale",
+    "nativa_digitale": true,
+    "luogo_ripresa": "Polignano a Mare"
+  },
+  "immagini": [
+    {
+      "id": "img01",
+      "file_originale": "IMG_4821.JPG",
+      "sha256": "c07e…",
+      "formato": "jpeg",
+      "larghezza": 4032,
+      "altezza": 3024,
+      "megapixel": 12.19,
+      "peso_byte": 3120554,
+      "dpi_dichiarati": 72,
+      "canali": 3,
+      "data_ripresa": "2019-08-14T17:32:05",
+      "fotocamera": "Apple iPhone 11",
+      "gps": null,
+      "qualita": "alta",
+      "stampa_max_cm": 34.1,
+      "derivata_da": null
+    }
+  ]
+}

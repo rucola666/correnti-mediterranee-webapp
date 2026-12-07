@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laboratorio tassonomie · Correnti Mediterranee</title>
+<link rel="stylesheet" href="/shared/stile/stile.css">
+<link rel="stylesheet" href="/base.css">
+<link rel="stylesheet" href="/tassonomie/tassonomie.css">
+</head>
+<body class="t-testo">
+<main class="pagina">
+  <div class="intro">
+    <h1 class="t-titolo" data-t="tassonomie.titolo"></h1>
+    <p class="t-didascalia" data-t="tassonomie.intro"></p>
+  </div>
+
+  <label class="zona-rilascio t-testo" id="rilascio">
+    <span data-t="tassonomie.trascina"></span>
+    <span class="pulsante" data-t="tassonomie.carica"></span>
+    <input type="file" id="file" accept="image/jpeg,image/png,image/tiff,image/webp" hidden>
+  </label>
+  <p class="avviso t-testo" id="errore-file" role="alert" hidden></p>
+
+  <div id="lavoro" hidden>
+    <section class="barra">
+      <div class="gruppo">
+        <span class="t-didascalia" data-t="tassonomie.preset"></span>
+        <div class="preset" id="preset" role="group"></div>
+        <p class="t-didascalia" id="preset-quando"></p>
+      </div>
+      <div class="gruppo globali" id="globali"></div>
+      <dl class="info" id="info"></dl>
+    </section>
+
+    <section class="quadranti" id="quadranti"></section>
+
+    <section class="pannello sfondo" id="sfondo"></section>
+
+    <section class="salva">
+      <div class="azioni">
+        <button type="button" class="primario" id="salva" data-t="tassonomie.salva"></button>
+        <progress id="avanzamento" max="1" value="0" hidden></progress>
+        <span class="t-didascalia" id="stato-salva" role="status"></span>
+      </div>
+      <p class="t-didascalia" data-t="tassonomie.salva_aiuto"></p>
+      <details>
+        <summary class="t-didascalia" data-t="tassonomie.ricetta"></summary>
+        <pre class="t-dato ricetta pannello" id="ricetta"></pre>
+      </details>
+    </section>
+  </div>
+</main>
+<script type="importmap">{ "imports": { "zod": "/vendor/zod/index.js" } }</script>
+<script type="module" src="/tassonomie/tassonomie.js"></script>
+</body>
+</html>

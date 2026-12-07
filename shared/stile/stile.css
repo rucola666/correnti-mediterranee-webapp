@@ -1,0 +1,156 @@
+/* =====================================================================
+   Correnti Mediterranee: stile unico (cap. 11 del documento di sviluppo)
+
+   Questo è L'UNICO file in cui si dichiarano font, corpi, interlinee,
+   pesi, spaziature e colori. Webapp, sito e PDF leggono da qui.
+   Un test (npm test) fallisce se queste proprietà compaiono altrove.
+   Per vedere l'effetto di una modifica: apri /stile nella webapp.
+   ===================================================================== */
+
+/* ---------- Font (§11.1): inclusi nella repo, mai da internet ---------- */
+@font-face {
+  font-family: "InterVariable";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("font/InterVariable.woff2") format("woff2");
+}
+@font-face {
+  font-family: "InterVariable";
+  font-style: italic;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("font/InterVariable-Italic.woff2") format("woff2");
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("font/jetbrains-mono-latin-400-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("font/jetbrains-mono-latin-ext-400-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("font/jetbrains-mono-greek-400-normal.woff2") format("woff2");
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("font/jetbrains-mono-cyrillic-400-normal.woff2") format("woff2");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+:root {
+  /* Font */
+  --font-testo: "InterVariable", system-ui, sans-serif;
+  --font-dato:  "JetBrains Mono", ui-monospace, monospace;
+
+  /* Colori (§11.2): solo bianco, nero e grigi freddi, nessun accento */
+  --nero: #0F1215;  --grigio-90: #22272D;  --grigio-70: #444B54;  --grigio-50: #6E7781;
+  --grigio-30: #A9B1BA;  --grigio-15: #D3D8DE;  --grigio-05: #EEF1F4;  --bianco: #FFFFFF;
+
+  /* Stili tipografici (§11.3): corpo, interlinea, peso, spaziatura */
+  --titolo-corpo: clamp(24px, 3.2vw + 12px, 32px);  --titolo-interlinea: 1.125;  --titolo-peso: 600; --titolo-spaziatura: -0.02em;
+  --sottotitolo-corpo: 20px;  --sottotitolo-interlinea: 26px;  --sottotitolo-peso: 600; --sottotitolo-spaziatura: -0.01em;
+  --testo-corpo: 15px;        --testo-interlinea: 22px;        --testo-peso: 400; --testo-spaziatura: 0;
+  --didascalia-corpo: 12px;   --didascalia-interlinea: 16px;   --didascalia-peso: 400; --didascalia-spaziatura: 0.01em;
+  --dato-corpo: 12px;         --dato-interlinea: 16px;         --dato-peso: 400; --dato-spaziatura: 0;
+  --peso-evidenza: 600;       /* grassetto dentro uno stile: variante, non stile nuovo */
+
+  /* PDF A3 (§11.3): stessi stili, corpi in punti */
+  --pdf-titolo-pt: 24; --pdf-sottotitolo-pt: 14; --pdf-testo-pt: 10; --pdf-didascalia-pt: 8; --pdf-dato-pt: 8;
+
+  /* Bordi */
+  --bordo: 1px solid var(--grigio-30);
+  --bordo-sottile: 1px solid var(--grigio-15);
+  --bordo-forte: 2px solid var(--nero);
+  --raggio: 4px;
+}
+
+/* ---------- I cinque stili ---------- */
+.t-titolo      { font: var(--titolo-peso) var(--titolo-corpo)/var(--titolo-interlinea) var(--font-testo); letter-spacing: var(--titolo-spaziatura); font-optical-sizing: auto; }
+.t-sottotitolo { font: var(--sottotitolo-peso) var(--sottotitolo-corpo)/var(--sottotitolo-interlinea) var(--font-testo); letter-spacing: var(--sottotitolo-spaziatura); font-optical-sizing: auto; }
+.t-testo       { font: var(--testo-peso) var(--testo-corpo)/var(--testo-interlinea) var(--font-testo); letter-spacing: var(--testo-spaziatura); }
+.t-didascalia  { font: var(--didascalia-peso) var(--didascalia-corpo)/var(--didascalia-interlinea) var(--font-testo); letter-spacing: var(--didascalia-spaziatura); color: var(--grigio-70); }
+.t-dato        { font: var(--dato-peso) var(--dato-corpo)/var(--dato-interlinea) var(--font-dato); letter-spacing: var(--dato-spaziatura); font-variant-numeric: tabular-nums; }
+.t-evidenza    { font-weight: var(--peso-evidenza); }
+
+/* ---------- Base ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+html { color-scheme: light; }
+body {
+  margin: 0;
+  background: var(--bianco);
+  color: var(--nero);
+  font: var(--testo-peso) var(--testo-corpo)/var(--testo-interlinea) var(--font-testo);
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3, p, figure { margin: 0; }
+a { color: var(--nero); }
+:focus-visible { outline: 2px solid var(--nero); outline-offset: 2px; }
+
+/* Controlli: ereditano lo stile Testo */
+button, input, select, textarea { font: inherit; color: inherit; letter-spacing: inherit; }
+button, .pulsante {
+  background: var(--bianco); color: var(--nero);
+  border: var(--bordo); border-radius: var(--raggio);
+  min-height: 36px; padding: 6px 14px; cursor: pointer;
+}
+button:hover:not(:disabled) { border-color: var(--grigio-50); }
+button.primario { background: var(--grigio-90); color: var(--bianco); border-color: var(--grigio-90); }
+button.primario:hover:not(:disabled) { background: var(--nero); }
+button:disabled { color: var(--grigio-50); border-color: var(--grigio-15); background: var(--grigio-05); cursor: not-allowed; }
+button[aria-pressed="true"] { border: var(--bordo-forte); }
+input[type="text"], input[type="number"], select, textarea {
+  background: var(--grigio-05); border: var(--bordo-sottile); border-radius: var(--raggio);
+  min-height: 36px; padding: 6px 10px;
+}
+input[type="range"] { accent-color: var(--grigio-90); }
+input[type="checkbox"], input[type="radio"] { accent-color: var(--grigio-90); }
+input[type="color"] { background: var(--bianco); border: var(--bordo); border-radius: var(--raggio); }
+.obbligatorio { border-color: var(--grigio-50); }
+
+/* Superfici */
+.pannello { background: var(--grigio-05); border: var(--bordo-sottile); border-radius: var(--raggio); }
+.superficie-scura { background: var(--grigio-90); color: var(--bianco); }
+.separatore { border-top: var(--bordo-sottile); }
+.carta { background: var(--bianco); border: var(--bordo-sottile); }
+.scacchiera { background: repeating-conic-gradient(var(--grigio-15) 0 25%, var(--bianco) 0 50%) 0 0 / 16px 16px; }
+
+/* Stati senza colore (§11.2): icona + bordo nero pieno + testo */
+.avviso { border: var(--bordo-forte); background: var(--bianco); color: var(--nero); border-radius: var(--raggio); }
+.secondario { color: var(--grigio-70); }
+.disattivato { color: var(--grigio-50); }
+.icona { color: var(--grigio-50); }
+
+/* Velo delle finestre modali */
+.velo { background: rgb(15 18 21 / 0.55); }
+dialog::backdrop { background: rgb(15 18 21 / 0.55); }
+dialog { border: var(--bordo); border-radius: var(--raggio); color: var(--nero); background: var(--bianco); }
+
+/* Zona di rilascio dei file e indicatore di trascinamento */
+.zona-rilascio { border: 2px dashed var(--grigio-30); border-radius: var(--raggio); background: var(--bianco); color: var(--grigio-70); }
+.zona-rilascio.sopra, body.trascina .zona-rilascio { border-color: var(--nero); color: var(--nero); }
+
+/* Barra di avanzamento */
+progress { accent-color: var(--grigio-90); }
+
+/* Istogramma e tratto del pennello: colori letti da qui dai canvas */
+.colore-istogramma { color: var(--grigio-30); }
+.colore-soglia { color: var(--nero); }
+.colore-pennello { color: var(--grigio-50); }

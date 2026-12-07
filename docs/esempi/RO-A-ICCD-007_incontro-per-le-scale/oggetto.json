@@ -1,0 +1,47 @@
+{
+  "formato": "cm-oggetto/1",
+  "uid": "01JF3K8Q2Z7M4N6P0R5S9T1V3W",
+  "uid_fusi": [],
+  "codice": "RO-A-ICCD-007",
+  "codici_precedenti": [],
+  "tipo": "ObjA",
+  "titolo": "Incontro per le scale, bambino con cane",
+  "stato": "registrato",
+  "passo": "d",
+  "chiavi_fonte": [
+    "iccd:0900342189"
+  ],
+  "revisione": 4,
+  "creato_il": "2027-01-15T10:12:00Z",
+  "modificato_il": "2027-01-15T11:40:00Z",
+  "modificato_da": "Rocco",
+  "app": "correnti-archivio@0.1.0",
+  "immagini": [
+    {
+      "id": "img01",
+      "file": "originali/img01.jpg",
+      "sha256": "9f2c…",
+      "ruolo": "principale"
+    },
+    {
+      "id": "img02",
+      "file": "originali/img02.jpg",
+      "sha256": "41aa…"
+    },
+    {
+      "id": "img01-r01",
+      "derivata_da": "img01",
+      "file": "lavoro/img01-r01.png",
+      "ritaglio": {
+        "x": 210,
+        "y": 88,
+        "w": 400,
+        "h": 520
+      }
+    }
+  ],
+  "copertina": {
+    "immagine": "img01",
+    "quadrante": "silhouette-piena"
+  }
+}

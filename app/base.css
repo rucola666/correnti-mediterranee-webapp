@@ -1,0 +1,14 @@
+/* Impaginazione comune della webapp. SOLO layout: font, corpi e colori stanno in shared/stile/stile.css. */
+body { min-height: 100vh; }
+.testata { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px clamp(14px, 3vw, 32px); border-bottom: var(--bordo-sottile); }
+.marchio { text-decoration: none; }
+.archivista { display: flex; align-items: center; gap: 8px; }
+.archivista button { min-height: 28px; padding: 2px 10px; }
+.avviso-browser { margin: 12px clamp(14px, 3vw, 32px) 0; padding: 10px 14px; }
+main.pagina { padding: 24px clamp(14px, 3vw, 32px) 48px; display: grid; gap: 24px; }
+.finestra { width: min(440px, 92vw); padding: 24px; }
+.modulo-nome { display: grid; gap: 8px; }
+.modulo-nome .azioni { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+.campo-sigla { width: 5em; }
+.messaggio-campo:empty { display: none; }
+[hidden] { display: none !important; }

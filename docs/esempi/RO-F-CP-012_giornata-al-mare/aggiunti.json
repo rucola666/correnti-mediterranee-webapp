@@ -1,0 +1,18 @@
+{
+  "formato": "cm-aggiunti/1",
+  "oggetto": {
+    "soggetto": [
+      "donna",
+      "mare",
+      "ventaglio"
+    ]
+  },
+  "immagini": {
+    "img01": {
+      "inquadratura": [
+        "figura intera"
+      ]
+    }
+  },
+  "rimossi": []
+}

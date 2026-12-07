@@ -1,0 +1,69 @@
+{
+  "formato": "cm-ricette/1",
+  "immagine": "img01",
+  "sorgente_sha256": "c07e…",
+  "master": {
+    "lato_lungo": 4032,
+    "ridotto": false
+  },
+  "sfondo": {
+    "attivo": false
+  },
+  "globali": {
+    "canale": "l",
+    "pre_sfocatura": 0.7,
+    "inchiostro": "#111111",
+    "carta": "#ffffff"
+  },
+  "quadranti": {
+    "silhouette-piena": {
+      "motore": "otsu",
+      "parametri": {
+        "o": 0
+      },
+      "inverti": false,
+      "file": "silhouette-piena.png"
+    },
+    "silhouette-contorno": {
+      "motore": "outline",
+      "parametri": {
+        "t": -1,
+        "d": 2
+      },
+      "inverti": false,
+      "file": "silhouette-contorno.png"
+    },
+    "mezzitoni": {
+      "motore": "atk",
+      "parametri": {
+        "br": 0,
+        "ct": 1.1
+      },
+      "inverti": false,
+      "file": "mezzitoni.png",
+      "alternative": [
+        {
+          "motore": "agauss",
+          "parametri": {
+            "w": 25,
+            "c": 8
+          }
+        }
+      ]
+    },
+    "tratto": {
+      "motore": "canny",
+      "parametri": {
+        "b": 1.4,
+        "lo": 15,
+        "hi": 40,
+        "d": 1
+      },
+      "inverti": false,
+      "file": "tratto.png"
+    }
+  },
+  "versione_motori": "tassonomie@1",
+  "creato_da": "Rocco",
+  "creato_il": "2027-01-15T15:10:00Z"
+}

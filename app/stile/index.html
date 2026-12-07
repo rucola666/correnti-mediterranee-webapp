@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stile · Correnti Mediterranee</title>
+<link rel="stylesheet" href="/shared/stile/stile.css">
+<link rel="stylesheet" href="/base.css">
+<link rel="stylesheet" href="/stile/stile-pagina.css">
+</head>
+<body class="t-testo">
+<main class="pagina">
+  <div><h1 class="t-titolo" data-t="stile.titolo"></h1><p class="t-didascalia" data-t="stile.intro"></p></div>
+
+  <section class="sezione">
+    <h2 class="t-sottotitolo" data-t="stile.stili"></h2>
+    <div class="riga separatore"><code class="t-dato secondario">1 · .t-titolo</code><p class="t-titolo" data-t="stile.esempio_titolo"></p></div>
+    <div class="riga separatore"><code class="t-dato secondario">2 · .t-sottotitolo</code><p class="t-sottotitolo" data-t="stile.esempio_sottotitolo"></p></div>
+    <div class="riga separatore"><code class="t-dato secondario">3 · .t-testo</code><p class="t-testo" data-t="stile.esempio_testo"></p></div>
+    <div class="riga separatore"><code class="t-dato secondario">4 · .t-didascalia</code><p class="t-didascalia" data-t="stile.esempio_didascalia"></p></div>
+    <div class="riga separatore"><code class="t-dato secondario">5 · .t-dato</code><p class="t-dato" data-t="stile.esempio_dato"></p></div>
+    <div class="riga separatore"><code class="t-dato secondario">3 + .t-evidenza</code><p class="t-testo t-evidenza" data-t="stile.esempio_sottotitolo"></p></div>
+  </section>
+
+  <section class="sezione">
+    <h2 class="t-sottotitolo" data-t="stile.palette"></h2>
+    <div class="palette" id="palette"></div>
+  </section>
+
+  <section class="sezione">
+    <h2 class="t-sottotitolo" data-t="stile.stati"></h2>
+    <p class="avviso t-testo stato">⚠ <span data-t="stile.avviso"></span></p>
+    <div class="campo-esempio">
+      <input type="text" class="obbligatorio" value="IMG_4821" aria-label="Titolo">
+      <p class="t-didascalia">⚠ <span data-t="stile.errore_campo"></span></p>
+    </div>
+    <div class="pulsanti"><button class="primario" type="button">Avanti</button><button type="button">Indietro</button><button type="button" disabled>Disattivato</button><button type="button" aria-pressed="true">Selezionato</button></div>
+  </section>
+</main>
+<script type="module">
+  import { intestazione, t, $, $$, el } from '/comune.js';
+  await intestazione();
+  $$('[data-t]').forEach((e) => (e.textContent = t(e.dataset.t)));
+  const nomi = ['nero', 'grigio-90', 'grigio-70', 'grigio-50', 'grigio-30', 'grigio-15', 'grigio-05', 'bianco'];
+  const cs = getComputedStyle(document.documentElement);
+  for (const n of nomi) {
+    const tassello = el('div', { class: 'tassello' });
+    tassello.style.setProperty('--campione', `var(--${n})`);
+    $('#palette').append(el('figure', { class: 'colore' }, tassello,
+      el('figcaption', {}, el('span', { class: 't-didascalia' }, `--${n}`), el('span', { class: 't-dato' }, cs.getPropertyValue(`--${n}`).trim()))));
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+{
+  "formato": "cm-oggetto/1",
+  "uid": "01JF4A2B9C3D4E5F6G7H8J9K0M",
+  "uid_fusi": [],
+  "codice": "RO-F-CP-012",
+  "codici_precedenti": [],
+  "tipo": "ObjF",
+  "titolo": "Giornata al mare",
+  "stato": "registrato",
+  "passo": "d",
+  "chiavi_fonte": [],
+  "revisione": 2,
+  "creato_il": "2027-01-15T15:00:00Z",
+  "modificato_il": "2027-01-15T15:20:00Z",
+  "modificato_da": "Rocco",
+  "app": "correnti-archivio@0.1.0",
+  "immagini": [
+    {
+      "id": "img01",
+      "file": "originali/img01.jpg",
+      "sha256": "c07e…",
+      "ruolo": "principale"
+    }
+  ],
+  "copertina": {
+    "immagine": "img01",
+    "quadrante": "mezzitoni"
+  }
+}

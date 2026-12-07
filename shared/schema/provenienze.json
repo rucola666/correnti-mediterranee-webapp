@@ -4,9 +4,9 @@
     "ICCD": { "nome": "Catalogo Generale dei Beni Culturali (ICCD)", "chiave": "iccd", "cartelle": ["ICCD"] },
     "MdL":  { "nome": "Musée du Louvre", "chiave": "louvre", "cartelle": ["Louvre_Collections", "Louvre"] },
     "BM":   { "nome": "British Museum", "chiave": "bm", "cartelle": ["British_Museum"] },
-    "NAM":  { "nome": "Museo Archeologico Nazionale di Atene", "chiave": "nam", "cartelle": ["NAM_Athens", "NAM"] },
-    "GEM":  { "nome": "Grand Egyptian Museum", "chiave": "gem", "cartelle": ["GEM"] },
-    "SC":   { "nome": "SearchCulture.gr", "chiave": "searchculture", "cartelle": ["SearchCulture"] },
+    "NAM":  { "nome": "Museo Archeologico Nazionale di Atene", "chiave": "nam", "cartelle": ["NAM_Athens", "NAM", "National_Archaeological_Museum_of_Athens"] },
+    "GEM":  { "nome": "Grand Egyptian Museum", "chiave": "gem", "cartelle": ["GEM", "Grand_Egyptian_Museum"] },
+    "SC":   { "nome": "SearchCulture.gr", "chiave": "searchculture", "cartelle": ["SearchCulture", "SearchCulture.gr"] },
     "CP":   { "nome": "Collezione privata", "chiave": null, "cartelle": [] },
     "NA":   { "nome": "Non applicabile / provenienza sconosciuta", "chiave": null, "cartelle": [] }
   }

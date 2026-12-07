@@ -47,23 +47,47 @@ export async function api(metodo, percorso, corpo) {
 export const eChromium = () =>
   !!navigator.userAgentData?.brands?.some((b) => /Chromium/.test(b.brand)) || /Chrome\/\d+/.test(navigator.userAgent) && !/Firefox|FxiOS/.test(navigator.userAgent);
 
-/** Intestazione comune: nome dell'app, archivista, avviso browser. */
-export async function intestazione({ home = false } = {}) {
+/** Sezioni del menu a schede, nell'ordine; le pagine figlie accendono la scheda della sezione madre. */
+export const SEZIONI = [
+  ['registra', '/registra/', ['/registra/']],
+  ['archivio', '/archivio/', ['/archivio/', '/ritaglia/', '/stampa/']],
+  ['esporta', '/esporta/', ['/esporta/']],
+  ['tassonomie', '/tassonomie/', ['/tassonomie/']],
+  ['stile', '/stile/', ['/stile/']],
+  ['info', '/info/', ['/info/']],
+];
+
+/** Testata della bozza grafica: riquadro del titolo, riquadro con l'archivista, menu a schede. */
+export function testata({ href = '/', info = null, sezioni = SEZIONI, percorso = location.pathname } = {}) {
+  const schede = sezioni.length ? el('nav', { class: 'schede-nav', 'aria-label': t('menu.etichetta') },
+    sezioni.map(([chiave, url, pagine], i) => el('a', {
+      href: url, 'aria-current': pagine.some((p) => percorso.startsWith(p)) ? 'page' : null,
+    }, `${String(i + 1).padStart(2, '0')} ${t(`menu.${chiave}`)}`))) : null;
+  return el('header', { class: `testata${info || schede ? '' : ' solo-titolo'}` },
+    el('div', { class: 'testata-titolo cornice' },
+      el('h1', { class: 't-display' }, el('a', { href }, t('app.marchio_1'), el('br'), t('app.marchio_2'))),
+      el('p', { class: 't-testo' }, t('app.sottotitolo'))),
+    info ? el('div', { class: 'testata-info cornice' }, info) : null,
+    schede);
+}
+
+/** Intestazione comune: testata con menu, archivista, avviso browser. */
+export async function intestazione() {
   await caricaTesti();
   const imp = await api('GET', '/impostazioni');
-  const nome = el('span', { class: 't-testo' });
+  const nome = el('span', { class: 't-testo t-evidenza' });
   const sigla = el('span', { class: 't-dato secondario' });
   const aggiorna = (i) => { nome.textContent = i.archivista ?? '—'; sigla.textContent = i.sigla ?? ''; };
   aggiorna(imp);
-  const testata = el('header', { class: 'testata separatore-sotto' },
-    el('a', { href: '/', class: 't-testo t-evidenza marchio' }, home ? t('app.nome') : t('app.torna')),
-    el('div', { class: 'archivista' },
-      el('span', { class: 't-didascalia' }, `${t('app.archivista')}:`), nome, sigla,
-      el('button', { type: 'button', class: 't-didascalia', onclick: async () => aggiorna(await chiediNome(imp)) }, t('app.cambia'))));
-  document.body.prepend(testata);
+  const intestata = testata({ info: [
+    el('p', { class: 't-etichetta' }, t('app.archivista')),
+    el('div', { class: 'archivista' }, nome, sigla),
+    el('div', { class: 'archivista' }, el('button', { type: 'button', onclick: async () => aggiorna(await chiediNome(imp)) }, t('app.cambia'))),
+  ] });
+  document.body.prepend(intestata);
   $$('[data-t]').forEach((e) => (e.textContent = t(e.dataset.t)));
   if (!eChromium()) {
-    testata.after(el('p', { class: 'avviso t-testo avviso-browser', role: 'status' }, '⚠ ', t('app.avviso_browser')));
+    intestata.after(el('p', { class: 'avviso t-testo avviso-browser', role: 'status' }, '⚠ ', t('app.avviso_browser')));
   }
   if (!imp.archivista) aggiorna(await chiediNome(imp, { obbligatorio: true }));
   return imp;

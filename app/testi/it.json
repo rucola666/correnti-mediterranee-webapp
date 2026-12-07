@@ -5,7 +5,10 @@
     "cambia": "Cambia",
     "avviso_browser": "Questa applicazione è pensata per Chrome o Edge. Puoi continuare, ma alcune funzioni potrebbero non andare.",
     "errore_server": "Il server locale non risponde. Controlla che la finestra di avvio sia ancora aperta.",
-    "torna": "← Home"
+    "torna": "← Home",
+    "marchio_1": "Correnti",
+    "marchio_2": "Mediterranee",
+    "sottotitolo": "Un archivio collettivo degli scambi nel Mar Mediterraneo"
   },
   "home": {
     "titolo": "Archivio visivo",
@@ -16,12 +19,14 @@
     "registra": "Registra un oggetto",
     "archivio": "Archivio",
     "stile": "Stile",
-    "stile_aiuto": "I cinque stili tipografici e la palette, per verificare le modifiche a stile.css.",
+    "stile_aiuto": "I sei stili tipografici, la palette e gli stati, per verificare le modifiche a stile.css.",
     "prossimamente": "In arrivo nella prossima tappa",
     "registra_aiuto": "Da una cartella, da immagini sciolte o da un candidato in arrivo: quattro passi, pochi minuti.",
     "archivio_aiuto": "Guarda gli oggetti attraverso le tassonomie: cerca, filtra, raggruppa e salva le viste.",
     "esporta": "Esporta il sito",
-    "esporta_aiuto": "Il sito statico in sola consultazione, da aprire nel browser o pubblicare su GitHub Pages."
+    "esporta_aiuto": "Il sito statico in sola consultazione, da aprire nel browser o pubblicare su GitHub Pages.",
+    "info": "Info",
+    "info_aiuto": "Il progetto, il percorso del laboratorio e come sono trattate le immagini."
   },
   "nome": {
     "titolo": "Come ti chiami?",
@@ -83,17 +88,19 @@
   },
   "stile": {
     "titolo": "Stile",
-    "intro": "Tutto lo stile vive in shared/stile/stile.css. Modifica i token e ricarica questa pagina.",
-    "stili": "I cinque stili tipografici",
+    "intro": "Tutto lo stile vive in shared/stile/stile.css (guida: docs/styleguide.md). Modifica i token e ricarica questa pagina.",
+    "stili": "I sei stili tipografici",
     "palette": "Palette",
-    "stati": "Stati senza colore",
+    "stati": "Stati: l'arancio segna solo selezione, attivo e puntatore",
     "esempio_titolo": "Incontro per le scale, bambino con cane",
     "esempio_sottotitolo": "b. Metadati nativi",
     "esempio_testo": "Ti interessa la cosa fotografata (Artefatto) o la fotografia in sé (Foto)? Una foto di famiglia stampata e poi scansionata è una Foto: l'immagine è il contenuto.",
     "esempio_didascalia": "Dal catalogo · Firenze (FI) · 1884–1886",
     "esempio_dato": "RO-A-ICCD-007 · 817 × 1280 px · 10,8 cm · sha256 9f2c41aa",
     "avviso": "Non pubblicabile: mancano i diritti delle immagini",
-    "errore_campo": "Dai un titolo riconoscibile all'oggetto"
+    "errore_campo": "Dai un titolo riconoscibile all'oggetto",
+    "esempio_display": "Correnti Mediterranee",
+    "esempio_etichetta": "Provenienza · secondo noi"
   },
   "registra": {
     "titolo": "Registra un oggetto",
@@ -404,5 +411,29 @@
     },
     "nessuno": "Nessuno.",
     "pubblicati_1": "oggetto pubblicato"
+  },
+  "menu": {
+    "etichetta": "Sezioni",
+    "registra": "Registra",
+    "archivio": "Archivio",
+    "esporta": "Esporta",
+    "tassonomie": "Laboratorio tassonomie",
+    "stile": "Stile",
+    "info": "Info"
+  },
+  "info": {
+    "titolo": "Info",
+    "progetto": "Il progetto",
+    "progetto_grande": "Cosa ci fa una pantera alata a Palermo? E una sfinge barbuta a Roma? Lungo le rotte del Mediterraneo hanno viaggiato merci, tecniche, forme e immagini. Ciò che arrivava da lontano veniva desiderato, imitato, adattato e caricato di nuovi significati.",
+    "progetto_testo": "Questo archivio raccoglie reperti antichi, fotografie storiche e oggetti di uso quotidiano. Ogni partecipante al laboratorio registra gli oggetti nel proprio archivio, li descrive con i tag e li guarda attraverso le tassonomie visive; gli archivi si scambiano e si uniscono, e diventano un sito in sola consultazione.",
+    "percorso": "Il percorso",
+    "fase_1": "Raccolta e registrazione",
+    "fase_1_testo": "ricerca degli oggetti nelle fonti, registrazione con i dati del catalogo.",
+    "fase_2": "Elaborazione",
+    "fase_2_testo": "tag, tassonomie visive, ritagli dei dettagli, viste salvate.",
+    "fase_3": "Restituzione",
+    "fase_3_testo": "le tavole in PDF A3 e il sito dell'archivio.",
+    "immagini": "Le immagini",
+    "immagini_testo": "Le immagini sono mostrate solo attraverso un trattamento grafico (silhouette, contorno, mezzitoni, tratto), che appiattisce il contesto e restituisce un'unità visiva all'archivio. Ogni oggetto rimanda alla fonte che lo conserva."
   }
 }

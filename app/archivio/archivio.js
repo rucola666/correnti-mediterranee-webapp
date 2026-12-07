@@ -89,14 +89,14 @@ function aggiorna() {
 }
 
 // --- piccoli costruttori di controlli
-const etichetta = (testo, controllo) => el('label', { class: 'campo' }, el('span', { class: 't-didascalia' }, testo), controllo);
+const etichetta = (testo, controllo, classe = '') => el('label', { class: `campo ${classe}`.trim() }, el('span', { class: 't-etichetta' }, testo), controllo);
 function scelta(opzioni, valore, cambia) {
   const s = el('select', {}, opzioni.map(([v, testo]) => el('option', { value: v, selected: v === valore }, testo)));
   s.addEventListener('change', () => cambia(s.value));
   return s;
 }
 function pulsanti(opzioni, valore, cambia, attr = {}) {
-  const box = el('div', { class: 'pulsanti', role: 'group', ...attr });
+  const box = el('div', { role: 'group', ...attr, class: `segmenti ${attr.class ?? ''}`.trim() });
   const bottoni = opzioni.map(([v, testo]) => el('button', { type: 'button', 'aria-pressed': String(v === valore), onclick: () => {
     bottoni.forEach((b) => b.setAttribute('aria-pressed', String(b === bottoni[opzioni.findIndex((o) => o[0] === v)])));
     cambia(v);
@@ -120,33 +120,30 @@ function disegnaControlli() {
   colonne.addEventListener('input', () => { vista.layout = { ...vista.layout, colonne: Number(colonne.value) }; aggiorna(); });
   const tagCampi = Object.keys(campi).filter((c) => indice.some((o) => o.aggiunti?.[c] || o.immagini?.some((i) => i.aggiunti?.[c])));
 
+  // impaginazione della bozza grafica: due barre orizzontali, l'indice delle voci, i filtri attivi, le viste
   controlli.replaceChildren(
-    el('section', { class: 'gruppo' },
-      el('h2', { class: 't-sottotitolo' }, t('archivio.cerca')),
-      cerca,
-      pulsanti(Object.keys(DOVE).map((k) => [k, t(k === 'ovunque' ? 'archivio.ovunque' : `archivio.secondo_${k}`)]), ui.dove, (v) => { ui.dove = v; aggiorna(); }, { 'aria-label': t('archivio.dove') })),
-    el('section', { class: 'gruppo' },
-      el('h2', { class: 't-sottotitolo' }, t('archivio.filtri')),
+    el('section', { class: 'barra barra-filtri', 'aria-label': t('archivio.filtri') },
+      el('div', { class: 'campo cerca' }, el('span', { class: 't-etichetta' }, t('archivio.cerca')), cerca,
+        pulsanti(Object.keys(DOVE).map((k) => [k, t(k === 'ovunque' ? 'archivio.ovunque' : `archivio.secondo_${k}`)]), ui.dove, (v) => { ui.dove = v; aggiorna(); }, { 'aria-label': t('archivio.dove') })),
       etichetta(t('archivio.tipo'), scelta([['', t('archivio.tutti')], ['ObjA', t('archivio.tipo_ObjA')], ['ObjF', t('archivio.tipo_ObjF')]], ui.tipo, (v) => { ui.tipo = v; aggiorna(); })),
       etichetta(t('archivio.provenienza'), scelta([['', t('archivio.tutti')], ...provenienze.map((p) => [p.valore, `${p.valore} (${p.n})`])], ui.provenienza, (v) => { ui.provenienza = v; aggiorna(); })),
       SITO ? null : etichetta(t('archivio.stato'), scelta([['', t('archivio.tutti')], ['registrato', t('archivio.stato_registrato')], ['in-registrazione', t('archivio.stato_in-registrazione')], ['da-completare', t('archivio.da_completare_sito')]], ui.stato, (v) => { ui.stato = v; aggiorna(); })),
-      el('div', { class: 'campo' }, el('span', { class: 't-didascalia' }, t('archivio.datazione')),
-        el('div', { class: 'anni' }, el('span', { class: 't-didascalia' }, t('archivio.dal')), anno('dal'), el('span', { class: 't-didascalia' }, t('archivio.al')), anno('al'))),
-      faccetteBox, altreBox,
-      el('button', { type: 'button', onclick: () => { ui = uiVuota(); disegnaControlli(); aggiorna(); } }, t('archivio.azzera'))),
-    el('section', { class: 'gruppo' },
-      el('h2', { class: 't-sottotitolo' }, t('archivio.come')),
+      el('div', { class: 'campo' }, el('span', { class: 't-etichetta' }, t('archivio.datazione')),
+        el('div', { class: 'anni' }, el('span', { class: 't-didascalia' }, t('archivio.dal')), anno('dal'), el('span', { class: 't-didascalia' }, t('archivio.al')), anno('al')))),
+    el('section', { class: 'barra barra-vista', 'aria-label': t('archivio.come') },
       etichetta(t('archivio.livello'), pulsanti([['oggetti', t('archivio.livello_oggetti')], ['immagini', t('archivio.livello_immagini')]], vista.livello, (v) => { vista.livello = v; aggiorna(); })),
-      etichetta(t('archivio.quadrante'), pulsanti(QUADRANTI.map((q) => [q, nomeQuadrante(q)]), vista.quadrante, (v) => { vista.quadrante = v; aggiorna(); }, { class: 'pulsanti quadranti' })),
+      etichetta(t('archivio.quadrante'), pulsanti(QUADRANTI.map((q) => [q, nomeQuadrante(q)]), vista.quadrante, (v) => { vista.quadrante = v; aggiorna(); }, { class: 'quadranti' })),
       etichetta(t('archivio.layout'), pulsanti(['griglia', 'tavola', 'sequenza'].map((l) => [l, t(`archivio.layout_${l}`)]), vista.layout.tipo, (v) => { vista.layout = { ...vista.layout, tipo: v }; aggiorna(); })),
-      etichetta(t('archivio.colonne'), colonne),
-      el('div', { class: 'riga' },
-        etichetta(t('archivio.ordina'), scelta(Object.keys(ORDINI).map((k) => [k, t(`archivio.ordina_${k}`)]), ordineAttuale, (v) => { vista.ordina = [{ campo: ORDINI[v], verso: vista.ordina?.[0]?.verso ?? 'crescente' }]; aggiorna(); })),
-        etichetta(' ', scelta([['crescente', t('archivio.crescente')], ['decrescente', t('archivio.decrescente')]], vista.ordina?.[0]?.verso ?? 'crescente', (v) => { vista.ordina = [{ campo: vista.ordina?.[0]?.campo ?? 'codice', verso: v }]; aggiorna(); }))),
+      etichetta(t('archivio.colonne'), colonne, 'stretto'),
+      etichetta(t('archivio.ordina'), scelta(Object.keys(ORDINI).map((k) => [k, t(`archivio.ordina_${k}`)]), ordineAttuale, (v) => { vista.ordina = [{ campo: ORDINI[v], verso: vista.ordina?.[0]?.verso ?? 'crescente' }]; aggiorna(); })),
+      etichetta(' ', scelta([['crescente', t('archivio.crescente')], ['decrescente', t('archivio.decrescente')]], vista.ordina?.[0]?.verso ?? 'crescente', (v) => { vista.ordina = [{ campo: vista.ordina?.[0]?.campo ?? 'codice', verso: v }]; aggiorna(); })),
       etichetta(t('archivio.raggruppa'), scelta([
         ['', t('archivio.nessuno')], ['tipo', t('archivio.per_tipo')], ['nativi.fonte.sigla', t('archivio.per_provenienza')], ['decennio', t('archivio.per_decennio')],
         ...tagCampi.map((c) => [`aggiunti.${c}`, `${campi[c].etichetta} (${t('archivio.noi')})`]),
       ], vista.raggruppa ?? '', (v) => { vista.raggruppa = v || null; aggiorna(); }))),
+    faccetteBox,
+    el('div', { class: 'filtri-attivi' }, altreBox,
+      el('button', { type: 'button', onclick: () => { ui = uiVuota(); disegnaControlli(); aggiorna(); } }, t('archivio.azzera'))),
     disegnaViste());
 }
 
@@ -154,14 +151,14 @@ function disegnaControlli() {
 function disegnaFaccette() {
   const attiva = (campo, valore) => ui.scelte.some((s) => s.campo === campo && s.valore === valore);
   const gruppo = (campo, titolo, voci) => (voci.length ? el('div', { class: 'faccetta' },
-    el('span', { class: 't-didascalia' }, titolo),
+    el('span', { class: 't-etichetta' }, titolo),
     el('div', { class: 'voci' }, voci.slice(0, 30).map(({ valore, n }) => el('button', {
-      type: 'button', class: 'voce-faccetta', 'aria-pressed': String(attiva(campo, valore)),
+      type: 'button', class: 'voce-faccetta pillola', 'aria-pressed': String(attiva(campo, valore)),
       onclick: () => {
         ui.scelte = attiva(campo, valore) ? ui.scelte.filter((s) => !(s.campo === campo && s.valore === valore)) : [...ui.scelte, { campo, valore }];
         aggiorna();
       },
-    }, `${valore} `, el('span', { class: 't-dato secondario' }, String(n)))))) : null);
+    }, `${valore} `, el('sup', { class: 't-dato' }, String(n)))))) : null);
   const tag = Object.keys(campi).map((c) => gruppo(`aggiunti.${c}`, `${campi[c].etichetta} · ${t('archivio.secondo_noi').toLowerCase()}`, faccette(indice, `aggiunti.${c}`, vista.livello)));
   faccetteBox.replaceChildren(...[...tag, gruppo('nativi.soggetti_fonte', t('archivio.soggetti_fonte'), faccette(indice, 'nativi.soggetti_fonte', vista.livello))].filter(Boolean));
   altreBox.replaceChildren(...(ui.altre.length ? [el('span', { class: 't-didascalia' }, t('archivio.altre_condizioni')),
@@ -199,8 +196,8 @@ function disegnaViste(messaggio = '') {
     const nuovo = disegnaViste(); box.replaceWith(nuovo);
   } }, t('archivio.elimina_vista')) : null;
   const box = SITO
-    ? el('section', { class: 'gruppo' }, el('h2', { class: 't-sottotitolo' }, t('archivio.viste')), apri)
-    : el('section', { class: 'gruppo' }, el('h2', { class: 't-sottotitolo' }, t('archivio.viste')), apri, titolo, el('div', { class: 'riga' }, salva, elimina), stato);
+    ? el('section', { class: 'barra barra-viste' }, etichetta(t('archivio.viste'), apri))
+    : el('section', { class: 'barra barra-viste' }, etichetta(t('archivio.viste'), apri), etichetta(t('archivio.titolo_vista'), titolo), el('div', { class: 'riga' }, salva, elimina), stato);
   return box;
 }
 
@@ -282,9 +279,9 @@ function apriScheda(o, idImmagine) {
   const righe = Object.entries(t('archivio.campi_nativi')).map(([campo, nome]) => {
     const v = campo.split('.').reduce((x, k) => x?.[k], o.nativi);
     if (v == null || (Array.isArray(v) && !v.length)) return null;
-    return [el('dt', { class: 't-didascalia' }, nome), el('dd', { class: 't-testo' }, Array.isArray(v) ? v.join(', ') : String(v))];
+    return [el('dt', { class: 't-etichetta' }, nome), el('dd', { class: 't-testo' }, Array.isArray(v) ? v.join(', ') : String(v))];
   }).filter(Boolean).flat();
-  const tag = (blocco) => Object.entries(blocco ?? {}).map(([c, voci]) => [el('dt', { class: 't-didascalia' }, campi[c]?.etichetta ?? c),
+  const tag = (blocco) => Object.entries(blocco ?? {}).map(([c, voci]) => [el('dt', { class: 't-etichetta' }, campi[c]?.etichetta ?? c),
     el('dd', {}, voci.map((v) => el('span', { class: 'marca marca-noi t-didascalia' }, v)))]).flat();
   const tagImmagini = o.immagini.filter((i) => i.aggiunti && Object.keys(i.aggiunti).length)
     .flatMap((i) => [el('p', { class: 't-dato' }, i.id), el('dl', {}, tag(i.aggiunti))]);

@@ -5,6 +5,12 @@
    pesi, spaziature e colori. Webapp, sito e PDF leggono da qui.
    Un test (npm test) fallisce se queste proprietà compaiono altrove.
    Per vedere l'effetto di una modifica: apri /stile nella webapp.
+   La guida breve è in docs/styleguide.md.
+
+   Linguaggio visivo dalla bozza grafica (draft00): registro d'archivio,
+   carta grigia, tutto disegnato a filo con un solo inchiostro scuro.
+   L'arancio fluo NON è un colore di contenuto: segna solo lo STATO di un
+   elemento (selezionato, attivo, sotto il puntatore, spuntato).
    ===================================================================== */
 
 /* ---------- Font (§11.1): inclusi nella repo, mai da internet ---------- */
@@ -22,151 +28,167 @@
   font-display: swap;
   src: url("font/InterVariable-Italic.woff2") format("woff2");
 }
-@font-face {
-  font-family: "JetBrains Mono";
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url("font/jetbrains-mono-latin-400-normal.woff2") format("woff2");
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-  font-family: "JetBrains Mono";
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url("font/jetbrains-mono-latin-ext-400-normal.woff2") format("woff2");
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-@font-face {
-  font-family: "JetBrains Mono";
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url("font/jetbrains-mono-greek-400-normal.woff2") format("woff2");
-  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
-}
-@font-face {
-  font-family: "JetBrains Mono";
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url("font/jetbrains-mono-cyrillic-400-normal.woff2") format("woff2");
-  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
-}
 
 :root {
-  /* Font */
+  /* Font: una sola famiglia; i numeri d'inventario usano le cifre tabellari */
   --font-testo: "InterVariable", system-ui, sans-serif;
-  --font-dato:  "JetBrains Mono", ui-monospace, monospace;
 
-  /* Colori (§11.2): solo bianco, nero e grigi freddi, nessun accento */
-  --nero: #0F1215;  --grigio-90: #22272D;  --grigio-70: #444B54;  --grigio-50: #6E7781;
-  --grigio-30: #A9B1BA;  --grigio-15: #D3D8DE;  --grigio-05: #EEF1F4;  --bianco: #FFFFFF;
+  /* Colori: carta grigia, inchiostro quasi nero, grigi neutri */
+  --carta: #D2D2D2;          /* fondo di tutte le pagine (più chiaro del #B7B7B7 della bozza) */
+  --carta-chiara: #E0E0E0;   /* riga o cella sotto il puntatore, fondi leggeri */
+  --nero: #151515;           /* inchiostro: testo, filetti, pulsanti pieni */
+  --grigio-90: #262626;  --grigio-70: #4A4A4A;  --grigio-50: #767676;
+  --grigio-30: #A2A2A2;  --grigio-15: #BDBDBD;  --grigio-05: #C8C8C8;
+  --bianco: #FFFFFF;         /* solo dove serve il bianco vero: scacchiera, riquadro di ritaglio */
 
-  /* Stili tipografici (§11.3): corpo, interlinea, peso, spaziatura */
-  --titolo-corpo: clamp(24px, 3.2vw + 12px, 32px);  --titolo-interlinea: 1.125;  --titolo-peso: 600; --titolo-spaziatura: -0.02em;
-  --sottotitolo-corpo: 20px;  --sottotitolo-interlinea: 26px;  --sottotitolo-peso: 600; --sottotitolo-spaziatura: -0.01em;
-  --testo-corpo: 15px;        --testo-interlinea: 22px;        --testo-peso: 400; --testo-spaziatura: 0;
-  --didascalia-corpo: 12px;   --didascalia-interlinea: 16px;   --didascalia-peso: 400; --didascalia-spaziatura: 0.01em;
-  --dato-corpo: 12px;         --dato-interlinea: 16px;         --dato-peso: 400; --dato-spaziatura: 0;
-  --peso-evidenza: 600;       /* grassetto dentro uno stile: variante, non stile nuovo */
+  /* Stato: l'unico colore. Selezionato / attivo / spuntato = pieno; sotto il puntatore = tenue */
+  --stato: #FF5A00;
+  --stato-tenue: rgb(255 90 0 / 0.32);
 
-  /* PDF A3 (§11.3): stessi stili, corpi in punti */
+  /* Stili tipografici: corpo, interlinea, peso, spaziatura (vedi docs/styleguide.md) */
+  --display-corpo: clamp(34px, 6vw, 76px); --display-interlinea: 0.92;  --display-peso: 500; --display-spaziatura: -0.035em;
+  --titolo-corpo: 30px;       --titolo-interlinea: 1.05;       --titolo-peso: 500; --titolo-spaziatura: -0.02em;
+  --sottotitolo-corpo: 20px;  --sottotitolo-interlinea: 1.2;   --sottotitolo-peso: 500; --sottotitolo-spaziatura: -0.01em;
+  --testo-corpo: 15px;        --testo-interlinea: 1.4;         --testo-peso: 400; --testo-spaziatura: 0;
+  --etichetta-corpo: 11px;    --etichetta-interlinea: 1.3;     --etichetta-peso: 500; --etichetta-spaziatura: 0.08em;
+  --didascalia-corpo: 13px;   --didascalia-interlinea: 1.3;    --didascalia-peso: 400; --didascalia-spaziatura: 0;
+  --peso-evidenza: 500;       /* "grassetto" dentro uno stile: variante, non stile nuovo */
+
+  /* PDF A3 (§11.3): corpi in punti. Il PDF ha font propri (shared/stile/font/pdf). */
   --pdf-titolo-pt: 24; --pdf-sottotitolo-pt: 14; --pdf-testo-pt: 10; --pdf-didascalia-pt: 8; --pdf-dato-pt: 8;
 
-  /* Bordi */
-  --bordo: 1px solid var(--grigio-30);
-  --bordo-sottile: 1px solid var(--grigio-15);
+  /* Filetti e raggi della bozza */
+  --linea: 1.5px;
+  --bordo: var(--linea) solid var(--nero);
+  --bordo-sottile: 1px solid var(--grigio-30);
   --bordo-forte: 2px solid var(--nero);
-  --raggio: 4px;
+  --raggio: 6px;
+  --raggio-grande: 16px;
 }
 
-/* ---------- I cinque stili ---------- */
-.t-titolo      { font: var(--titolo-peso) var(--titolo-corpo)/var(--titolo-interlinea) var(--font-testo); letter-spacing: var(--titolo-spaziatura); font-optical-sizing: auto; }
-.t-sottotitolo { font: var(--sottotitolo-peso) var(--sottotitolo-corpo)/var(--sottotitolo-interlinea) var(--font-testo); letter-spacing: var(--sottotitolo-spaziatura); font-optical-sizing: auto; }
+/* ---------- Gli stili tipografici ---------- */
+.t-display     { font: var(--display-peso) var(--display-corpo)/var(--display-interlinea) var(--font-testo); letter-spacing: var(--display-spaziatura); }
+.t-titolo      { font: var(--titolo-peso) var(--titolo-corpo)/var(--titolo-interlinea) var(--font-testo); letter-spacing: var(--titolo-spaziatura); }
+.t-sottotitolo { font: var(--sottotitolo-peso) var(--sottotitolo-corpo)/var(--sottotitolo-interlinea) var(--font-testo); letter-spacing: var(--sottotitolo-spaziatura); }
 .t-testo       { font: var(--testo-peso) var(--testo-corpo)/var(--testo-interlinea) var(--font-testo); letter-spacing: var(--testo-spaziatura); }
+.t-etichetta   { font: var(--etichetta-peso) var(--etichetta-corpo)/var(--etichetta-interlinea) var(--font-testo); letter-spacing: var(--etichetta-spaziatura); text-transform: uppercase; }
 .t-didascalia  { font: var(--didascalia-peso) var(--didascalia-corpo)/var(--didascalia-interlinea) var(--font-testo); letter-spacing: var(--didascalia-spaziatura); color: var(--grigio-70); }
-.t-dato        { font: var(--dato-peso) var(--dato-corpo)/var(--dato-interlinea) var(--font-dato); letter-spacing: var(--dato-spaziatura); font-variant-numeric: tabular-nums; }
+/* Varianti (non sono stili nuovi) */
+.t-dato        { font-size: var(--didascalia-corpo); line-height: var(--didascalia-interlinea); font-variant-numeric: tabular-nums; letter-spacing: 0.02em; } /* = didascalia, cifre tabellari */
 .t-evidenza    { font-weight: var(--peso-evidenza); }
 
 /* ---------- Base ---------- */
 *, *::before, *::after { box-sizing: border-box; }
-html { color-scheme: light; }
+html { color-scheme: light; background: var(--carta); }
 body {
   margin: 0;
-  background: var(--bianco);
+  background: var(--carta);
   color: var(--nero);
   font: var(--testo-peso) var(--testo-corpo)/var(--testo-interlinea) var(--font-testo);
+  font-feature-settings: "tnum" 1, "ss01" 1;
   -webkit-font-smoothing: antialiased;
 }
 h1, h2, h3, p, figure { margin: 0; }
-a { color: var(--nero); }
+a { color: inherit; }
+code { font-family: inherit; }
 :focus-visible { outline: 2px solid var(--nero); outline-offset: 2px; }
 
-/* Controlli: ereditano lo stile Testo */
+/* ---------- Testata e menu delle sezioni (dalla bozza) ---------- */
+.cornice { border: var(--bordo); border-radius: var(--raggio-grande); }
+.testata-titolo a { text-decoration: none; }
+.schede-nav { border-bottom: var(--bordo); }
+.schede-nav a {
+  text-decoration: none; border: var(--bordo); border-bottom: 0; border-radius: var(--raggio) var(--raggio) 0 0;
+  font-weight: var(--peso-evidenza); font-size: 14px;
+}
+.schede-nav a:hover { background: var(--stato-tenue); }
+.schede-nav a[aria-current="page"] { background: var(--stato); color: var(--nero); }
+
+/* ---------- Controlli: ereditano lo stile Testo ---------- */
 button, input, select, textarea { font: inherit; color: inherit; letter-spacing: inherit; }
 button, .pulsante {
-  background: var(--bianco); color: var(--nero);
+  background: transparent; color: var(--nero);
   border: var(--bordo); border-radius: var(--raggio);
-  min-height: 36px; padding: 6px 14px; cursor: pointer;
+  min-height: 36px; padding: 6px 12px; cursor: pointer; font-weight: var(--peso-evidenza); font-size: 14px;
+  text-decoration: none;
 }
-button:hover:not(:disabled) { border-color: var(--grigio-50); }
-button.primario, .pulsante.primario { background: var(--grigio-90); color: var(--bianco); border-color: var(--grigio-90); }
-button.primario:hover:not(:disabled), .pulsante.primario:hover { background: var(--nero); }
-button:disabled { color: var(--grigio-50); border-color: var(--grigio-15); background: var(--grigio-05); cursor: not-allowed; }
-button[aria-pressed="true"] { border: var(--bordo-forte); }
+button:hover:not(:disabled), .pulsante:hover { background: var(--stato-tenue); }
+button.primario, .pulsante.primario { background: var(--nero); color: var(--carta); border-color: var(--nero); }
+button.primario:hover:not(:disabled), .pulsante.primario:hover { background: var(--grigio-70); border-color: var(--grigio-70); }
+button:disabled { color: var(--grigio-50); border-color: var(--grigio-30); background: transparent; cursor: not-allowed; }
+button[aria-pressed="true"], .pulsante[aria-current="true"],
+button[aria-pressed="true"]:hover:not(:disabled) { background: var(--stato); color: var(--nero); border-color: var(--nero); }
 input[type="text"], input[type="number"], input[type="search"], select, textarea {
-  background: var(--grigio-05); border: var(--bordo-sottile); border-radius: var(--raggio);
-  min-height: 36px; padding: 6px 10px;
+  background: transparent; border: var(--bordo); border-radius: var(--raggio);
+  min-height: 38px; padding: 6px 10px;
 }
-input[type="range"] { accent-color: var(--grigio-90); }
-input[type="checkbox"], input[type="radio"] { accent-color: var(--grigio-90); }
-input[type="color"] { background: var(--bianco); border: var(--bordo); border-radius: var(--raggio); }
-.obbligatorio { border-color: var(--grigio-50); }
+input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--stato); outline-offset: 0; }
+select {
+  appearance: none; padding-right: 28px;
+  background-image: linear-gradient(45deg, transparent 50%, var(--nero) 50%), linear-gradient(135deg, var(--nero) 50%, transparent 50%);
+  background-position: calc(100% - 15px) 50%, calc(100% - 10px) 50%; background-size: 5px 5px; background-repeat: no-repeat;
+}
+select option { color: var(--nero); background: var(--bianco); }
+::placeholder { color: var(--grigio-50); }
+input[type="range"] { accent-color: var(--nero); }
+input[type="checkbox"], input[type="radio"] { accent-color: var(--stato); width: 16px; height: 16px; }
+input[type="color"] { background: transparent; border: var(--bordo); border-radius: var(--raggio); }
+.obbligatorio { border-color: var(--nero); }
 
-/* Superfici */
-.pannello { background: var(--grigio-05); border: var(--bordo-sottile); border-radius: var(--raggio); }
-.superficie-scura { background: var(--grigio-90); color: var(--bianco); }
+/* Gruppo di pulsanti a segmenti (bozza: .segmenti) */
+.segmenti > button { border-radius: 0; }
+.segmenti > button:first-child { border-radius: var(--raggio) 0 0 var(--raggio); }
+.segmenti > button:last-child { border-radius: 0 var(--raggio) var(--raggio) 0; }
+
+/* Voce dell'indice / faccetta: pillola (bozza: .voce) */
+button.pillola { border-width: 1px; border-radius: 999px; font-weight: var(--testo-peso); font-size: var(--didascalia-corpo); min-height: 0; }
+
+/* ---------- Superfici ---------- */
+.pannello { background: transparent; border: var(--bordo); border-radius: var(--raggio-grande); }
+a.pannello { text-decoration: none; }
+a.pannello:hover { background: var(--stato-tenue); }
+.superficie-scura { background: var(--grigio-90); color: var(--carta); }
 .separatore { border-top: var(--bordo-sottile); }
-.carta { background: var(--bianco); border: var(--bordo-sottile); }
+.carta { background: transparent; }
 .scacchiera { background: repeating-conic-gradient(var(--grigio-15) 0 25%, var(--bianco) 0 50%) 0 0 / 16px 16px; }
+/* Immagini dell'archivio: il bianco della carta diventa il grigio della pagina */
+img.carta { mix-blend-mode: multiply; }
 
-/* Stati senza colore (§11.2): icona + bordo nero pieno + testo */
-.avviso { border: var(--bordo-forte); background: var(--bianco); color: var(--nero); border-radius: var(--raggio); }
+/* ---------- Stati di messaggio: icona + bordo pieno + testo (§11.2) ---------- */
+.avviso { border: var(--bordo-forte); background: transparent; color: var(--nero); border-radius: var(--raggio); }
 .secondario { color: var(--grigio-70); }
 .disattivato { color: var(--grigio-50); }
 .icona { color: var(--grigio-50); }
 
-/* Velo delle finestre modali */
-.velo { background: rgb(15 18 21 / 0.55); }
-dialog::backdrop { background: rgb(15 18 21 / 0.55); }
-dialog { border: var(--bordo); border-radius: var(--raggio); color: var(--nero); background: var(--bianco); }
+/* Velo delle finestre modali (bozza: grigio velato) */
+.velo { background: rgb(120 120 120 / 0.7); }
+dialog::backdrop { background: rgb(120 120 120 / 0.7); }
+dialog { border: var(--bordo); border-radius: var(--raggio-grande); color: var(--nero); background: var(--carta); }
 
 /* Zona di rilascio dei file e indicatore di trascinamento */
-.zona-rilascio { border: 2px dashed var(--grigio-30); border-radius: var(--raggio); background: var(--bianco); color: var(--grigio-70); }
-.zona-rilascio.sopra, body.trascina .zona-rilascio { border-color: var(--nero); color: var(--nero); }
+.zona-rilascio { border: var(--linea) dashed var(--nero); border-radius: var(--raggio-grande); background: transparent; color: var(--grigio-70); }
+.zona-rilascio.sopra, body.trascina .zona-rilascio { border-color: var(--nero); border-style: solid; background: var(--stato-tenue); color: var(--nero); }
 
 /* Barra di avanzamento */
-progress { accent-color: var(--grigio-90); }
+progress { accent-color: var(--nero); }
 
 /* Istogramma e tratto del pennello: colori letti da qui dai canvas */
-.colore-istogramma { color: var(--grigio-30); }
-.colore-soglia { color: var(--nero); }
-.colore-pennello { color: var(--grigio-50); }
+.colore-istogramma { color: var(--grigio-50); }
+.colore-soglia { color: var(--stato); }
+.colore-pennello { color: var(--stato); }
 
 /* Registrazione: pulsante proposto (bordo tratteggiato), tag (chip) */
-.proposto { border: 2px dashed var(--grigio-50); }
-.chip { background: var(--grigio-05); border: var(--bordo-sottile); border-radius: var(--raggio); }
-.chips { background: var(--bianco); border: var(--bordo-sottile); border-radius: var(--raggio); }
+.proposto { border: 2px dashed var(--nero); }
+.chip { background: transparent; border: 1px solid var(--nero); border-radius: 999px; }
+.chips { background: transparent; border: var(--bordo); border-radius: var(--raggio); }
 
-/* Archivio: da dove viene una corrispondenza. Catalogo = contorno chiaro, noi = pieno scuro */
-.marca-catalogo { background: var(--bianco); color: var(--grigio-70); border: var(--bordo); border-radius: var(--raggio); }
-.marca-noi { background: var(--grigio-90); color: var(--bianco); border: 1px solid var(--grigio-90); border-radius: var(--raggio); }
-.segnaposto { background: var(--grigio-05); color: var(--grigio-50); border: 1px dashed var(--grigio-30); }
-button.elemento { background: none; border: 1px solid transparent; }
-button.elemento:hover { border-color: var(--grigio-15); }
+/* Archivio: da dove viene una corrispondenza. Catalogo = contorno, noi = pieno scuro */
+.marca-catalogo { background: transparent; color: var(--nero); border: 1px solid var(--nero); border-radius: 999px; }
+.marca-noi { background: var(--grigio-90); color: var(--carta); border: 1px solid var(--grigio-90); border-radius: 999px; }
+.segnaposto { background: var(--grigio-05); color: var(--grigio-70); border: 1px dashed var(--grigio-50); }
+button.elemento { background: none; border: 1px solid transparent; font-weight: var(--testo-peso); font-size: var(--testo-corpo); }
+button.elemento:hover { background: var(--carta-chiara); border-color: transparent; }
+
 /* Ritaglio: riquadro di selezione sopra l'originale (bordo bianco e nero, si vede su ogni immagine) */
-.riquadro { border: 2px solid var(--bianco); outline: 1px solid var(--nero); box-shadow: 0 0 0 9999px rgb(15 18 21 / 0.45); }
-.maniglia { background: var(--bianco); border: 1px solid var(--nero); }
-.pulsante[aria-current="true"] { border: var(--bordo-forte); }
+.riquadro { border: 2px solid var(--bianco); outline: 1px solid var(--nero); box-shadow: 0 0 0 9999px rgb(21 21 21 / 0.45); }
+.maniglia { background: var(--stato); border: 1px solid var(--nero); }

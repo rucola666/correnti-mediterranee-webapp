@@ -23,9 +23,12 @@ export function el(tag, attr = {}, ...figli) {
 
 export async function api() { throw new Error('Il sito è in sola lettura'); }
 
+/** Testata della bozza grafica, senza menu né archivista (il sito ha una sola pagina). */
 export async function intestazione() {
   await caricaTesti();
-  document.body.prepend(el('header', { class: 'testata separatore-sotto' },
-    el('a', { href: './', class: 't-testo t-evidenza marchio' }, t('sito.nome'))));
+  document.body.prepend(el('header', { class: 'testata solo-titolo' },
+    el('div', { class: 'testata-titolo cornice' },
+      el('h1', { class: 't-display' }, el('a', { href: './' }, t('app.marchio_1'), el('br'), t('app.marchio_2'))),
+      el('p', { class: 't-testo' }, t('app.sottotitolo')))));
   return {};
 }

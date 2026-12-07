@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Info · Correnti Mediterranee</title>
+<link rel="stylesheet" href="/shared/stile/stile.css">
+<link rel="stylesheet" href="/base.css">
+<link rel="stylesheet" href="/info/info.css">
+</head>
+<body class="t-testo">
+<main class="pagina info">
+  <section class="cornice blocco">
+    <h2 class="t-etichetta" data-t="info.progetto"></h2>
+    <p class="t-sottotitolo" data-t="info.progetto_grande"></p>
+    <p class="t-testo" data-t="info.progetto_testo"></p>
+  </section>
+  <section class="cornice blocco">
+    <h2 class="t-etichetta" data-t="info.percorso"></h2>
+    <ol class="fasi t-testo">
+      <li><b class="t-evidenza" data-t="info.fase_1"></b> — <span data-t="info.fase_1_testo"></span></li>
+      <li><b class="t-evidenza" data-t="info.fase_2"></b> — <span data-t="info.fase_2_testo"></span></li>
+      <li><b class="t-evidenza" data-t="info.fase_3"></b> — <span data-t="info.fase_3_testo"></span></li>
+    </ol>
+  </section>
+  <section class="cornice blocco">
+    <h2 class="t-etichetta" data-t="info.immagini"></h2>
+    <p class="t-testo" data-t="info.immagini_testo"></p>
+  </section>
+</main>
+<script type="module">
+  import { intestazione } from '/comune.js';
+  await intestazione();
+</script>
+</body>
+</html>

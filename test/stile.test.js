@@ -40,7 +40,15 @@ test('nessuno stile tipografico o colore fuori da stile.css', () => {
   assert.deepEqual(violazioni, []);
 });
 
-test('al massimo cinque stili tipografici', () => {
+// Gli stili tipografici sono quelli della styleguide (docs/styleguide.md), consolidati dalla bozza grafica.
+// Aggiungerne uno è una scelta di progetto: va aggiornata anche la guida, non solo questo elenco.
+test('solo i sei stili tipografici della styleguide', () => {
   const classi = new Set([...readFileSync(STILE, 'utf8').matchAll(/^\.t-([a-z]+)\s*\{\s*font:/gm)].map((m) => m[1]));
-  assert.deepEqual([...classi].sort(), ['dato', 'didascalia', 'sottotitolo', 'testo', 'titolo']);
+  assert.deepEqual([...classi].sort(), ['didascalia', 'display', 'etichetta', 'sottotitolo', 'testo', 'titolo']);
+});
+
+test("l'arancio di stato compare solo nei token --stato", () => {
+  const css = readFileSync(STILE, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const arancio = css.split('\n').filter((r) => /#FF5A00|255 90 0/i.test(r));
+  assert.deepEqual(arancio.map((r) => r.trim().split(':')[0]), ['--stato', '--stato-tenue']);
 });

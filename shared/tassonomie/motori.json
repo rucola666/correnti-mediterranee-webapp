@@ -168,8 +168,8 @@
         "aiuto": "Più alta = toglie anche sfondi meno uniformi, ma rischia di mangiare l'oggetto." },
       { "k": "pulizia", "nome": "Pulizia", "min": 0, "max": 6, "passo": 1, "iniziale": 1, "principale": false,
         "aiuto": "Toglie puntini e piccoli buchi dal bordo della maschera." },
-      { "k": "sfumatura", "nome": "Sfumatura", "min": 0, "max": 3, "passo": 1, "iniziale": 1, "principale": false,
-        "aiuto": "Ammorbidisce il bordo di 1–2 pixel." }
+      { "k": "sfumatura", "nome": "Sfumatura", "min": 0, "max": 3, "passo": 1, "iniziale": 0, "principale": false,
+        "aiuto": "Ammorbidisce il bordo di 1–2 pixel. A 0 il PNG ha solo tre valori netti: trasparente, inchiostro, carta." }
     ]
   }
 }

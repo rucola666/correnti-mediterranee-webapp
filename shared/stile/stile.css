@@ -154,3 +154,8 @@ progress { accent-color: var(--grigio-90); }
 .colore-istogramma { color: var(--grigio-30); }
 .colore-soglia { color: var(--nero); }
 .colore-pennello { color: var(--grigio-50); }
+
+/* Registrazione: pulsante proposto (bordo tratteggiato), tag (chip) */
+.proposto { border: 2px dashed var(--grigio-50); }
+.chip { background: var(--grigio-05); border: var(--bordo-sottile); border-radius: var(--raggio); }
+.chips { background: var(--bianco); border: var(--bordo-sottile); border-radius: var(--raggio); }

@@ -1,5 +1,5 @@
 // Inizializzazione e impostazioni dell'archivio dell'utente (archivio/).
-import { promises as fs } from 'node:fs';
+import { promises as fs, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { leggiJson, scriviJson, errore } from './fs-sicuro.js';
@@ -7,6 +7,7 @@ import { impostazioni as schemaImpostazioni, campi as schemaCampi, SIGLA_RE } fr
 import { siglaArchivista } from '../shared/schema/codice.js';
 
 export const RADICE_REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+export const APP_ID = `correnti-archivio@${JSON.parse(readFileSync(path.join(RADICE_REPO, 'package.json'), 'utf8')).version}`;
 
 export function percorsiArchivio(radice) {
   return {

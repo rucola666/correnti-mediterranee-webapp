@@ -18,25 +18,12 @@
   <label class="zona-rilascio t-testo" id="rilascio">
     <span data-t="tassonomie.trascina"></span>
     <span class="pulsante" data-t="tassonomie.carica"></span>
-    <input type="file" id="file" accept="image/jpeg,image/png,image/tiff,image/webp" hidden>
+    <input type="file" id="file" accept="image/jpeg,image/png,image/webp" hidden>
   </label>
   <p class="avviso t-testo" id="errore-file" role="alert" hidden></p>
 
   <div id="lavoro" hidden>
-    <section class="barra">
-      <div class="gruppo">
-        <span class="t-didascalia" data-t="tassonomie.preset"></span>
-        <div class="preset" id="preset" role="group"></div>
-        <p class="t-didascalia" id="preset-quando"></p>
-      </div>
-      <div class="gruppo globali" id="globali"></div>
-      <dl class="info" id="info"></dl>
-    </section>
-
-    <section class="quadranti" id="quadranti"></section>
-
-    <section class="pannello sfondo" id="sfondo"></section>
-
+    <div id="editor"></div>
     <section class="salva">
       <div class="azioni">
         <button type="button" class="primario" id="salva" data-t="tassonomie.salva"></button>

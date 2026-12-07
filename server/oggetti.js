@@ -1,0 +1,438 @@
+// Oggetti in archivio/registrati/: creazione dal candidato, salvataggio a ogni passo,
+// tassonomie, tag, conclusione della registrazione (cap. 2, 3, 4, 5; C1).
+import { promises as fs } from 'node:fs';
+import path from 'node:path';
+import { ulid } from 'ulid';
+import { percorsiArchivio, leggiImpostazioni, RADICE_REPO, APP_ID } from './archivio.js';
+import { dentro, errore, leggiJson, scriviJson } from './fs-sicuro.js';
+import { analizzaCandidato, cartellaCandidato, archiviaCandidato } from './candidati.js';
+import { rileva, preparaMaster, salvaTassonomia, ESTENSIONI } from './rilevamento.js';
+import { componiCodice, nomeCartella } from '../shared/schema/codice.js';
+import {
+  oggetto as schemaOggetto, nativi as schemaNativi, aggiunti as schemaAggiunti, ricette as schemaRicette,
+  campi as schemaCampi, mancantiPerRegistrare, mancantiPerPubblicare, titoloValido, QUADRANTI, TIPI,
+} from '../shared/schema/schema.js';
+
+const provenienze = (await leggiJson(path.join(RADICE_REPO, 'shared/schema/provenienze.json'))).provenienze;
+const adesso = () => new Date().toISOString();
+
+// ---------- serializzazione delle scritture per oggetto ----------
+const code = new Map();
+function inFila(chiave, fn) {
+  const prima = code.get(chiave) ?? Promise.resolve();
+  const ora = prima.then(fn);
+  const coda = ora.catch(() => {}); // la coda non fallisce mai: l'errore va solo a chi ha chiamato
+  code.set(chiave, coda);
+  coda.then(() => { if (code.get(chiave) === coda) code.delete(chiave); });
+  return ora;
+}
+
+// ---------- lettura ----------
+
+/** Trova la cartella di un oggetto dal suo uid (gli archivi sono piccoli: si scorre registrati/). */
+export async function trovaCartella(radice, uid) {
+  const dir = percorsiArchivio(radice).registrati;
+  for (const n of await fs.readdir(dir)) {
+    if (n.startsWith('.')) continue;
+    const o = await leggiJson(path.join(dir, n, 'oggetto.json'), null).catch(() => null);
+    if (o?.uid === uid || o?.uid_fusi?.includes(uid)) return path.join(dir, n);
+  }
+  throw errore(404, 'Oggetto non trovato');
+}
+
+export async function leggiOggetto(radice, uid) {
+  const dir = await trovaCartella(radice, uid);
+  const [oggetto, nativi, aggiunti] = await Promise.all(['oggetto', 'nativi', 'aggiunti'].map((f) => leggiJson(path.join(dir, `${f}.json`))));
+  const tassonomie = {};
+  for (const img of oggetto.immagini) {
+    tassonomie[img.id] = await leggiJson(path.join(dir, 'tassonomie', img.id, 'ricette.json'), null);
+  }
+  return { cartella: path.basename(dir), oggetto, nativi, aggiunti, tassonomie, controllo: controllo(oggetto, nativi, tassonomie) };
+}
+
+/** Stato dei vincoli (cap. 3 §4.1): obbligatori mancanti, pronto per il sito. */
+function controllo(oggetto, nativi, tassonomie) {
+  const mancanti = mancantiPerRegistrare({ immagini: oggetto.immagini, tipo: oggetto.tipo_confermato ? oggetto.tipo : null, titolo: oggetto.titolo, archivista: nativi.registrazione?.archivista });
+  const senzaTassonomie = oggetto.immagini.filter((i) => !tassonomie[i.id]).map((i) => i.id);
+  return {
+    obbligatori: { fatti: 4 - mancanti.length, totale: 4, mancanti },
+    senza_tassonomie: senzaTassonomie,
+    pubblicabile: !senzaTassonomie.length && mancantiPerPubblicare({ ...oggetto, tipo: oggetto.tipo_confermato ? oggetto.tipo : null }, nativi).length === 0,
+  };
+}
+
+/** Indice compatto per le viste e per la ripresa. */
+export async function elencaOggetti(radice) {
+  const dir = percorsiArchivio(radice).registrati;
+  const out = [];
+  for (const n of (await fs.readdir(dir)).sort()) {
+    if (n.startsWith('.')) continue;
+    const o = await leggiJson(path.join(dir, n, 'oggetto.json'), null).catch(() => null);
+    if (!o) continue;
+    const c = o.copertina;
+    out.push({
+      uid: o.uid, codice: o.codice, titolo: o.titolo, tipo: o.tipo, stato: o.stato, passo: o.passo,
+      immagini: o.immagini.length, modificato_il: o.modificato_il,
+      copertina: c ? `/file/${o.uid}/web/${c.immagine}/${c.quadrante}.webp` : null,
+    });
+  }
+  return out;
+}
+
+// ---------- creazione (candidato → in-registrazione) ----------
+
+/**
+ * Avvia la registrazione: assegna uid e numero (mai riusato), copia gli originali byte per byte,
+ * rileva i nativi, prepara i master. Il codice usa il tipo proposto finché l'utente non lo conferma.
+ * @param {{candidato:string, immagini?:string[], principale?:string, modo?:string}} richiesta
+ */
+export async function registraCandidato(radice, richiesta) {
+  return inFila('__contatore', async () => {
+    const imp = await leggiImpostazioni(radice);
+    if (!imp.archivista || !imp.sigla) throw errore(400, 'Prima inserisci il tuo nome');
+    const cand = await analizzaCandidato(radice, richiesta.candidato);
+    if (!cand?.immagini?.length) throw errore(400, 'Aggiungi almeno un\'immagine per continuare');
+    const scelte = (richiesta.immagini ?? cand.immagini).filter((f) => cand.immagini.includes(f));
+    if (!scelte.length) throw errore(400, 'Aggiungi almeno un\'immagine per continuare');
+    const principale = scelte.includes(richiesta.principale) ? richiesta.principale : scelte.includes(cand.principale) ? cand.principale : scelte[0];
+    const orig = cartellaCandidato(radice, richiesta.candidato);
+
+    // prima di tutto si controlla che le immagini si aprano: niente oggetti a metà per un file rotto
+    const rilevati = [];
+    for (const f of scelte) {
+      try { rilevati.push(await rileva(path.join(orig, f))); }
+      catch (e) { throw errore(422, `${f}: ${e.message}`); }
+    }
+
+    // numero progressivo: si salva subito, così non si riusa mai (D15)
+    const numero = imp.contatore + 1;
+    if (numero > 999) throw errore(400, 'Hai raggiunto 999 oggetti: il contatore è pieno');
+    await scriviJson(percorsiArchivio(radice).impostazioni, { ...imp, contatore: numero });
+
+    const p = cand.proposta, tipo = p.tipo ?? 'ObjA';
+    const sigla = provenienze[p.provenienza] ? p.provenienza : 'NA';
+    const codice = componiCodice({ sigla: imp.sigla, tipo, provenienza: sigla, numero });
+    const titolo = p.titolo || 'Senza titolo';
+    const dir = path.join(percorsiArchivio(radice).registrati, nomeCartella(codice, titolo));
+    await fs.mkdir(path.join(dir, 'originali'), { recursive: true });
+
+    const uid = ulid(), ora = adesso(), app = APP_ID;
+    const immaginiOgg = [], immaginiNat = [];
+    for (let i = 0; i < scelte.length; i++) {
+      const id = `img${String(i + 1).padStart(2, '0')}`, r = rilevati[i];
+      const rel = `originali/${id}${ESTENSIONI[r.nativi.formato]}`;
+      await fs.copyFile(path.join(orig, scelte[i]), path.join(dir, rel)); // byte per byte, mai modificato
+      const master = await preparaMaster(dir, rel, id, r.nativi);
+      immaginiOgg.push({ id, file: rel, sha256: r.nativi.sha256, ...(scelte[i] === principale ? { ruolo: 'principale' } : {}), master });
+      immaginiNat.push({ id, ...r.nativi });
+    }
+    for (const sotto of ['allegati', 'fonte']) {
+      await fs.cp(path.join(orig, sotto), path.join(dir, sotto), { recursive: true }).catch(() => {});
+    }
+
+    const n = cand.scheda?.nativi ?? {};
+    const fonte = n.fonte ?? { tipo: 'personale', sigla, nome: provenienze[sigla]?.nome ?? 'Collezione privata' };
+    fonte.sigla = sigla;
+    const nativi = {
+      formato: 'cm-nativi/1',
+      tipo,
+      registrazione: { archivista: imp.archivista, data: ora, app, modo: richiesta.modo ?? 'cartella' },
+      fonte,
+      descrizione: { ...(n.descrizione ?? {}), titolo: { valore: titolo, origine: p.titolo_origine === 'catalogo' ? 'catalogo' : 'calcolato' } },
+      ...(n.artefatto ? { artefatto: n.artefatto } : {}),
+      ...(n.foto ? { foto: n.foto } : {}),
+      immagini: immaginiNat,
+    };
+    const oggetto = {
+      formato: 'cm-oggetto/1', uid, uid_fusi: [], codice, codici_precedenti: [], tipo,
+      tipo_confermato: false, tipo_proposto: p.tipo ?? null, titolo, stato: 'in-registrazione', passo: 'a', chiavi_fonte: p.chiavi_fonte ?? [],
+      revisione: 1, creato_il: ora, modificato_il: ora, modificato_da: imp.archivista, app,
+      immagini: immaginiOgg, copertina: null,
+    };
+    schemaNativi.parse(nativi); schemaOggetto.parse(oggetto);
+    await scriviJson(path.join(dir, 'nativi.json'), nativi);
+    await scriviJson(path.join(dir, 'aggiunti.json'), { formato: 'cm-aggiunti/1', oggetto: {}, immagini: {}, rimossi: [] });
+    await scriviJson(path.join(dir, 'oggetto.json'), oggetto);
+    await registro(dir, { da: imp.archivista, azione: 'registra', rev: 1, candidato: richiesta.candidato });
+    await archiviaCandidato(radice, richiesta.candidato).catch(() => {});
+    return leggiOggetto(radice, uid);
+  });
+}
+
+async function registro(dir, riga) {
+  await fs.appendFile(path.join(dir, 'registro.jsonl'), JSON.stringify({ il: adesso(), ...riga }) + '\n');
+}
+
+/** Salva oggetto.json con revisione e data aggiornate; rinomina la cartella se il codice o il titolo cambiano. */
+async function salvaOggetto(radice, dir, oggetto, chi) {
+  oggetto.revisione += 1;
+  oggetto.modificato_il = adesso();
+  oggetto.modificato_da = chi;
+  schemaOggetto.parse(oggetto);
+  await scriviJson(path.join(dir, 'oggetto.json'), oggetto);
+  const nuovo = path.join(path.dirname(dir), nomeCartella(oggetto.codice, oggetto.titolo));
+  if (nuovo !== dir) {
+    try { await fs.access(nuovo); return dir; } catch { /* libero */ }
+    await fs.rename(dir, nuovo);
+    return nuovo;
+  }
+  return dir;
+}
+
+// ---------- passo b: nativi ----------
+
+const unisci = (a, b) => {
+  if (b === undefined) return a;
+  if (b === null || typeof b !== 'object' || Array.isArray(b) || typeof a !== 'object' || a === null || Array.isArray(a)) return b;
+  const o = { ...a };
+  for (const [k, v] of Object.entries(b)) { if (v === undefined) continue; o[k] = unisci(a[k], v); }
+  return o;
+};
+
+/**
+ * Aggiorna i nativi. Campi gestiti: tipo (conferma), titolo, provenienza, descrizione, artefatto, foto,
+ * fonte (solo diritti e nome), gps [{id, attivo, precisione}], passo.
+ */
+export async function aggiornaNativi(radice, uid, patch) {
+  return inFila(uid, async () => {
+    let dir = await trovaCartella(radice, uid);
+    const imp = await leggiImpostazioni(radice);
+    const oggetto = await leggiJson(path.join(dir, 'oggetto.json'));
+    const nativi = await leggiJson(path.join(dir, 'nativi.json'));
+    const modifiche = [];
+
+    if (patch.tipo !== undefined) {
+      if (!TIPI.includes(patch.tipo)) throw errore(400, 'Scegli se è un artefatto o una foto');
+      if (patch.tipo !== oggetto.tipo) modifiche.push('tipo');
+      oggetto.tipo = nativi.tipo = patch.tipo;
+      oggetto.tipo_confermato = true;
+      // ObjF nativa digitale: la data dell'oggetto è la data di scatto (cap. 3 §3, §5)
+      const prima = nativi.immagini[0];
+      if (patch.tipo === 'ObjF' && prima?.data_ripresa && !nativi.descrizione?.datazione?.valore) {
+        const anno = Number(prima.data_ripresa.slice(0, 4));
+        nativi.descrizione = { ...nativi.descrizione, datazione: { valore: prima.data_ripresa.slice(0, 10), da: anno, a: anno, origine: 'exif' } };
+      }
+    }
+    if (patch.titolo !== undefined) {
+      const t = String(patch.titolo).trim().replace(/\s+/g, ' ');
+      if (!titoloValido(t)) throw errore(400, 'Dai un titolo riconoscibile all\'oggetto');
+      if (t !== oggetto.titolo) {
+        const vecchio = nativi.descrizione?.titolo;
+        nativi.descrizione = { ...nativi.descrizione, titolo: { valore: t, origine: 'utente' } };
+        if (vecchio?.origine === 'catalogo' && vecchio.valore !== t) {
+          const alt = nativi.descrizione.titoli_alternativi ?? [];
+          if (!alt.some((a) => (a.valore ?? a) === vecchio.valore)) nativi.descrizione.titoli_alternativi = [...alt, vecchio];
+        }
+        oggetto.titolo = t; modifiche.push('titolo');
+      }
+    }
+    if (patch.provenienza !== undefined) {
+      if (!provenienze[patch.provenienza]) throw errore(400, 'Provenienza sconosciuta');
+      nativi.fonte = { ...nativi.fonte, sigla: patch.provenienza };
+      modifiche.push('provenienza');
+    }
+    for (const blocco of ['descrizione', 'artefatto', 'foto']) {
+      if (patch[blocco] !== undefined) { nativi[blocco] = unisci(nativi[blocco] ?? {}, patch[blocco]); modifiche.push(blocco); }
+    }
+    if (patch.fonte) {
+      const { diritti_immagini, nome } = patch.fonte;
+      nativi.fonte = unisci(nativi.fonte, { diritti_immagini, nome });
+      modifiche.push('fonte');
+    }
+    if (Array.isArray(patch.gps)) {
+      const letti = await leggiGps(dir, oggetto);
+      for (const g of patch.gps) {
+        const img = nativi.immagini.find((i) => i.id === g.id);
+        if (!img) continue;
+        const l = letti[g.id];
+        if (!g.attivo || !l) { img.gps = null; continue; }
+        const esatta = g.precisione === 'esatta';
+        const arrotonda = (v) => (esatta ? v : Math.round(v * 100) / 100); // "zona": ~1 km (D6)
+        img.gps = { lat: arrotonda(l.lat), lon: arrotonda(l.lon), precisione: esatta ? 'esatta' : 'zona', origine: 'exif' };
+      }
+      modifiche.push('gps');
+    }
+    if (patch.passo && 'abcd'.indexOf(patch.passo) > 'abcd'.indexOf(oggetto.passo ?? 'a')) oggetto.passo = patch.passo;
+
+    // il codice segue tipo e provenienza; sigla dell'archivista e numero non cambiano mai (D15)
+    const [s, , , num] = oggetto.codice.split('-');
+    const nuovoCodice = componiCodice({ sigla: s, tipo: oggetto.tipo, provenienza: nativi.fonte?.sigla ?? 'NA', numero: Number(num) });
+    if (nuovoCodice !== oggetto.codice) {
+      if (oggetto.stato === 'registrato') oggetto.codici_precedenti = [...(oggetto.codici_precedenti ?? []), oggetto.codice];
+      oggetto.codice = nuovoCodice;
+    }
+
+    schemaNativi.parse(nativi);
+    await scriviJson(path.join(dir, 'nativi.json'), nativi);
+    dir = await salvaOggetto(radice, dir, oggetto, imp.archivista);
+    if (modifiche.length) await registro(dir, { da: imp.archivista, azione: 'nativi', campi: modifiche, rev: oggetto.revisione });
+    return leggiOggetto(radice, uid);
+  });
+}
+
+/** GPS letto dagli originali, MAI salvato finché l'utente non lo sceglie (D6). */
+export async function leggiGps(dir, oggetto) {
+  const out = {};
+  for (const img of oggetto.immagini) {
+    if (!img.file?.startsWith('originali/')) continue;
+    const r = await rileva(path.join(dir, img.file)).catch(() => null);
+    if (r?.gps_letto) out[img.id] = r.gps_letto;
+  }
+  return out;
+}
+
+// ---------- passo c: tassonomie ----------
+
+/** Riceve un PNG di un quadrante (o la maschera) dal browser: grigi + trasparenza, anteprima web. */
+export async function riceviFileTassonomia(radice, uid, img, nome, buffer) {
+  const ammessi = [...QUADRANTI.map((q) => `${q}.png`), 'maschera.png'];
+  if (!ammessi.includes(nome)) throw errore(400, 'File di tassonomia non previsto');
+  return inFila(uid, async () => {
+    const dir = await trovaCartella(radice, uid);
+    const oggetto = await leggiJson(path.join(dir, 'oggetto.json'));
+    if (!oggetto.immagini.some((i) => i.id === img)) throw errore(404, 'Immagine non trovata');
+    const q = nome.replace('.png', '');
+    const tmp = dentro(dir, `tassonomie/${img}/.in-arrivo/${nome}`);
+    const web = dentro(dir, `tassonomie/${img}/.in-arrivo/${q}.webp`);
+    return salvaTassonomia(buffer, tmp, web);
+  });
+}
+
+/**
+ * Conclude il salvataggio delle tassonomie di un'immagine: controlla la ricetta, sposta i file
+ * ricevuti al loro posto (tassonomie/imgNN/ e web/imgNN/), aggiorna copertina e registro.
+ */
+export async function salvaRicetta(radice, uid, img, ricetta) {
+  return inFila(uid, async () => {
+    let dir = await trovaCartella(radice, uid);
+    const imp = await leggiImpostazioni(radice);
+    const oggetto = await leggiJson(path.join(dir, 'oggetto.json'));
+    const voce = oggetto.immagini.find((i) => i.id === img);
+    if (!voce) throw errore(404, 'Immagine non trovata');
+    const r = schemaRicette.parse({ ...ricetta, immagine: img, sorgente_sha256: voce.sha256 ?? ricetta.sorgente_sha256 ?? null });
+    const arrivo = path.join(dir, 'tassonomie', img, '.in-arrivo');
+    for (const q of QUADRANTI) {
+      try { await fs.access(path.join(arrivo, `${q}.png`)); }
+      catch { throw errore(400, `Manca l'immagine del quadrante ${q}`); }
+    }
+    await fs.mkdir(path.join(dir, 'web', img), { recursive: true });
+    const nomi = [...QUADRANTI, ...(r.sfondo.attivo ? ['maschera'] : [])];
+    for (const q of nomi) {
+      await fs.rename(path.join(arrivo, `${q}.png`), path.join(dir, 'tassonomie', img, `${q}.png`)).catch(() => {});
+      if (q !== 'maschera') await fs.rename(path.join(arrivo, `${q}.webp`), path.join(dir, 'web', img, `${q}.webp`));
+    }
+    if (!r.sfondo.attivo) await fs.rm(path.join(dir, 'tassonomie', img, 'maschera.png'), { force: true });
+    await fs.rm(arrivo, { recursive: true, force: true });
+    r.sfondo.maschera = r.sfondo.attivo ? 'maschera.png' : undefined;
+    for (const q of QUADRANTI) r.quadranti[q].file = `${q}.png`;
+    r.creato_da ??= imp.archivista;
+    r.creato_il ??= adesso();
+    await scriviJson(path.join(dir, 'tassonomie', img, 'ricette.json'), r);
+
+    if (!oggetto.copertina) {
+      const princ = oggetto.immagini.find((i) => i.ruolo === 'principale')?.id ?? oggetto.immagini[0].id;
+      if (princ === img) oggetto.copertina = { immagine: img, quadrante: 'silhouette-piena' };
+    }
+    const tutte = await Promise.all(oggetto.immagini.map((i) => fs.access(path.join(dir, 'tassonomie', i.id, 'ricette.json')).then(() => true, () => false)));
+    if (tutte.every(Boolean) && 'abcd'.indexOf(oggetto.passo) < 2) oggetto.passo = 'c';
+    dir = await salvaOggetto(radice, dir, oggetto, imp.archivista);
+    await registro(dir, { da: imp.archivista, azione: 'tassonomia', immagine: img, preset: r.preset ?? null, rev: oggetto.revisione });
+    return leggiOggetto(radice, uid);
+  });
+}
+
+// ---------- passo d: tag ----------
+
+/** Voci normalizzate (cap. 4): minuscole, spazi ripuliti, forma Unicode unica. */
+export const normalizzaVoce = (v) => String(v).normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim();
+const normalizzaCampo = (k) => normalizzaVoce(k).replace(/[^a-z0-9àèéìòù]+/g, '_').replace(/^_+|_+$/g, '');
+
+/** Sostituisce i tag di oggetto e immagini, registrando le voci rimosse e aggiornando il vocabolario. */
+export async function aggiornaAggiunti(radice, uid, nuovi) {
+  return inFila(uid, async () => {
+    let dir = await trovaCartella(radice, uid);
+    const imp = await leggiImpostazioni(radice);
+    const oggetto = await leggiJson(path.join(dir, 'oggetto.json'));
+    const vecchi = await leggiJson(path.join(dir, 'aggiunti.json'));
+    const ids = new Set(oggetto.immagini.map((i) => i.id));
+
+    const pulisci = (blocco) => {
+      const o = {};
+      for (const [k, voci] of Object.entries(blocco ?? {})) {
+        const c = normalizzaCampo(k);
+        const v = [...new Set((voci ?? []).map(normalizzaVoce).filter(Boolean))];
+        if (c && v.length) o[c] = v;
+      }
+      return o;
+    };
+    const agg = { formato: 'cm-aggiunti/1', oggetto: pulisci(nuovi.oggetto), immagini: {}, rimossi: [...(vecchi.rimossi ?? [])] };
+    for (const [id, b] of Object.entries(nuovi.immagini ?? {})) { if (ids.has(id)) { const p = pulisci(b); if (Object.keys(p).length) agg.immagini[id] = p; } }
+
+    // voci rimosse → "rimossi", così un'unione non le resuscita (cap. 6)
+    const ora = adesso(), rimosse = [], aggiunte = [];
+    const confronta = (dove, prima, dopo) => {
+      for (const [c, voci] of Object.entries(prima ?? {})) for (const v of voci) if (!dopo?.[c]?.includes(v)) rimosse.push({ dove, campo: c, voce: v, il: ora, da: imp.archivista });
+      for (const [c, voci] of Object.entries(dopo ?? {})) for (const v of voci) if (!prima?.[c]?.includes(v)) aggiunte.push({ dove, campo: c, voce: v });
+    };
+    confronta('oggetto', vecchi.oggetto, agg.oggetto);
+    for (const id of ids) confronta(id, vecchi.immagini?.[id], agg.immagini[id]);
+    // una voce riaggiunta esce da "rimossi"
+    agg.rimossi = agg.rimossi.filter((r) => !aggiunte.some((a) => a.dove === r.dove && a.campo === r.campo && a.voce === r.voce));
+    agg.rimossi.push(...rimosse);
+
+    schemaAggiunti.parse(agg);
+    await scriviJson(path.join(dir, 'aggiunti.json'), agg);
+    await aggiornaVocabolario(radice, agg);
+    if (nuovi.passo === 'd' && oggetto.passo !== 'd') oggetto.passo = 'd';
+    dir = await salvaOggetto(radice, dir, oggetto, imp.archivista);
+    for (const a of aggiunte) await registro(dir, { da: imp.archivista, azione: 'tag-aggiungi', ...a, rev: oggetto.revisione });
+    for (const r of rimosse) await registro(dir, { da: imp.archivista, azione: 'tag-rimuovi', dove: r.dove, campo: r.campo, voce: r.voce, rev: oggetto.revisione });
+    return leggiOggetto(radice, uid);
+  });
+}
+
+/** campi.json: aggiunge i campi nuovi (segnati "nuovo") e le voci usate per l'autocompletamento (D13). */
+async function aggiornaVocabolario(radice, agg) {
+  return inFila('__campi', async () => {
+    const f = percorsiArchivio(radice).campi;
+    const campi = await leggiJson(f);
+    const usa = (c, livello, voci) => {
+      const d = campi.campi[c] ??= { etichetta: c[0].toUpperCase() + c.slice(1).replace(/_/g, ' '), livelli: [], nuovo: true };
+      if (!d.livelli.includes(livello)) d.livelli.push(livello);
+      d.voci_usate = [...new Set([...(d.voci_usate ?? []), ...voci])].sort((a, b) => a.localeCompare(b, 'it'));
+    };
+    for (const [c, v] of Object.entries(agg.oggetto)) usa(c, 'oggetto', v);
+    for (const b of Object.values(agg.immagini)) for (const [c, v] of Object.entries(b)) usa(c, 'immagine', v);
+    schemaCampi.parse(campi);
+    await scriviJson(f, campi);
+  });
+}
+
+// ---------- conclusione ----------
+
+export async function concludi(radice, uid) {
+  return inFila(uid, async () => {
+    let dir = await trovaCartella(radice, uid);
+    const imp = await leggiImpostazioni(radice);
+    const { oggetto, nativi, tassonomie } = await leggiOggetto(radice, uid);
+    const c = controllo(oggetto, nativi, tassonomie);
+    if (c.obbligatori.mancanti.length) throw errore(400, `Mancano dati obbligatori: ${c.obbligatori.mancanti.join(', ')}`);
+    if (c.senza_tassonomie.length) throw errore(400, `Mancano le tassonomie di: ${c.senza_tassonomie.join(', ')}`);
+    const primaVolta = oggetto.stato !== 'registrato';
+    oggetto.stato = 'registrato';
+    oggetto.passo = 'd';
+    dir = await salvaOggetto(radice, dir, oggetto, imp.archivista);
+    if (primaVolta) await registro(dir, { da: imp.archivista, azione: 'concludi', rev: oggetto.revisione });
+    return leggiOggetto(radice, uid);
+  });
+}
+
+/** File serviti al browser per un oggetto: tassonomie, anteprime web e il master (per il worker). */
+export async function percorsoFile(radice, uid, rel) {
+  const dir = await trovaCartella(radice, uid);
+  const oggetto = await leggiJson(path.join(dir, 'oggetto.json'));
+  const masters = oggetto.immagini.map((i) => i.master?.file).filter(Boolean);
+  const ok = rel.startsWith('tassonomie/') || rel.startsWith('web/') || masters.includes(rel);
+  if (!ok) throw errore(403, 'File non disponibile');
+  return dentro(dir, rel);
+}

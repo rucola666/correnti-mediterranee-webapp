@@ -1,18 +1,24 @@
 // Applicazione Express: API su archivio/ + file statici della webapp (cap. 1, C1).
 import express from 'express';
 import path from 'node:path';
-import { RADICE_REPO, preparaArchivio, leggiImpostazioni, aggiornaImpostazioni, percorsiArchivio } from './archivio.js';
-import { leggiJson } from './fs-sicuro.js';
+import sharp from 'sharp';
+import { RADICE_REPO, APP_ID, preparaArchivio, leggiImpostazioni, aggiornaImpostazioni, percorsiArchivio } from './archivio.js';
+import { leggiJson, dentro, errore } from './fs-sicuro.js';
 import { siglaArchivista } from '../shared/schema/codice.js';
+import { creaCandidato, scriviFileCandidato, elencaCandidati, analizzaCandidato, cartellaCandidato } from './candidati.js';
+import {
+  registraCandidato, leggiOggetto, elencaOggetti, aggiornaNativi, leggiGps, trovaCartella,
+  riceviFileTassonomia, salvaRicetta, aggiornaAggiunti, concludi, percorsoFile,
+} from './oggetti.js';
 
-const pkg = await leggiJson(path.join(RADICE_REPO, 'package.json'));
-export const APP_ID = `correnti-archivio@${pkg.version}`;
+export { APP_ID };
 
 export async function creaApp({ archivio = path.join(RADICE_REPO, 'archivio') } = {}) {
   await preparaArchivio(archivio);
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '5mb' }));
+  const binario = express.raw({ type: () => true, limit: '600mb' });
 
   // ---------- API ----------
   const api = express.Router();
@@ -21,8 +27,52 @@ export async function creaApp({ archivio = path.join(RADICE_REPO, 'archivio') } 
   api.put('/impostazioni', async (req, res) => res.json(await aggiornaImpostazioni(archivio, req.body ?? {})));
   api.get('/sigla', (req, res) => res.json({ sigla: siglaArchivista(String(req.query.nome ?? '')) }));
   api.get('/campi', async (_req, res) => res.json(await leggiJson(percorsiArchivio(archivio).campi)));
+  api.get('/provenienze', async (_req, res) => res.json(await leggiJson(path.join(RADICE_REPO, 'shared/schema/provenienze.json'))));
+
+  // candidati (cap. 2 §1, §4)
+  api.get('/candidati', async (_req, res) => res.json(await elencaCandidati(archivio)));
+  api.post('/candidati', async (req, res) => res.json({ id: await creaCandidato(archivio, req.body?.nome) }));
+  api.get('/candidati/analisi', async (req, res) => {
+    const a = await analizzaCandidato(archivio, String(req.query.id ?? ''));
+    if (!a) throw errore(404, 'Nella cartella non ci sono immagini');
+    res.json(a);
+  });
+  api.put('/candidati/file', binario, async (req, res) => {
+    await scriviFileCandidato(archivio, String(req.query.id ?? ''), String(req.query.percorso ?? ''), req.body);
+    res.json({ ok: true });
+  });
+  // miniatura di un'immagine candidata (passo a: le immagini si scelgono prima della registrazione)
+  api.get('/candidati/miniatura', async (req, res) => {
+    const f = dentro(cartellaCandidato(archivio, String(req.query.id ?? '')), String(req.query.file ?? ''));
+    try {
+      const buf = await sharp(f).rotate().resize({ width: 360, height: 360, fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 78 }).toBuffer();
+      res.type('image/jpeg').send(buf);
+    } catch { throw errore(422, 'Questo file non si apre: sostituiscilo o rimuovilo'); }
+  });
+
+  // oggetti
+  api.get('/oggetti', async (_req, res) => res.json(await elencaOggetti(archivio)));
+  api.post('/oggetti', async (req, res) => res.json(await registraCandidato(archivio, req.body ?? {})));
+  api.get('/oggetti/:uid', async (req, res) => res.json(await leggiOggetto(archivio, req.params.uid)));
+  api.get('/oggetti/:uid/gps', async (req, res) => {
+    const dir = await trovaCartella(archivio, req.params.uid);
+    res.json(await leggiGps(dir, await leggiJson(path.join(dir, 'oggetto.json'))));
+  });
+  api.patch('/oggetti/:uid/nativi', async (req, res) => res.json(await aggiornaNativi(archivio, req.params.uid, req.body ?? {})));
+  api.put('/oggetti/:uid/aggiunti', async (req, res) => res.json(await aggiornaAggiunti(archivio, req.params.uid, req.body ?? {})));
+  api.put('/oggetti/:uid/tassonomie/:img/file/:nome', binario, async (req, res) =>
+    res.json(await riceviFileTassonomia(archivio, req.params.uid, req.params.img, req.params.nome, req.body)));
+  api.put('/oggetti/:uid/tassonomie/:img', async (req, res) => res.json(await salvaRicetta(archivio, req.params.uid, req.params.img, req.body)));
+  api.post('/oggetti/:uid/concludi', async (req, res) => res.json(await concludi(archivio, req.params.uid)));
+
   api.use((_req, res) => res.status(404).json({ errore: 'Richiesta sconosciuta' }));
   app.use('/api', api);
+
+  // file di un oggetto: tassonomie, web/ e master (gli originali restano fuori, D9)
+  app.get('/file/:uid/*rel', async (req, res) => {
+    const rel = [].concat(req.params.rel).join('/');
+    res.sendFile(await percorsoFile(archivio, req.params.uid, rel), { dotfiles: 'deny', headers: { 'Cache-Control': 'no-cache' } });
+  });
 
   // ---------- file statici (tutto locale, niente CDN) ----------
   const statico = (dir) => express.static(path.join(RADICE_REPO, dir), { fallthrough: true, index: 'index.html' });
@@ -33,9 +83,13 @@ export async function creaApp({ archivio = path.join(RADICE_REPO, 'archivio') } 
 
   // ---------- errori in italiano semplice ----------
   app.use((err, _req, res, _next) => {
-    const status = err.status ?? (err.name === 'ZodError' ? 400 : 500);
+    let status = err.status ?? err.statusCode ?? (err.name === 'ZodError' ? 400 : 500);
+    if (err.type === 'entity.too.large') status = 413;
     if (status >= 500) console.error(err);
-    res.status(status).json({ errore: status >= 500 ? 'Qualcosa non ha funzionato sul server. Riprova.' : err.message });
+    const msg = status >= 500 ? 'Qualcosa non ha funzionato sul server. Riprova.'
+      : err.name === 'ZodError' ? `Dati non validi: ${err.issues?.map((i) => `${i.path.join('.')} ${i.message}`).join('; ')}`
+      : status === 413 ? 'File troppo grande' : err.message;
+    res.status(status).json({ errore: msg });
   });
   return app;
 }

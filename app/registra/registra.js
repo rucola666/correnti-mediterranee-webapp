@@ -4,6 +4,7 @@
 // Indirizzi:  /registra/                    elenco (in arrivo + da completare) e caricamento
 //             /registra/?candidato=<id>     passo a, prima che l'oggetto esista
 //             /registra/?uid=<uid>&passo=b  passi b, c, d
+//             /registra/?unisci=<id>        cartella registrata altrove: confronta, importa o unisci (tappa 6)
 
 import { intestazione, t, $, el, api } from '/comune.js';
 import { titoloValido } from '/shared/schema/schema.js';
@@ -26,6 +27,7 @@ async function avvia() {
   const p = new URLSearchParams(location.search);
   try {
     if (p.get('uid')) await mostraOggetto(p.get('uid'), p.get('passo'));
+    else if (p.get('unisci')) await unisci(p.get('unisci'));
     else if (p.get('candidato')) await passoA(p.get('candidato'));
     else await elenco();
   } catch (e) {
@@ -43,7 +45,7 @@ async function elenco() {
     i.addEventListener('change', () => caricaDaInput(i.files));
     return i;
   };
-  const inCartella = input({ webkitdirectory: true }), inImmagini = input({ accept: 'image/jpeg,image/png,image/tiff,image/webp' });
+  const inCartella = input({ webkitdirectory: true }), inImmagini = input({ accept: 'image/jpeg,image/png,image/tiff,image/webp,.zip,application/zip' });
   const stato = el('p', { class: 't-didascalia', role: 'status' });
   const zona = el('div', { class: 'zona-rilascio t-testo' },
     el('span', {}, t('registra.trascina')),
@@ -52,7 +54,12 @@ async function elenco() {
       el('button', { type: 'button', onclick: () => inImmagini.click() }, t('registra.scegli_immagini'))),
     inCartella, inImmagini, stato);
 
-  const scheda = (c) => el('article', { class: 'scheda pannello' },
+  const scheda = (c) => c.tipo_cartella === 'registrata' ? el('article', { class: 'scheda pannello' },
+    c.copertina ? el('img', { src: `/api/candidati/miniatura?id=${encodeURIComponent(c.id)}&file=${encodeURIComponent(c.copertina)}`, alt: '', loading: 'lazy' }) : null,
+    el('span', { class: 't-dato' }, c.oggetto.codice),
+    el('span', { class: 't-testo t-evidenza' }, c.oggetto.titolo),
+    el('span', { class: 't-didascalia' }, `${t('registra.registrata_altrove')} · ${c.oggetto.modificato_da ?? ''}`),
+    el('button', { type: 'button', class: 'primario', onclick: () => vai({ unisci: c.id }) }, t('registra.confronta'))) : el('article', { class: 'scheda pannello' },
     el('img', { src: `/api/candidati/miniatura?id=${encodeURIComponent(c.id)}&file=${encodeURIComponent(c.principale)}`, alt: '', loading: 'lazy' }),
     el('span', { class: 't-testo t-evidenza' }, c.proposta.titolo || c.id),
     el('span', { class: 't-didascalia' }, `${c.immagini.length} ${t(c.immagini.length === 1 ? 'registra.immagini_1' : 'registra.immagini_n')} · ${c.proposta.provenienza}`),
@@ -119,13 +126,23 @@ function raggruppa(file) {
   const sciolte = [...gruppi.values()].flat();
   gruppi.clear();
   if (sciolte.length) gruppi.set(sciolte[0].rel.replace(/\.\w+$/, ''), sciolte);
-  for (const [nome, voci] of cartelle) {
+  const registrate = new Set();
+  const aggiungiRegistrata = (nome, voci) => { registrate.add(nome); for (const v of voci) aggiungi(nome, v.parti.join('/'), v.file); };
+  for (let [nome, voci] of cartelle) {
+    // cartella già registrata (con oggetto.json): si porta tutta, così com'è
+    if (voci.some((v) => v.parti.length === 1 && v.parti[0] === 'oggetto.json')) { aggiungiRegistrata(nome, voci); continue; }
+    const sotto = new Set(voci.filter((v) => v.parti.length === 2 && v.parti[1] === 'oggetto.json').map((v) => v.parti[0]));
+    if (sotto.size) {
+      for (const s of sotto) aggiungiRegistrata(`${nome}/${s}`, voci.filter((v) => v.parti[0] === s).map((v) => ({ ...v, parti: v.parti.slice(1) })));
+      voci = voci.filter((v) => !sotto.has(v.parti[0]));
+    }
     const haImmaginiInRadice = voci.some((v) => v.parti.length === 1 && ESTENSIONI.test(v.parti[0]));
     if (haImmaginiInRadice) { for (const v of voci) aggiungi(nome, v.parti.join('/'), v.file); continue; }
     for (const v of voci) if (v.parti.length > 1) aggiungi(`${nome}/${v.parti[0]}`, v.parti.slice(1).join('/'), v.file);
   }
   // solo file utili: immagini e candidato.json in radice, allegati/ e fonte/
   for (const [k, v] of gruppi) {
+    if (registrate.has(k)) continue;
     const utili = v.filter(({ rel }) => (!rel.includes('/') && (ESTENSIONI.test(rel) || rel === 'candidato.json')) || /^(allegati|fonte)\//.test(rel));
     if (utili.some(({ rel }) => !rel.includes('/') && ESTENSIONI.test(rel))) gruppi.set(k, utili); else gruppi.delete(k);
   }
@@ -133,18 +150,27 @@ function raggruppa(file) {
 }
 
 async function carica(file, stato) {
+  // gli zip (cartelle scambiate fra archivi) si aprono sul server
+  const zip = file.filter((f) => /\.zip$/i.test(f.percorso));
+  file = file.filter((f) => !/\.zip$/i.test(f.percorso));
   const gruppi = raggruppa(file);
-  if (!gruppi.size) {
+  if (!gruppi.size && !zip.length) {
     const soloScheda = file.some((f) => f.percorso.endsWith('candidato.json'));
     stato.replaceChildren(msg(t(soloScheda ? 'registra.scheda_senza_immagini' : 'registra.manca_immagine')));
     return;
   }
-  const totale = [...gruppi.values()].reduce((n, g) => n + g.length, 0);
+  const totale = [...gruppi.values()].reduce((n, g) => n + g.length, 0) + zip.length;
   let fatti = 0;
   const barra = el('progress', { max: totale, value: 0 });
   stato.replaceChildren(el('span', {}, `${t('registra.caricamento')}… `), barra);
   const ids = [];
   try {
+    for (const z of zip) {
+      const r = await fetch(`/api/candidati/zip?nome=${encodeURIComponent(z.percorso.split('/').pop())}`, { method: 'POST', headers: { 'Content-Type': 'application/zip' }, body: z.file });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.errore ?? `Errore ${r.status}`);
+      ids.push(d.id); barra.value = ++fatti;
+    }
     for (const [nome, voci] of gruppi) {
       const { id } = await api('POST', '/candidati', { nome: nome.split('/').pop() });
       for (const v of voci) {
@@ -155,7 +181,10 @@ async function carica(file, stato) {
       ids.push(id);
     }
   } catch (e) { stato.replaceChildren(msg(e.message)); return; }
-  if (ids.length === 1) vai({ candidato: ids[0] });
+  if (ids.length === 1) {
+    const c = await api('GET', `/candidati/analisi?id=${encodeURIComponent(ids[0])}`);
+    vai(c.tipo_cartella === 'registrata' ? { unisci: ids[0] } : { candidato: ids[0] });
+  }
   else { stato.textContent = `${ids.length} ${t('registra.lotto_caricato')}`; setTimeout(() => avvia(), 600); }
 }
 
@@ -179,7 +208,7 @@ function testataOggetto({ codice, titolo, passo, controllo, uid }) {
 
 async function passoA(id) {
   const c = await api('GET', `/candidati/analisi?id=${encodeURIComponent(id)}`);
-  if (c.tipo_cartella === 'registrata') throw new Error(c.messaggio);
+  if (c.tipo_cartella === 'registrata') { history.replaceState(null, '', `?unisci=${encodeURIComponent(id)}`); return unisci(id); }
   const scelte = new Set(c.immagini);
   let principale = c.principale;
   const errore = erroreCampo();
@@ -217,6 +246,95 @@ async function passoA(id) {
     griglia, errore,
     el('div', { class: 'navigazione' }, el('a', { href: '/registra/', class: 'pulsante' }, t('registra.indietro')), avanti));
   aggiornaAvanti();
+}
+
+// ======================================================================== cartella registrata altrove (tappa 6)
+
+/**
+ * Una cartella che arriva da un altro archivio: se è un oggetto nuovo si importa così com'è; se è lo stesso
+ * oggetto (o un doppione per chiave di fonte) si unisce senza perdere nulla e i conflitti sui nativi si
+ * scelgono qui, uno per uno. Con un'immagine identica ma uid diverso decide l'utente.
+ */
+async function unisci(id, modo = null) {
+  const a = await api('POST', '/unisci', { candidato: id, ...(modo ? { modo } : {}) });
+  const r = a.riconoscimento;
+  const fmtData = (d) => (d ? new Date(d).toLocaleString('it-IT', { dateStyle: 'medium', timeStyle: 'short' }) : '—');
+  const versione = (titolo, v) => el('div', { class: 'pannello versione' },
+    el('h3', { class: 't-didascalia' }, titolo),
+    el('p', { class: 't-dato' }, v.codice),
+    el('p', { class: 't-testo t-evidenza' }, v.titolo),
+    el('p', { class: 't-didascalia' }, `${t('registra.revisione')} ${v.revisione} · ${v.modificato_da ?? '—'} · ${fmtData(v.modificato_il)}`),
+    el('p', { class: 't-didascalia' }, `${v.immagini} ${t(v.immagini === 1 ? 'registra.immagini_1' : 'registra.immagini_n')}`));
+  const errore = erroreCampo();
+  const scelte = {};
+  const corpo = [];
+  const esegui = async (btn, extra) => {
+    btn.disabled = true; errore.textContent = '';
+    try {
+      const fatto = await api('POST', '/unisci', { candidato: id, applica: true, scelte, ...extra });
+      history.replaceState(null, '', '/registra/');
+      vai({ uid: fatto.oggetto.uid, passo: 'd' });
+    } catch (e) { errore.textContent = `⚠ ${e.message}`; btn.disabled = false; }
+  };
+
+  corpo.push(el('p', { class: 't-testo' }, t(`registra.esito.${r.esito}`)));
+  if (r.esito === 'nuovo' || a.modo === 'importa') {
+    const b = el('button', { type: 'button', class: 'primario' }, t('registra.importa'));
+    b.addEventListener('click', () => esegui(b, { modo: 'importa' }));
+    corpo.push(el('div', { class: 'confronto' }, versione(t('registra.la_loro'), a.loro)),
+      el('p', { class: 't-didascalia' }, t('registra.importa_aiuto')), errore,
+      el('div', { class: 'navigazione' }, el('a', { href: '/registra/', class: 'pulsante' }, t('registra.indietro')),
+        r.esito === 'probabile' ? el('button', { type: 'button', onclick: () => unisci(id) }, t('registra.ripensaci')) : null, b));
+  } else if (!a.modo) {
+    // immagine identica, uid diverso: lo decide l'utente
+    corpo.push(el('div', { class: 'confronto' }, versione(t('registra.la_nostra'), a.locale), versione(t('registra.la_loro'), a.loro)),
+      el('div', { class: 'navigazione' }, el('a', { href: '/registra/', class: 'pulsante' }, t('registra.indietro')),
+        el('button', { type: 'button', onclick: () => unisci(id, 'importa') }, t('registra.e_un_altro')),
+        el('button', { type: 'button', class: 'primario', onclick: () => unisci(id, 'unisci') }, t('registra.e_lo_stesso'))));
+  } else {
+    const rp = a.riepilogo;
+    const voci = [
+      [rp.immagini_nuove.length, 'registra.riep_immagini'], [rp.ritagli_nuovi.length, 'registra.riep_ritagli'],
+      [rp.tassonomie_nuove.length, 'registra.riep_tassonomie'], [rp.alternative, 'registra.riep_alternative'], [rp.tag_aggiunti, 'registra.riep_tag'],
+    ].filter(([n]) => n);
+    const conflitti = a.conflitti.map((c) => {
+      const nome = `c-${c.chiave}`;
+      const mostra = (v) => (c.chiave === 'tipo' && v ? t(`registra.tipo_${v.slice(-1)}`) : v);
+      const altro = el('input', { type: 'text', class: 't-testo', disabled: true, value: c.nostro ?? '' });
+      const opzione = (valore, etichetta, testo, firma) => {
+        const i = el('input', { type: 'radio', name: nome, value: valore });
+        i.addEventListener('change', () => {
+          altro.disabled = valore !== 'altro';
+          scelte[c.chiave] = valore === 'altro' ? { valore: altro.value } : valore;
+        });
+        return el('label', { class: 'opzione-conflitto' }, i,
+          el('span', {}, el('span', { class: 't-didascalia' }, etichetta, firma ? ` · ${firma.da ?? '—'}, ${fmtData(firma.il)}` : ''), testo != null ? el('span', { class: 't-testo' }, String(testo)) : null));
+      };
+      altro.addEventListener('input', () => { scelte[c.chiave] = { valore: altro.value }; });
+      return el('fieldset', { class: 'conflitto pannello' }, el('legend', { class: 't-testo t-evidenza' }, c.etichetta),
+        opzione('nostro', t('registra.nostro'), mostra(c.nostro), c.nostro_firma),
+        opzione('loro', t('registra.loro'), mostra(c.loro), c.loro_firma),
+        c.chiave === 'tipo' ? null : el('div', { class: 'opzione-altro' }, opzione('altro', t('registra.altro_valore')), altro));
+    });
+    const b = el('button', { type: 'button', class: 'primario' }, t('registra.unisci'));
+    b.addEventListener('click', () => {
+      const mancano = a.conflitti.filter((c) => !scelte[c.chiave]).map((c) => c.etichetta);
+      if (mancano.length) { errore.textContent = `⚠ ${t('registra.scegli_per')}: ${mancano.join(', ')}`; return; }
+      esegui(b, { modo: 'unisci' });
+    });
+    corpo.push(el('div', { class: 'confronto' }, versione(t('registra.la_nostra'), a.locale), versione(t('registra.la_loro'), a.loro)),
+      el('h2', { class: 't-sottotitolo' }, t('registra.cosa_arriva')),
+      voci.length ? el('ul', { class: 't-testo' }, voci.map(([n, k]) => el('li', {}, `${n} ${t(k)}`))) : el('p', { class: 't-didascalia' }, t('registra.niente_di_nuovo')),
+      el('p', { class: 't-didascalia' }, t('registra.unisci_aiuto')),
+      conflitti.length ? el('h2', { class: 't-sottotitolo' }, t('registra.conflitti')) : null,
+      conflitti.length ? el('p', { class: 't-didascalia' }, t('registra.conflitti_aiuto')) : null,
+      ...conflitti, errore,
+      el('div', { class: 'navigazione' }, el('a', { href: '/registra/', class: 'pulsante' }, t('registra.indietro')),
+        r.esito === 'probabile' ? el('button', { type: 'button', onclick: () => unisci(id) }, t('registra.ripensaci')) : null, b));
+  }
+  pagina.replaceChildren(
+    el('div', { class: 'intro' }, el('h1', { class: 't-titolo' }, t('registra.unisci_titolo'))),
+    ...corpo);
 }
 
 // ======================================================================== oggetto: scelta del passo

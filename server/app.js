@@ -6,6 +6,7 @@ import sharp from 'sharp';
 import { RADICE_REPO, APP_ID, preparaArchivio, leggiImpostazioni, aggiornaImpostazioni, percorsiArchivio } from './archivio.js';
 import { leggiJson, dentro, errore } from './fs-sicuro.js';
 import { siglaArchivista } from '../shared/schema/codice.js';
+import { unisciCandidato, zipOggetto, riceviZip } from './unione.js';
 import { indiceArchivio, elencaViste, salvaVista, eliminaVista } from './indice.js';
 import { creaCandidato, scriviFileCandidato, elencaCandidati, analizzaCandidato, cartellaCandidato } from './candidati.js';
 import {
@@ -21,7 +22,7 @@ export async function creaApp({ archivio = path.join(RADICE_REPO, 'archivio') } 
   app.disable('x-powered-by');
   // i caricamenti di file arrivano grezzi: un candidato.json non va interpretato come corpo JSON
   const json = express.json({ limit: '5mb' });
-  const eCaricamento = (req) => req.method === 'PUT' && /\/file(\/|$)/.test(req.path);
+  const eCaricamento = (req) => (req.method === 'PUT' && /\/file(\/|$)/.test(req.path)) || req.path === '/api/candidati/zip';
   app.use((req, res, next) => (eCaricamento(req) ? next() : json(req, res, next)));
   const binario = express.raw({ type: () => true, limit: '600mb' });
 
@@ -60,6 +61,12 @@ export async function creaApp({ archivio = path.join(RADICE_REPO, 'archivio') } 
     res.type('jpeg').set('Cache-Control', 'no-store').send(await anteprimaOriginale(archivio, req.params.uid, String(req.query.img ?? '')));
   });
   api.post('/oggetti/:uid/ritagli', async (req, res) => res.json(await creaRitaglio(archivio, req.params.uid, req.body ?? {})));
+  api.post('/unisci', async (req, res) => res.json(await unisciCandidato(archivio, req.body ?? {})));
+  api.get('/oggetti/:uid/zip', async (req, res) => {
+    const z = await zipOggetto(archivio, req.params.uid);
+    res.type('application/zip').attachment(z.nome).send(Buffer.from(z.dati));
+  });
+  api.post('/candidati/zip', binario, async (req, res) => res.json(await riceviZip(archivio, String(req.query.nome ?? 'cartella.zip'), req.body, creaCandidato)));
   api.get('/indice', async (_req, res) => res.json(await indiceArchivio(archivio)));
   api.get('/viste', async (_req, res) => res.json(await elencaViste(archivio)));
   api.post('/viste', async (req, res) => res.json(await salvaVista(archivio, req.body ?? {})));

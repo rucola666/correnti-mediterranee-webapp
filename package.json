@@ -9,12 +9,14 @@
   },
   "scripts": {
     "start": "node server/index.js",
-    "test": "node --test test/"
+    "test": "node --test test/",
+    "unisci": "node scripts/unisci-archivi.js"
   },
   "dependencies": {
     "@pdf-lib/fontkit": "^1.1.1",
     "exifr": "^7.1.3",
     "express": "^5.3.0",
+    "fflate": "^0.8.4",
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^5.1.91",
     "sharp": "^0.35.6",

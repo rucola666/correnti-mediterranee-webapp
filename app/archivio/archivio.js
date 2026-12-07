@@ -304,7 +304,8 @@ function apriScheda(o, idImmagine) {
           el('a', { class: 'pulsante', href: `/registra/?uid=${o.uid}&passo=b` }, riprendi ? t('registra.riprendi') : t('archivio.modifica_dati')),
           riprendi ? null : el('a', { class: 'pulsante', href: `/registra/?uid=${o.uid}&passo=d` }, t('archivio.modifica_tag')),
           riprendi ? null : el('a', { class: 'pulsante', href: `/registra/?uid=${o.uid}&passo=c` }, t('archivio.tassonomie')),
-          riprendi ? null : ritaglia)))));
+          riprendi ? null : ritaglia,
+          el('a', { class: 'pulsante', href: `/api/oggetti/${o.uid}/zip`, download: '', title: t('archivio.scarica_zip_aiuto') }, t('archivio.scarica_zip')))))));
   disegnaGrande();
   scheda.showModal();
 }

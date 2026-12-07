@@ -11,6 +11,8 @@ import { slug } from '../shared/schema/codice.js';
 export const ESTENSIONI_IMMAGINE = /\.(jpe?g|png|tiff?|webp)$/i;
 const NASCOSTO = /^[._]/;
 const SOTTOCARTELLE_AMMESSE = ['allegati', 'fonte'];
+// una cartella già registrata altrove (da unire o importare, cap. 6) porta anche queste
+const CARTELLE_OGGETTO = ['originali', 'lavoro', 'tassonomie', 'web'];
 
 /** Titolo proposto dal nome della cartella o del file: "iccd_0900342189_incontro-per-le-scale" → "Incontro per le scale". */
 export function titoloDaNome(nome) {
@@ -34,7 +36,7 @@ export async function scriviFileCandidato(radice, id, relativo, dati) {
   const dir = cartellaCandidato(radice, id);
   const parti = String(relativo).split(/[/\\]+/).filter(Boolean);
   if (!parti.length || parti.some((p) => NASCOSTO.test(p) || p === '..')) throw errore(400, 'Nome di file non valido');
-  if (parti.length > 1 && !SOTTOCARTELLE_AMMESSE.includes(parti[0])) throw errore(400, 'Sono ammesse solo le sottocartelle allegati/ e fonte/');
+  if (parti.length > 1 && ![...SOTTOCARTELLE_AMMESSE, ...CARTELLE_OGGETTO].includes(parti[0])) throw errore(400, 'Sono ammesse solo le sottocartelle allegati/, fonte/ e quelle di un oggetto registrato');
   await scriviAtomico(dentro(dir, parti.join('/')), dati);
 }
 
@@ -54,7 +56,15 @@ export async function analizzaCandidato(radice, id) {
   const nomi = voci.filter((v) => v.isFile() && !NASCOSTO.test(v.name)).map((v) => v.name);
 
   if (nomi.includes('oggetto.json')) {
-    return { id, tipo_cartella: 'registrata', messaggio: 'Oggetto già registrato altrove: l\'importazione arriva in una prossima tappa' };
+    const o = await leggiJson(path.join(dir, 'oggetto.json'), null).catch(() => null);
+    if (!o?.uid) return { id, tipo_cartella: 'registrata', immagini: [], avvisi: ['oggetto.json non si legge'], proposta: {} };
+    const principale = o.immagini?.find((i) => i.ruolo === 'principale') ?? o.immagini?.[0];
+    return {
+      id, tipo_cartella: 'registrata', immagini: [], principale: null, avvisi: [],
+      oggetto: { uid: o.uid, codice: o.codice, titolo: o.titolo, revisione: o.revisione, modificato_il: o.modificato_il, modificato_da: o.modificato_da, immagini: o.immagini?.length ?? 0 },
+      copertina: o.copertina ? `web/${o.copertina.immagine}/${o.copertina.quadrante}.webp` : principale ? `web/${principale.id}/silhouette-piena.webp` : null,
+      proposta: { titolo: o.titolo, provenienza: o.codice?.split('-')[2] ?? '' },
+    };
   }
 
   let scheda = null, avvisi = [];
@@ -76,7 +86,7 @@ export async function analizzaCandidato(radice, id) {
 
   if (!immagini.length) {
     // lotto: cartella che contiene altre cartelle (cap. 2 §4)
-    const sotto = voci.filter((v) => v.isDirectory() && !NASCOSTO.test(v.name) && !SOTTOCARTELLE_AMMESSE.includes(v.name));
+    const sotto = voci.filter((v) => v.isDirectory() && !NASCOSTO.test(v.name) && ![...SOTTOCARTELLE_AMMESSE, ...CARTELLE_OGGETTO].includes(v.name));
     if (sotto.length && !id.includes('/')) return { id, tipo_cartella: 'lotto', figli: sotto.map((v) => `${id}/${v.name}`) };
     return null;
   }

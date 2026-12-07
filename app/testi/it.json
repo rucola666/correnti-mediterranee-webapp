@@ -95,8 +95,8 @@
   },
   "registra": {
     "titolo": "Registra un oggetto",
-    "intro": "Trascina una cartella (anche con candidato.json, allegati/ e fonte/) oppure alcune immagini. Una cartella che contiene altre cartelle è un lotto: ogni sottocartella diventa un candidato.",
-    "trascina": "Trascina qui una cartella o delle immagini",
+    "intro": "Trascina una cartella (anche con candidato.json, allegati/ e fonte/), alcune immagini o lo zip di un oggetto scaricato da un altro archivio. Una cartella che contiene altre cartelle è un lotto: ogni sottocartella diventa un candidato.",
+    "trascina": "Trascina qui una cartella, delle immagini o uno zip",
     "scegli_cartella": "Scegli una cartella…",
     "scegli_immagini": "Scegli immagini…",
     "caricamento": "Copio i file nell'archivio",
@@ -191,7 +191,39 @@
     "un_altro": "Registra un altro oggetto",
     "home": "Torna alla home",
     "lotto_caricato": "candidati pronti",
-    "ritaglia": "Ritaglia un dettaglio"
+    "ritaglia": "Ritaglia un dettaglio",
+    "registrata_altrove": "già registrata in un altro archivio",
+    "confronta": "Confronta e importa",
+    "unisci_titolo": "Oggetto da un altro archivio",
+    "esito": {
+      "nuovo": "In questo archivio non c'è: si importa così com'è, con codice, tag, ritagli e tassonomie.",
+      "stesso": "È lo stesso oggetto che hai già. Le due versioni si uniscono senza perdere nulla: immagini, ritagli, tassonomie e tag si sommano.",
+      "doppione": "Viene dalla stessa scheda di catalogo di un oggetto che hai già, registrato a parte. Unendoli resta il codice più vecchio; l'altro resta come codice precedente.",
+      "probabile": "Ha un'immagine identica a un oggetto che hai già, ma è stato registrato a parte. È lo stesso oggetto o un altro?"
+    },
+    "la_nostra": "In questo archivio",
+    "la_loro": "In arrivo",
+    "revisione": "revisione",
+    "importa": "Importa",
+    "importa_aiuto": "La cartella viene copiata nell'archivio e tolta da In arrivo.",
+    "unisci": "Unisci",
+    "unisci_aiuto": "Dei tag tolti vale la decisione più recente. Una ricetta diversa per lo stesso quadrante resta come alternativa.",
+    "e_lo_stesso": "È lo stesso: unisci",
+    "e_un_altro": "È un altro oggetto: importa",
+    "ripensaci": "Torna alla scelta",
+    "cosa_arriva": "Cosa si aggiunge",
+    "niente_di_nuovo": "Nessuna immagine, ritaglio o tag nuovo.",
+    "riep_immagini": "immagini nuove",
+    "riep_ritagli": "ritagli nuovi",
+    "riep_tassonomie": "tassonomie nuove",
+    "riep_alternative": "ricette alternative",
+    "riep_tag": "tag in più",
+    "conflitti": "Dati diversi",
+    "conflitti_aiuto": "Questi dati sono diversi nelle due versioni: scegli quale tenere. Il valore scartato del titolo resta fra i titoli alternativi.",
+    "nostro": "Nostro",
+    "loro": "Loro",
+    "altro_valore": "Un altro valore",
+    "scegli_per": "Scegli un valore per"
   },
   "archivio": {
     "titolo": "Archivio",
@@ -288,7 +320,9 @@
     },
     "ritaglia": "Ritaglia un dettaglio",
     "ritaglio_di": "ritaglio di",
-    "pdf": "PDF A3 di questa vista"
+    "pdf": "PDF A3 di questa vista",
+    "scarica_zip": "Scarica la cartella (zip)",
+    "scarica_zip_aiuto": "Per portare l'oggetto in un altro archivio. La posizione GPS delle foto viene tolta, se non l'hai aggiunta ai metadati."
   },
   "ritaglia": {
     "titolo": "Ritaglia un dettaglio",

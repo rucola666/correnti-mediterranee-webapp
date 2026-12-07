@@ -19,7 +19,7 @@ const adesso = () => new Date().toISOString();
 
 // ---------- serializzazione delle scritture per oggetto ----------
 const code = new Map();
-function inFila(chiave, fn) {
+export function inFila(chiave, fn) {
   const prima = code.get(chiave) ?? Promise.resolve();
   const ora = prima.then(fn);
   const coda = ora.catch(() => {}); // la coda non fallisce mai: l'errore va solo a chi ha chiamato
@@ -160,12 +160,12 @@ export async function registraCandidato(radice, richiesta) {
   });
 }
 
-async function registro(dir, riga) {
+export async function registro(dir, riga) {
   await fs.appendFile(path.join(dir, 'registro.jsonl'), JSON.stringify({ il: adesso(), ...riga }) + '\n');
 }
 
 /** Salva oggetto.json con revisione e data aggiornate; rinomina la cartella se il codice o il titolo cambiano. */
-async function salvaOggetto(radice, dir, oggetto, chi) {
+export async function salvaOggetto(radice, dir, oggetto, chi) {
   oggetto.revisione += 1;
   oggetto.modificato_il = adesso();
   oggetto.modificato_da = chi;
@@ -393,7 +393,7 @@ export async function aggiornaAggiunti(radice, uid, nuovi) {
 }
 
 /** campi.json: aggiunge i campi nuovi (segnati "nuovo") e le voci usate per l'autocompletamento (D13). */
-async function aggiornaVocabolario(radice, agg) {
+export async function aggiornaVocabolario(radice, agg) {
   return inFila('__campi', async () => {
     const f = percorsiArchivio(radice).campi;
     const campi = await leggiJson(f);

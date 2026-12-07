@@ -48,3 +48,11 @@
 .fatto { display: grid; gap: 12px; max-width: 60ch; }
 .fatto img { max-height: 50vh; width: auto; max-width: 100%; }
 .fatto .azioni { display: flex; gap: 8px; }
+
+/* cartella da un altro archivio (tappa 6) */
+.confronto { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1rem; margin-block: 1rem; }
+.versione { display: grid; gap: 0.25rem; padding: 1rem; }
+.conflitto { display: grid; gap: 0.5rem; padding: 1rem; margin-block: 0.75rem; border: var(--bordo-sottile); }
+.opzione-conflitto { display: flex; gap: 0.5rem; align-items: baseline; }
+.opzione-conflitto > span { display: grid; gap: 0.125rem; }
+.opzione-altro { display: grid; grid-template-columns: auto 1fr; gap: 0.5rem; align-items: center; }

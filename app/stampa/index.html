@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PDF A3 · Correnti Mediterranee</title>
+<link rel="stylesheet" href="/shared/stile/stile.css">
+<link rel="stylesheet" href="/base.css">
+<link rel="stylesheet" href="/stampa/stampa.css">
+</head>
+<body class="t-testo">
+<main class="pagina" id="pagina"></main>
+<script src="/vendor/fontkit/fontkit.umd.min.js"></script>
+<script type="importmap">{ "imports": {
+  "zod": "/vendor/zod/index.js",
+  "pdf-lib": "/vendor/pdf-lib/pdf-lib.esm.min.js",
+  "@pdf-lib/fontkit": "/stampa/fontkit.js",
+  "pdfjs": "/vendor/pdfjs/pdf.min.mjs"
+} }</script>
+<script type="module" src="/stampa/stampa.js"></script>
+</body>
+</html>

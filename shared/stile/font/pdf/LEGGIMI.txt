@@ -1,0 +1,4 @@
+Font statici per il PDF A3 (pdf-lib non legge i woff2 né i font variabili).
+Inter-Regular.ttf e Inter-SemiBold.ttf: istanze di InterVariable.woff2 (wght 400 e 600, opsz 14), fontTools.
+JetBrainsMono-Regular.ttf: jetbrains-mono-latin-400-normal.woff2 convertito in TTF.
+Licenze: ../LICENSE-Inter.txt e ../LICENSE-JetBrainsMono.txt (SIL Open Font License 1.1).

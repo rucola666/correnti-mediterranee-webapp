@@ -1,0 +1,10 @@
+/* PDF A3: solo impaginazione. */
+.stampa { display: grid; grid-template-columns: minmax(240px, 300px) 1fr; gap: 24px; align-items: start; }
+@media (max-width: 820px) { .stampa { grid-template-columns: 1fr; } }
+.opzioni { display: grid; gap: 12px; position: sticky; top: 12px; }
+.opzioni .campo { display: grid; gap: 4px; }
+.opzioni input[type="text"] { width: 100%; }
+.pulsanti { display: flex; gap: 6px; flex-wrap: wrap; }
+.colonna-anteprima { display: grid; gap: 12px; min-width: 0; }
+.anteprima { display: grid; gap: 16px; justify-items: start; }
+.foglio { display: block; width: 100%; max-width: 900px; height: auto; }

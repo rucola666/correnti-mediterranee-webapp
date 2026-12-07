@@ -73,6 +73,7 @@ let ui = uiDaFiltro(vista.filtro);
 
 const risultati = el('section', { class: 'risultati', 'aria-live': 'polite' });
 const conteggio = el('p', { class: 't-didascalia', role: 'status' });
+const linkPdf = el('a', { class: 'pulsante' }, t('archivio.pdf'));
 const faccetteBox = el('div', { class: 'faccette' });
 const altreBox = el('div', { class: 'altre' });
 const scheda = el('dialog', { class: 'scheda-oggetto' });
@@ -82,6 +83,7 @@ const controlli = el('aside', { class: 'controlli' });
 function aggiorna() {
   vista.filtro = filtroDaUi(ui);
   history.replaceState(null, '', `#${encodeURIComponent(JSON.stringify(vista))}`);
+  linkPdf.href = `/stampa/${location.hash}`;
   disegnaFaccette();
   disegnaRisultati();
 }
@@ -312,6 +314,6 @@ scheda.addEventListener('click', (e) => { if (e.target === scheda) scheda.close(
 
 pagina.replaceChildren(
   el('div', { class: 'intro' }, el('h1', { class: 't-titolo' }, t('archivio.titolo')), el('p', { class: 't-didascalia' }, t('archivio.intro'))),
-  el('div', { class: 'archivio' }, controlli, el('div', { class: 'colonna-risultati' }, conteggio, risultati)));
+  el('div', { class: 'archivio' }, controlli, el('div', { class: 'colonna-risultati' }, el('div', { class: 'barra-risultati' }, conteggio, linkPdf), risultati)));
 disegnaControlli();
 aggiorna();

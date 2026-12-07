@@ -112,8 +112,8 @@ button, .pulsante {
   min-height: 36px; padding: 6px 14px; cursor: pointer;
 }
 button:hover:not(:disabled) { border-color: var(--grigio-50); }
-button.primario { background: var(--grigio-90); color: var(--bianco); border-color: var(--grigio-90); }
-button.primario:hover:not(:disabled) { background: var(--nero); }
+button.primario, .pulsante.primario { background: var(--grigio-90); color: var(--bianco); border-color: var(--grigio-90); }
+button.primario:hover:not(:disabled), .pulsante.primario:hover { background: var(--nero); }
 button:disabled { color: var(--grigio-50); border-color: var(--grigio-15); background: var(--grigio-05); cursor: not-allowed; }
 button[aria-pressed="true"] { border: var(--bordo-forte); }
 input[type="text"], input[type="number"], input[type="search"], select, textarea {

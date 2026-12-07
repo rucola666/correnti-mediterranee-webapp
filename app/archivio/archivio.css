@@ -61,3 +61,4 @@
 .dati-scheda { display: grid; gap: 18px; align-content: start; }
 .dati-scheda dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 6px 0 0; }
 .dati-scheda dd { margin: 0; }
+.barra-risultati { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }

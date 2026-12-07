@@ -91,6 +91,9 @@ export async function creaApp({ archivio = path.join(RADICE_REPO, 'archivio') } 
   const statico = (dir) => express.static(path.join(RADICE_REPO, dir), { fallthrough: true, index: 'index.html' });
   app.use('/shared', statico('shared'));
   app.use('/vendor/zod', statico('node_modules/zod'));
+  app.use('/vendor/pdf-lib', statico('node_modules/pdf-lib/dist'));
+  app.use('/vendor/fontkit', statico('node_modules/@pdf-lib/fontkit/dist'));
+  app.use('/vendor/pdfjs', statico('node_modules/pdfjs-dist/build'));
   app.use('/docs', statico('docs'));
   app.use('/', statico('app'));
 

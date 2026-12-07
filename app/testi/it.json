@@ -287,7 +287,8 @@
       "luogo_ripresa": "Luogo di ripresa"
     },
     "ritaglia": "Ritaglia un dettaglio",
-    "ritaglio_di": "ritaglio di"
+    "ritaglio_di": "ritaglio di",
+    "pdf": "PDF A3 di questa vista"
   },
   "ritaglia": {
     "titolo": "Ritaglia un dettaglio",
@@ -306,5 +307,25 @@
     "ritagli_esistenti": "Ritagli già fatti",
     "nessun_ritaglio": "Nessun ritaglio da questa immagine.",
     "solo_intere": "Questa immagine è già un ritaglio: si ritaglia solo dalle immagini intere."
+  },
+  "stampa": {
+    "titolo": "PDF A3 della vista",
+    "intro": "Il PDF riproduce la vista che stavi guardando, su fogli A3. Le immagini non vengono mai stampate più grandi della loro risoluzione reale (300 dpi).",
+    "orientamento": "Orientamento",
+    "verticale": "Verticale",
+    "orizzontale": "Orizzontale",
+    "didascalie": "Codice e titolo sotto le immagini",
+    "titolo_pdf": "Titolo del foglio",
+    "genera": "Aggiorna l'anteprima",
+    "generazione": "Preparo le immagini",
+    "scarica": "Scarica il PDF",
+    "torna": "Torna alla vista",
+    "pagine_1": "pagina",
+    "pagine_n": "pagine",
+    "immagini_n": "immagini",
+    "peso": "peso",
+    "vuota": "La vista non contiene immagini da stampare.",
+    "titolo_predefinito": "Archivio visivo",
+    "anteprima": "Anteprima (così verrà stampato)"
   }
 }

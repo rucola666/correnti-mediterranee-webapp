@@ -197,9 +197,10 @@ const PASSI = ['b', 'c', 'd'];
 const passoMostrato = (p) => (PASSI.includes(p) ? p : 'b');
 
 function testataOggetto({ codice, titolo, passo, controllo, uid }) {
-  const passi = PASSI.map((p) => el('button', {
-    type: 'button', 'aria-pressed': String(p === passo), disabled: !uid,
-    onclick: () => vai({ uid, passo: p }),
+  // stesso aspetto del menu a schede della testata
+  const passi = PASSI.map((p) => el('a', {
+    href: uid ? `?uid=${uid}&passo=${p}` : null, 'aria-current': p === passo ? 'page' : null,
+    onclick: (e) => { e.preventDefault(); if (uid && p !== passo) vai({ uid, passo: p }); },
   }, t(`registra.passi.${p}`)));
   const ob = controllo?.obbligatori ?? { fatti: 0, totale: 4 };
   return el('header', { class: 'testata-oggetto' },
@@ -207,7 +208,7 @@ function testataOggetto({ codice, titolo, passo, controllo, uid }) {
     el('div', { class: 'completezza' },
       el('span', { class: 't-didascalia' }, `${t('registra.obbligatori')}: `, el('span', { class: 't-dato' }, `${ob.fatti} ${t('registra.di')} ${ob.totale}`)),
       controllo ? el('span', { class: 't-didascalia' }, `${t('registra.pronto_sito')}: ${controllo.pubblicabile ? t('registra.si') : t('registra.no')}`) : null),
-    el('nav', { class: 'passi', 'aria-label': t('registra.passo') }, passi));
+    el('nav', { class: 'schede-nav passi', 'aria-label': t('registra.passo') }, passi));
 }
 
 // ======================================================================== da candidato a oggetto

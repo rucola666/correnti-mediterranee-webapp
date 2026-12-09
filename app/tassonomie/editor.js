@@ -1,9 +1,10 @@
-// Editor delle tassonomie: sfondo (card + finestra col pennello), preset, regolazioni comuni, i tre quadranti.
+// Editor delle tassonomie: sfondo (card + finestra col pennello), regolazioni comuni, i tre quadranti.
+// Si parte sempre dalla ricetta predefinita (preset.json "standard"): i preset non si scelgono più.
 // Usato dal laboratorio (/tassonomie/) e dal passo c della registrazione.
 // Ogni editor ha il suo Web Worker; il calcolo vive in shared/tassonomie/.
 
 import { t, el, conferma } from '/comune.js';
-import { QUADRANTI, ricettaDaPreset, applicaPreset, normalizzaParametri, stessaRicettaQuadrante, migraRicetta } from '/shared/tassonomie/ricette.js';
+import { QUADRANTI, ricettaDaPreset, normalizzaParametri, stessaRicettaQuadrante, migraRicetta } from '/shared/tassonomie/ricette.js';
 
 export const LATO_ANTEPRIMA = 1000;   // 900–1200 px (cap. 5 §2)
 export const LATO_MASTER = 4961;      // A3 a 300 dpi (D4)
@@ -52,15 +53,12 @@ export async function creaEditor(contenitore, opz = {}) {
 
   const box = {
     barra: el('section', { class: 'barra' }),
-    preset: el('div', { class: 'preset', role: 'group' }),
-    quando: el('p', { class: 't-didascalia' }),
     globali: el('div', { class: 'gruppo globali' }),
     info: el('dl', { class: 'info' }),
     quadranti: el('section', { class: 'quadranti' }),
     sfondo: el('section', { class: 'pannello scheda-lavoro sfondo' }),
   };
   box.barra.append(
-    el('div', { class: 'gruppo' }, el('span', { class: 't-didascalia' }, t('tassonomie.preset')), box.preset, box.quando),
     box.globali, box.info);
   contenitore.replaceChildren(el('div', { class: 'schede-lavoro' }, ...(opz.schede ?? []), box.sfondo), box.barra, box.quadranti);
 
@@ -125,15 +123,6 @@ export async function creaEditor(contenitore, opz = {}) {
   }
 
   // ---------------------------------------------------------------- preset e globali
-  function costruisciPreset() {
-    box.preset.replaceChildren(...Object.entries(preset.preset).map(([k, p]) =>
-      el('button', { type: 'button', 'aria-pressed': String(ricetta.preset === k), title: p.quando, onclick: () => {
-        ricetta = applicaPreset(motori, preset, ricetta, k);
-        costruisciPreset(); QUADRANTI.forEach(costruisciQuadrante); QUADRANTI.forEach(calcola);
-      } }, p.nome)));
-    box.quando.textContent = preset.preset[ricetta.preset]?.quando ?? '';
-  }
-
   function costruisciGlobali() {
     const g = ricetta.globali, mg = motori.globali;
     const colore = (chiave, testo) => {
@@ -163,7 +152,7 @@ export async function creaEditor(contenitore, opz = {}) {
     u.ist.hidden = !dm.istogramma;
 
     const principali = dm.parametri.filter((p) => p.principale), avanzati = dm.parametri.filter((p) => !p.principale);
-    const sposta = (k) => (v) => { r.parametri[k] = v; ricetta.preset = null; costruisciPreset(); calcola(q); };
+    const sposta = (k) => (v) => { r.parametri[k] = v; ricetta.preset = null; calcola(q); };
     const inv = el('input', { type: 'checkbox', checked: !!r.inverti });
     inv.addEventListener('change', () => { r.inverti = inv.checked; calcola(q); });
 
@@ -172,7 +161,7 @@ export async function creaEditor(contenitore, opz = {}) {
       const s = el('select', { 'aria-label': t('tassonomie.motore') }, dq.motori.map((k) => el('option', { value: k, selected: k === r.motore }, motori.motori[k].nome)));
       s.addEventListener('change', () => {
         r.motore = s.value; r.parametri = normalizzaParametri(motori, s.value, {}); ricetta.preset = null;
-        costruisciPreset(); costruisciQuadrante(q); calcola(q);
+        costruisciQuadrante(q); calcola(q);
       });
       scelta = el('label', { class: 'riga-opzioni' }, el('span', { class: 't-didascalia' }, t('tassonomie.motore')), s);
     }
@@ -207,7 +196,7 @@ export async function creaEditor(contenitore, opz = {}) {
           el('button', { type: 'button', onclick: () => {
             const vecchia = { motore: r.motore, parametri: { ...r.parametri } };
             r.motore = a.motore; r.parametri = { ...a.parametri }; lista[i] = vecchia; r.alternative = lista; ricetta.preset = null;
-            costruisciPreset(); aggiorna();
+            aggiorna();
           } }, t('tassonomie.usa')), ' ',
           el('button', { type: 'button', onclick: () => { lista.splice(i, 1); r.alternative = lista; aggiorna(); } }, t('tassonomie.rimuovi'))))))
         : el('span', { class: 't-didascalia' }, t('tassonomie.nessuna_alternativa')));
@@ -308,6 +297,8 @@ export async function creaEditor(contenitore, opz = {}) {
     } }, t('tassonomie.cancella_tratti'));
     const postoFinestra = el('div', { class: 'posto-maschera' });
     const fatto = el('button', { type: 'button', class: 'primario' }, t('tassonomie.fatto'));
+    let velo = 60;
+    const vista = (sovrapposta) => worker.postMessage({ tipo: 'vista-maschera', vista: { sovrapposta, opacita: velo / 100 } });
     const finestra = el('dialog', { class: 'finestra-pennello' },
       el('header', {}, el('h2', { class: 't-sottotitolo' }, t('tassonomie.pennello_titolo')), fatto),
       el('div', { class: 'corpo-pennello' },
@@ -316,13 +307,14 @@ export async function creaEditor(contenitore, opz = {}) {
           el('p', { class: 't-didascalia' }, t('tassonomie.pennello_aiuto')),
           el('div', { class: 'segmenti' }, bottoni),
           cursore({ nome: t('tassonomie.pennello_dimensione'), min: 2, max: 120, passo: 1 }, dimensione, (v) => { dimensione = v; disegnaSopra(); }, { aiuto: false }),
+          cursore({ nome: t('tassonomie.velo_sfondo'), min: 0, max: 100, passo: 5, aiuto: t('tassonomie.velo_aiuto') }, velo, (v) => { velo = v; vista(true); }),
           el('div', { class: 'riga-tratti' },
             el('button', { type: 'button', onclick: () => { sf.correzioni = (sf.correzioni ?? []).slice(0, -1); inviaContesto(); } }, t('tassonomie.annulla_tratto')),
             cancella))));
     fatto.addEventListener('click', () => finestra.close());
-    finestra.addEventListener('close', () => { inFinestra = false; ultimo = null; postoCard.append(tele); disegnaSopra(); });
+    finestra.addEventListener('close', () => { vista(false); inFinestra = false; ultimo = null; postoCard.append(tele); disegnaSopra(); });
     const apri = el('button', { type: 'button', disabled: !sf.attivo, onclick: () => {
-      inFinestra = true; postoFinestra.append(tele);
+      inFinestra = true; postoFinestra.append(tele); vista(true);
       document.body.append(finestra); finestra.showModal();
     } }, t('tassonomie.pennello_apri'));
     attivo.addEventListener('change', () => { sf.attivo = attivo.checked; tele.classList.toggle('spenta', !sf.attivo); apri.disabled = !sf.attivo; inviaContesto(); });
@@ -345,7 +337,6 @@ export async function creaEditor(contenitore, opz = {}) {
   }
   let distruggiSfondo = () => {};
 
-  costruisciPreset();
   costruisciGlobali();
   QUADRANTI.forEach(costruisciQuadrante);
   costruisciSfondo();

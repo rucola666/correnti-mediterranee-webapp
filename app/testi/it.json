@@ -65,7 +65,7 @@
     "sfondo_attiva": "Togli lo sfondo",
     "sfondo_trasparente": "Sfondo trasparente nei PNG",
     "sfondo_trasparente_aiuto": "Acceso: il PNG ha tre valori, trasparente, inchiostro e carta. Spento: lo sfondo diventa carta.",
-    "pennello_aiuto": "Dipingi sulla maschera: «Oggetto» aggiunge alla sagoma (bianco), «Sfondo» toglie (nero). Il cerchio mostra la grandezza del pennello.",
+    "pennello_aiuto": "Dipingi sulla foto: «Oggetto» aggiunge alla sagoma, «Sfondo» toglie. Lo sfondo è velato di scuro; il cerchio mostra la grandezza del pennello.",
     "pennello_aggiungi": "Oggetto",
     "pennello_togli": "Sfondo",
     "pennello_dimensione": "Dimensione",
@@ -89,7 +89,9 @@
     "pennello_apri": "Correggi con il pennello…",
     "fatto": "Fatto",
     "cancella_tratti_titolo": "Cancellare tutte le correzioni?",
-    "cancella_tratti_testo": "Tutti i tratti di pennello di questa immagine verranno tolti. Non si può annullare."
+    "cancella_tratti_testo": "Tutti i tratti di pennello di questa immagine verranno tolti. Non si può annullare.",
+    "velo_sfondo": "Velo sullo sfondo",
+    "velo_aiuto": "Quanto si scurisce lo sfondo sopra la foto: abbassalo per vedere meglio i dettagli."
   },
   "stile": {
     "titolo": "Stile",
@@ -178,7 +180,7 @@
     "data_ripresa": "Ripresa",
     "fotocamera": "Fotocamera",
     "master_ridotto": "master ridotto a 4961 px",
-    "c_intro": "Ritaglia l'immagine e togli lo sfondo se serve, poi scegli un preset o regola i quadranti e salva. Da qui in poi l'oggetto si vede solo attraverso le tassonomie.",
+    "c_intro": "Ritaglia l'immagine e togli lo sfondo se serve, poi regola i quadranti e salva. Da qui in poi l'oggetto si vede solo attraverso le tassonomie.",
     "salva_immagine": "Salva questa immagine",
     "salva_tutte": "Usa questa ricetta per le immagini mancanti",
     "salvata": "salvata",

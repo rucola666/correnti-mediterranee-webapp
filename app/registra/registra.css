@@ -8,8 +8,8 @@
 .sezione { display: grid; gap: 12px; }
 
 .testata-oggetto { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-.passi { display: flex; gap: 4px; flex-wrap: wrap; }
-.passi button { min-height: 32px; }
+.passi { flex: 1 0 100%; display: flex; flex-wrap: wrap; justify-content: flex-start; }
+.passi a { padding: 9px 16px 8px; margin-right: -1.5px; }
 .completezza { display: flex; gap: 16px; }
 .navigazione { display: flex; justify-content: space-between; gap: 12px; padding-top: 16px; border-top: var(--bordo-sottile); }
 

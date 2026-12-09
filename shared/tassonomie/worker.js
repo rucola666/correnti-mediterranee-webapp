@@ -53,9 +53,26 @@ function costruisciContesto() {
   maschera = sfondo?.attivo ? calcolaMaschera(anteprima, 1, sfondo) : null;
   ctx = creaContesto(anteprima, 1, { canale: globali.canale, preSfocatura: globali.pre_sfocatura, maschera });
   const w = anteprima.width, h = anteprima.height;
-  if (maschera) disegna(tele.maschera, w, h, mascheraInRgba(maschera));
+  disegnaMaschera();
   postMessage({ tipo: 'maschera', attiva: !!maschera, istogramma: Array.from(ctx.hist) });
   programma();
+}
+
+// Vista della maschera: in bianco e nero (card) o sovrapposta alla foto (finestra del pennello):
+// l'oggetto resta com'è, lo sfondo si vela di scuro quanto dice `opacita`, così si rifiniscono i bordi.
+let vistaMaschera = { sovrapposta: false, opacita: 0.6 };
+const VELO = 21; // --nero
+function disegnaMaschera() {
+  if (!maschera || !anteprima) return;
+  const w = anteprima.width, h = anteprima.height;
+  if (!vistaMaschera.sovrapposta) { disegna(tele.maschera, w, h, mascheraInRgba(maschera)); return; }
+  const src = anteprima.data, d = new Uint8ClampedArray(src.length), k = vistaMaschera.opacita;
+  for (let i = 0; i < maschera.length; i++) {
+    const a = (1 - maschera[i]) * k;
+    for (let c = 0; c < 3; c++) d[4 * i + c] = src[4 * i + c] * (1 - a) + VELO * a;
+    d[4 * i + 3] = 255;
+  }
+  disegna(tele.maschera, w, h, d);
 }
 
 function programma() {
@@ -135,6 +152,10 @@ onmessage = async ({ data: msg }) => {
       case 'contesto':
         contestoAttuale = { globali: msg.globali, sfondo: msg.sfondo };
         costruisciContesto();
+        break;
+      case 'vista-maschera':
+        vistaMaschera = { ...vistaMaschera, ...msg.vista };
+        disegnaMaschera();
         break;
       case 'calcola':
         daCalcolare.set(msg.quadrante, msg);

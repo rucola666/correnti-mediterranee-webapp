@@ -138,10 +138,10 @@
       "nome": "Canale",
       "aiuto": "Da quale informazione di colore si parte. Il rosso schiarisce le macchie rossastre, il blu le scurisce.",
       "opzioni": [
-        { "valore": "l", "nome": "Luminanza" },
-        { "valore": "r", "nome": "Rosso" },
-        { "valore": "g", "nome": "Verde" },
-        { "valore": "b", "nome": "Blu" }
+        { "valore": "l", "nome": "Brightness" },
+        { "valore": "r", "nome": "Red" },
+        { "valore": "g", "nome": "Green" },
+        { "valore": "b", "nome": "Blue" }
       ],
       "iniziale": "l"
     },

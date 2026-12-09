@@ -35,7 +35,8 @@
 .dati-riepilogo dd { margin: 0; overflow-wrap: anywhere; }
 .descrizione-breve { display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
 .immagini-riepilogo { display: grid; gap: 8px; }
-.riga-riepilogo { display: grid; grid-template-columns: 5.5em 1fr; gap: 8px; align-items: center; }
+.uscita { display: block; margin-top: 2px; }
+.riga-riepilogo { display: grid; grid-template-columns: 7em 1fr; gap: 8px; align-items: center; }
 .tris { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
 .tris img, .tris .vuota { width: 100%; aspect-ratio: 1; object-fit: contain; display: grid; place-items: center; }
 .riepilogo > button { justify-self: start; min-height: 28px; padding: 2px 10px; }
@@ -54,8 +55,8 @@
 .tabella-rilevato { border-collapse: collapse; width: 100%; }
 .tabella-rilevato td, .tabella-rilevato th { text-align: left; padding: 4px 8px 4px 0; border-bottom: var(--bordo-sottile); vertical-align: top; }
 
-.schede-immagini { display: flex; gap: 8px; flex-wrap: wrap; }
-.schede-immagini button { display: grid; gap: 2px; justify-items: start; }
+.schede-immagini { display: flex; flex-wrap: wrap; justify-content: flex-start; }
+.schede-immagini a { padding: 9px 16px 8px; margin-right: -1.5px; }
 .azioni-c { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
 
 .tag-blocco { display: grid; gap: 12px; padding: 16px; }

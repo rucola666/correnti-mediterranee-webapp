@@ -75,6 +75,24 @@ function disegnaMaschera() {
   disegna(tele.maschera, w, h, d);
 }
 
+/** Anteprime dei quattro canali, sempre in scala di grigio, per scegliere da quale partire. */
+function disegnaCanali() {
+  if (!anteprima) return;
+  const [w, h] = riduci(anteprima.width, anteprima.height, 320);
+  const piccola = pixel(sorgente, w, h).data;
+  for (const ch of ['l', 'r', 'g', 'b']) {
+    const c = tele[`canale-${ch}`];
+    if (!c) continue;
+    const d = new Uint8ClampedArray(w * h * 4);
+    for (let i = 0; i < w * h; i++) {
+      const r = piccola[4 * i], g = piccola[4 * i + 1], b = piccola[4 * i + 2];
+      const v = ch === 'l' ? 0.299 * r + 0.587 * g + 0.114 * b : ch === 'r' ? r : ch === 'g' ? g : b;
+      d[4 * i] = d[4 * i + 1] = d[4 * i + 2] = v; d[4 * i + 3] = 255;
+    }
+    disegna(c, w, h, d);
+  }
+}
+
 function programma() {
   if (programmato) return;
   programmato = true;
@@ -145,6 +163,7 @@ onmessage = async ({ data: msg }) => {
         master = { larghezza: mw, altezza: mh, lato_lungo: Math.max(mw, mh), ridotto: Math.max(mw, mh) < Math.max(W, H), originale: { larghezza: W, altezza: H } };
         const [pw, ph] = riduci(mw, mh, msg.lato_anteprima ?? 1000);
         anteprima = pixel(sorgente, pw, ph);
+        disegnaCanali();
         costruisciContesto();
         postMessage({ tipo: 'caricata', anteprima: { larghezza: pw, altezza: ph }, master });
         break;

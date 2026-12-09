@@ -358,6 +358,9 @@ export async function salvaRicetta(radice, uid, img, ricetta) {
     await fs.rm(arrivo, { recursive: true, force: true });
     r.sfondo.maschera = r.sfondo.attivo ? 'maschera.png' : undefined;
     for (const q of QUADRANTI) r.quadranti[q].file = `${q}.png`;
+    // immagine finale: pixel e stampa massima a 300 dpi, per ogni immagine dell'oggetto
+    const meta = await sharp(path.join(dir, 'tassonomie', img, `${QUADRANTI[0]}.png`)).metadata();
+    voce.uscita = { larghezza: meta.width, altezza: meta.height, stampa_max_cm: stampaMaxCm(Math.max(meta.width, meta.height)) };
     r.creato_da ??= imp.archivista;
     r.creato_il ??= adesso();
     await scriviJson(path.join(dir, 'tassonomie', img, 'ricette.json'), r);
@@ -677,6 +680,7 @@ export async function impostaInquadratura(radice, uid, id, rett) {
       delete src.inquadratura;
     }
     await togliTassonomie(dir, id);
+    delete src.uscita;
     await sistemaCopertina(dir, oggetto);
     dir = await salvaOggetto(radice, dir, oggetto, imp.archivista);
     await registro(dir, { da: imp.archivista, azione: 'inquadratura', immagine: id, inquadratura: r, rev: oggetto.revisione });

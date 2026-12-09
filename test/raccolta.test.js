@@ -56,6 +56,7 @@ test('aggiungere un\'immagine, sceglierla come principale, rifiutare un doppione
 test('inquadratura: il master diventa il rettangolo, le tassonomie salvate vanno rifatte', async () => {
   let r = await tassonomie(uid, 'img01');
   assert.ok(r.tassonomie.img01);
+  assert.deepEqual(r.oggetto.immagini[0].uscita, { larghezza: 60, altezza: 40, stampa_max_cm: 0.5 });
   r = await chiama('PUT', `/oggetti/${uid}/immagini/img01/inquadratura`, { rettangolo: { x: 100, y: 50, w: 300, h: 200 } });
   const v = r.oggetto.immagini[0];
   assert.deepEqual(v.inquadratura, { x: 100, y: 50, w: 300, h: 200 });
@@ -63,6 +64,7 @@ test('inquadratura: il master diventa il rettangolo, le tassonomie salvate vanno
   const meta = await sharp(path.join(cartella(r), v.master.file)).metadata();
   assert.deepEqual([meta.width, meta.height], [300, 200]);
   assert.equal(r.tassonomie.img01, null);
+  assert.equal(v.uscita, undefined);
   assert.ok(!existsSync(path.join(cartella(r), 'web/img01')));
   assert.ok(existsSync(path.join(cartella(r), 'originali/img01.jpg')), 'l\'originale non si tocca');
   r = await chiama('PUT', `/oggetti/${uid}/immagini/img01/inquadratura`, { rettangolo: null });

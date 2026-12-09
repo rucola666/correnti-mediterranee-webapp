@@ -30,16 +30,10 @@ function cursore(def, valore, onInput, { aiuto = true } = {}) {
     aiuto && def.aiuto ? el('p', { class: 't-didascalia aiuto' }, def.aiuto) : null);
 }
 
-function selezione(def, valore, onChange) {
-  const s = el('select', {}, def.opzioni.map((o) => el('option', { value: String(o.valore), selected: String(o.valore) === String(valore) }, o.nome)));
-  s.addEventListener('change', () => onChange(s.value));
-  return el('label', { title: def.aiuto }, el('span', { class: 't-didascalia' }, def.nome), s);
-}
-
 /**
  * @param {HTMLElement} contenitore
- * @param {{ricetta?:object, schede?:HTMLElement[], onCambio?:(ricetta)=>void, onCaricata?:(info)=>void}} opz
- *   schede: card da mettere in cima accanto a quella dello sfondo (es. il ritaglio nella registrazione)
+ * @param {{ricetta?:object, immagine?:HTMLElement, onCambio?:(ricetta)=>void, onCaricata?:(info)=>void}} opz
+ *   immagine: contenuto in più per la card "Immagine" (es. il ritaglio nella registrazione)
  */
 export async function creaEditor(contenitore, opz = {}) {
   const { motori, preset } = await caricaDatiMotori();
@@ -52,15 +46,17 @@ export async function creaEditor(contenitore, opz = {}) {
   let attesaPieno = null, attesaCaricata = null;
 
   const box = {
-    barra: el('section', { class: 'barra' }),
-    globali: el('div', { class: 'gruppo globali' }),
-    info: el('dl', { class: 'info' }),
+    globali: el('div', { class: 'canali', role: 'group', 'aria-label': motori.globali.canale.nome }),
+    info: el('p', { class: 't-dato secondario info' }),
     quadranti: el('section', { class: 'quadranti' }),
     sfondo: el('section', { class: 'pannello scheda-lavoro sfondo' }),
   };
-  box.barra.append(
-    box.globali, box.info);
-  contenitore.replaceChildren(el('div', { class: 'schede-lavoro' }, ...(opz.schede ?? []), box.sfondo), box.barra, box.quadranti);
+  // card "Immagine": il canale da cui si parte (con le anteprime in grigio), il ritaglio se c'è, i dati
+  box.immagine = el('section', { class: 'pannello scheda-lavoro immagine' },
+    el('h3', { class: 't-sottotitolo' }, t('tassonomie.immagine')),
+    el('span', { class: 't-didascalia' }, motori.globali.canale.nome), box.globali,
+    opz.immagine ?? null, box.info);
+  contenitore.replaceChildren(el('div', { class: 'schede-lavoro' }, box.immagine, box.sfondo), box.quadranti);
 
   const cambiato = () => opz.onCambio?.(ricetta);
 
@@ -69,7 +65,8 @@ export async function creaEditor(contenitore, opz = {}) {
     switch (m.tipo) {
       case 'caricata':
         info = m;
-        ricetta.master = { lato_lungo: m.master.lato_lungo, ridotto: ricetta.master?.ridotto ?? m.master.ridotto };
+        // dimensioni dell'immagine finale e stampa massima a 300 dpi: si conservano nella ricetta
+        ricetta.master = { lato_lungo: m.master.lato_lungo, ridotto: ricetta.master?.ridotto ?? m.master.ridotto, larghezza: m.master.larghezza, altezza: m.master.altezza, stampa_max_cm: Math.round(m.master.lato_lungo / 300 * 2.54 * 10) / 10 };
         mostraInfo();
         inviaContesto();
         attesaCaricata?.(m); attesaCaricata = null;
@@ -114,27 +111,30 @@ export async function creaEditor(contenitore, opz = {}) {
   function mostraInfo() {
     const { anteprima: a, master: m } = info;
     const cm = (m.lato_lungo / 300 * 2.54).toFixed(1).replace('.', ',');
-    const riga = (k, v) => [el('dt', { class: 't-didascalia' }, k), el('dd', { class: 't-dato' }, v)];
+    const voce = (k, v) => el('span', {}, el('span', { class: 't-didascalia' }, `${k} `), v);
     box.info.replaceChildren(
-      ...riga(t('tassonomie.anteprima'), `${a.larghezza} × ${a.altezza} px`),
-      ...riga(t('tassonomie.master'), `${m.larghezza} × ${m.altezza} px`),
-      ...riga('', ricetta.master?.ridotto ? t('tassonomie.ridotto') : t('tassonomie.non_ridotto')),
-      ...riga(t('tassonomie.stampa_max'), `${cm} cm`));
+      voce(t('tassonomie.anteprima'), `${a.larghezza} × ${a.altezza} px`),
+      voce(t('tassonomie.master'), `${m.larghezza} × ${m.altezza} px${ricetta.master?.ridotto ? ` (${t('tassonomie.ridotto')})` : ''}`),
+      voce(t('tassonomie.stampa_max'), `${cm} cm`));
   }
 
-  // ---------------------------------------------------------------- preset e globali
+  // ---------------------------------------------------------------- canale
+  // Pre-sfocatura, inchiostro e carta restano nella ricetta ai valori iniziali, ma non si regolano più.
+  const teleCanali = {};
   function costruisciGlobali() {
-    const g = ricetta.globali, mg = motori.globali;
-    const colore = (chiave, testo) => {
-      const i = el('input', { type: 'color', value: g[chiave].toLowerCase() });
-      i.addEventListener('input', () => { g[chiave] = i.value.toUpperCase(); QUADRANTI.forEach(calcola); });
-      return el('label', {}, el('span', { class: 't-didascalia' }, testo), i);
-    };
-    box.globali.replaceChildren(
-      selezione(mg.canale, g.canale, (v) => { g.canale = v; inviaContesto(); }),
-      selezione(mg.pre_sfocatura, g.pre_sfocatura, (v) => { g.pre_sfocatura = Number(v); inviaContesto(); }),
-      colore('inchiostro', t('tassonomie.inchiostro')),
-      colore('carta', t('tassonomie.carta')));
+    const g = ricetta.globali, mc = motori.globali.canale;
+    const bottoni = mc.opzioni.map((o) => {
+      let tela = teleCanali[o.valore];
+      if (!tela) {
+        tela = teleCanali[o.valore] = el('canvas', { class: 'tela-canale' });
+        const off = tela.transferControlToOffscreen();
+        worker.postMessage({ tipo: 'tele', tele: { [`canale-${o.valore}`]: off } }, [off]);
+      }
+      return el('button', { type: 'button', class: 'canale', 'aria-pressed': String(g.canale === o.valore), title: mc.aiuto, onclick: () => {
+        g.canale = o.valore; costruisciGlobali(); inviaContesto();
+      } }, tela, el('span', { class: 't-didascalia' }, o.nome));
+    });
+    box.globali.replaceChildren(...bottoni);
   }
 
   // ---------------------------------------------------------------- quadranti

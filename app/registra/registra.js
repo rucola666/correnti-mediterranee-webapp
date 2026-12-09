@@ -415,8 +415,6 @@ async function passoB(dati) {
       el('span', { class: 't-sottotitolo' }, '+'), el('span', { class: 't-didascalia' }, t('registra.aggiungi_immagini'))));
   }
   const sezImmagini = el('section', { class: 'sezione raccolta-immagini' },
-    el('h3', { class: 't-sottotitolo' }, t('registra.immagini')),
-    el('p', { class: 't-didascalia' }, t('registra.immagini_intro')),
     ...avvisi.map(msg), griglia, scegli, statoImmagini);
   sezImmagini.addEventListener('dragover', (e) => { e.preventDefault(); sezImmagini.classList.add('sopra'); });
   sezImmagini.addEventListener('dragleave', (e) => { if (!sezImmagini.contains(e.relatedTarget)) sezImmagini.classList.remove('sopra'); });
@@ -552,8 +550,6 @@ async function passoB(dati) {
   avanti.addEventListener('click', async () => { avanti.disabled = true; if (await salva()) vai({ uid, passo: 'c' }); avanti.disabled = false; });
 
   pagina.replaceChildren(testata,
-    el('h2', { class: 't-sottotitolo' }, t('registra.passi.b')),
-    el('p', { class: 't-didascalia' }, t('registra.b_intro')),
     sezImmagini,
     el('div', { class: 'modulo' },
       el('h3', { class: 't-sottotitolo' }, t('registra.metadati_nativi')),
@@ -578,20 +574,16 @@ function rimappaCorrezioni(correzioni, da, a) {
   }));
 }
 
-/** Card "Ritaglio": l'inquadratura dell'immagine di partenza (il master), scelta in una finestra. */
-function schedaRitaglio(dati, voce, { ricettaCorrente, riapri }) {
+/** Ritaglio nella card "Immagine": l'inquadratura dell'immagine di partenza (il master), scelta in una finestra. */
+function contenutoRitaglio(dati, voce, { ricettaCorrente, riapri }) {
   const o = dati.oggetto;
   const nat = dati.nativi.immagini.find((i) => i.id === voce.id);
-  const scheda = el('section', { class: 'pannello scheda-lavoro ritaglio' },
-    el('h3', { class: 't-sottotitolo' }, t('registra.ritaglio_titolo')),
-    el('p', { class: 't-didascalia' }, t('registra.ritaglio_intro')));
+  const scheda = el('div', { class: 'ritaglio' });
   const intera = { x: 0, y: 0, w: nat.larghezza, h: nat.altezza };
   const attuale = voce.inquadratura ?? intera;
   const stato = erroreCampo();
   if (voce.derivata_da) {
-    scheda.append(el('div', { class: 'scheda-lavoro-corpo' },
-      el('img', { src: miniatura(o, voce.id), alt: voce.id, class: 'miniatura-lavoro' }),
-      el('p', { class: 't-testo' }, `${t('registra.ritaglio_di')} ${voce.derivata_da}: ${t('registra.ritaglio_dettaglio')}`)));
+    scheda.append(el('p', { class: 't-didascalia' }, `${t('registra.ritaglio_di')} ${voce.derivata_da}: ${t('registra.ritaglio_dettaglio')}`));
     return scheda;
   }
   async function applica(rett) {
@@ -638,14 +630,11 @@ function schedaRitaglio(dati, voce, { ricettaCorrente, riapri }) {
     finestra.showModal();
   });
 
-  scheda.append(el('div', { class: 'scheda-lavoro-corpo' },
-    el('img', { src: miniatura(o, voce.id), alt: voce.id, class: 'miniatura-lavoro' }),
-    el('div', { class: 'controlli' },
-      el('p', { class: 't-testo' }, voce.inquadratura ? t('registra.inquadrata') : t('registra.immagine_intera')),
-      el('p', { class: 't-dato secondario' }, `${attuale.w} × ${attuale.h} ${t('ritaglia.px_originale')}`),
-      stato)),
-  el('div', { class: 'azioni-scheda' }, apri,
-    voce.inquadratura ? el('button', { type: 'button', onclick: () => applica(null) }, t('registra.immagine_intera_usa')) : null));
+  scheda.append(
+    el('div', { class: 'azioni-scheda' }, apri,
+      voce.inquadratura ? el('button', { type: 'button', onclick: () => applica(null) }, t('registra.immagine_intera_usa')) : null,
+      el('span', { class: 't-didascalia' }, `${voce.inquadratura ? t('registra.inquadrata') : t('registra.immagine_intera')} · `, el('span', { class: 't-dato' }, `${attuale.w} × ${attuale.h} ${t('ritaglia.px_originale')}`))),
+    stato);
   return scheda;
 }
 
@@ -659,17 +648,16 @@ async function passoC(dati, attiva, ricettaInCorso) {
   const avanti = el('button', { type: 'button', class: 'primario', disabled: dati.controllo.senza_tassonomie.length > 0 }, t('registra.avanti'));
   avanti.addEventListener('click', () => vai({ uid: o.uid, passo: 'd' }));
 
-  const schede = el('div', { class: 'schede-immagini' }, o.immagini.map((i) => el('button', {
-    type: 'button', 'aria-pressed': String(i.id === corrente), onclick: () => cambia(i.id),
-  }, el('span', { class: 't-dato' }, i.id), el('span', { class: 't-didascalia' }, dati.tassonomie[i.id] ? t('registra.salvata') : t('registra.da_fare')))));
+  // stesso aspetto del menu a schede
+  const schede = el('nav', { class: 'schede-nav schede-immagini', 'aria-label': t('registra.immagini') }, o.immagini.map((i) => el('a', {
+    href: `?uid=${o.uid}&passo=c`, 'aria-current': i.id === corrente ? 'page' : null, onclick: (e) => { e.preventDefault(); if (i.id !== corrente) cambia(i.id); },
+  }, el('span', { class: 't-dato' }, i.id), ' ', el('span', { class: 't-didascalia' }, dati.tassonomie[i.id] ? t('registra.salvata') : t('registra.da_fare')))));
 
   const salvaUna = el('button', { type: 'button', class: 'primario' }, t('registra.salva_immagine'));
   const salvaTutte = el('button', { type: 'button' }, t('registra.salva_tutte'));
   salvaTutte.hidden = o.immagini.filter((i) => !dati.tassonomie[i.id] && i.id !== corrente).length === 0;
 
   pagina.replaceChildren(intestazioneOggetto(dati, 'c'),
-    el('h2', { class: 't-sottotitolo' }, t('registra.passi.c')),
-    el('p', { class: 't-didascalia' }, t('registra.c_intro')),
     schede, contenitore,
     el('div', { class: 'azioni-c' }, salvaUna, salvaTutte, barra, stato),
     el('div', { class: 'navigazione' }, el('button', { type: 'button', onclick: () => vai({ uid: o.uid, passo: 'b' }) }, t('registra.indietro')), avanti));
@@ -691,17 +679,17 @@ async function passoC(dati, attiva, ricettaInCorso) {
     return r;
   };
   let editor = null;
-  const ritaglio = schedaRitaglio(dati, voceCorrente, {
+  const ritaglio = contenutoRitaglio(dati, voceCorrente, {
     ricettaCorrente: () => editor.ricetta(),
     riapri: (r) => { editor.distruggi(); editorAttivo = null; passoC(dati, corrente, r); },
   });
-  editorAttivo = editor = await creaEditor(contenitore, { ricetta: ricettaInCorso ?? dati.tassonomie[corrente] ?? daSorgente(corrente), schede: [ritaglio] });
+  editorAttivo = editor = await creaEditor(contenitore, { ricetta: ricettaInCorso ?? dati.tassonomie[corrente] ?? daSorgente(corrente), immagine: ritaglio });
   await editor.carica(await caricaImmagine(corrente));
 
   /** Calcola a piena risoluzione con l'editor dato e invia tutto al server. */
   async function salvaCon(ed, id) {
     const v = o.immagini.find((i) => i.id === id);
-    Object.assign(ed.ricetta(), { immagine: id, sorgente_sha256: v.sha256 ?? null, master: { lato_lungo: v.master.lato_lungo, ridotto: v.master.ridotto } });
+    Object.assign(ed.ricetta(), { immagine: id, sorgente_sha256: v.sha256 ?? null, master: { ...ed.ricetta().master, lato_lungo: v.master.lato_lungo, ridotto: v.master.ridotto } });
     const { file } = await ed.pieno((v) => (barra.value = v));
     for (const [nome, blob] of Object.entries(file)) {
       const r = await fetch(`/api/oggetti/${o.uid}/tassonomie/${id}/file/${nome}`, { method: 'PUT', headers: { 'Content-Type': 'application/octet-stream' }, body: blob });
@@ -776,7 +764,7 @@ function riepilogo(dati) {
     el('dl', { class: 'dati-riepilogo' }, voci.flatMap(([k, v]) => [el('dt', { class: 't-didascalia' }, k), el('dd', { class: 't-testo' }, v)])),
     el('h4', { class: 't-didascalia t-evidenza' }, t('registra.immagini_create')),
     el('div', { class: 'immagini-riepilogo' }, o.immagini.map((i) => el('div', { class: 'riga-riepilogo' },
-      el('span', { class: 't-dato' }, i.id),
+      el('span', { class: 't-dato' }, i.id, i.uscita ? el('span', { class: 't-didascalia uscita' }, `${i.uscita.larghezza} × ${i.uscita.altezza} px`, el('br'), `${t('registra.stampa_max')} ${String(i.uscita.stampa_max_cm).replace('.', ',')} cm`) : null),
       el('div', { class: 'tris' }, QUADRANTI.map((q) => dati.tassonomie[i.id]
         ? el('img', { src: `/file/${o.uid}/web/${i.id}/${q}.webp?r=${o.revisione}`, alt: `${i.id} ${q}`, title: q, class: 'carta', loading: 'lazy' })
         : el('span', { class: 'vuota t-didascalia' }, '—')))))),

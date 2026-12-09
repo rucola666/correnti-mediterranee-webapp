@@ -36,17 +36,33 @@ export function calcolaMaschera(id, s, { tolleranza = 18, pulizia = 1, sfumatura
 
   // tolleranza 0..100 → distanza RGB 0..255 (100 = un intero canale di differenza)
   const lim = (tolleranza / 100) * 255, lim2 = lim * lim;
-  const vicino = (i) => { const a = R[i] - ref[0], b = G[i] - ref[1], c = B[i] - ref[2]; return a * a + b * b + c * c <= lim2; };
-
   const m = new Float32Array(n).fill(1); // 1 = soggetto
-  const pila = [];
-  for (const i of bordo) if (m[i] && vicino(i)) { m[i] = 0; pila.push(i); }
-  while (pila.length) {
-    const i = pila.pop(), x = i % w;
-    if (x > 0 && m[i - 1] && vicino(i - 1)) { m[i - 1] = 0; pila.push(i - 1); }
-    if (x < w - 1 && m[i + 1] && vicino(i + 1)) { m[i + 1] = 0; pila.push(i + 1); }
-    if (i >= w && m[i - w] && vicino(i - w)) { m[i - w] = 0; pila.push(i - w); }
-    if (i < n - w && m[i + w] && vicino(i + w)) { m[i + w] = 0; pila.push(i + w); }
+
+  /** Riempimento: dai pixel di partenza si allarga ai vicini di colore simile a `rif`, fino ai contorni. */
+  const riempi = (partenze, rif) => {
+    const vicino = (i) => { const a = R[i] - rif[0], b = G[i] - rif[1], c = B[i] - rif[2]; return a * a + b * b + c * c <= lim2; };
+    const pila = [];
+    for (const i of partenze) if (m[i] && vicino(i)) { m[i] = 0; pila.push(i); }
+    while (pila.length) {
+      const i = pila.pop(), x = i % w;
+      if (x > 0 && m[i - 1] && vicino(i - 1)) { m[i - 1] = 0; pila.push(i - 1); }
+      if (x < w - 1 && m[i + 1] && vicino(i + 1)) { m[i + 1] = 0; pila.push(i + 1); }
+      if (i >= w && m[i - w] && vicino(i - w)) { m[i - w] = 0; pila.push(i - w); }
+      if (i < n - w && m[i + w] && vicino(i + w)) { m[i + w] = 0; pila.push(i + w); }
+    }
+  };
+  riempi(bordo, ref);
+
+  // punti di sfondo cliccati (es. lo spazio chiuso dentro i manici di un vaso): da ogni punto il
+  // riempimento si allarga verso l'esterno con il colore di quel punto, fino ai contorni dell'oggetto
+  for (const c of correzioni) {
+    if (c.modo !== 'riempi') continue;
+    for (const [fx, fy] of c.punti) {
+      if (!(fx >= 0 && fx <= 1 && fy >= 0 && fy <= 1)) continue;
+      const i = Math.min(h - 1, Math.floor(fy * h)) * w + Math.min(w - 1, Math.floor(fx * w));
+      m[i] = 1; // il punto stesso parte sempre, anche se era già sfondo
+      riempi([i], [R[i], G[i], B[i]]);
+    }
   }
 
   // pulizia: apertura (toglie puntini) + chiusura (chiude piccoli buchi)
@@ -70,6 +86,7 @@ export function calcolaMaschera(id, s, { tolleranza = 18, pulizia = 1, sfumatura
 export function applicaCorrezioni(m, w, h, correzioni = []) {
   const L = Math.max(w, h);
   for (const c of correzioni) {
+    if (c.modo === 'riempi') continue; // già fatto nel riempimento
     const v = c.modo === 'togli' ? 0 : 1, r = Math.max(0.5, c.r * L), r2 = r * r;
     let prec = null;
     for (const [fx, fy] of c.punti) {

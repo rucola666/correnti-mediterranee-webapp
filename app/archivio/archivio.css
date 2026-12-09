@@ -45,6 +45,7 @@
 .riga-tabella > * { padding: 8px 0; border-top: var(--bordo-sottile); min-width: 0; }
 .riga-tabella.testa > * { border-top: 0; padding-top: 0; }
 .immagine-testa { padding: 4px 12px; }
+.testa-riga { display: grid; gap: 6px; align-content: start; justify-items: start; }
 .cella { display: grid; gap: 6px; align-content: start; }
 .cella .modifica { justify-self: start; }
 .quadrante-testa { width: 100%; }

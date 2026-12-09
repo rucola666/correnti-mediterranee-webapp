@@ -184,8 +184,10 @@ export async function apriSchedaModifica(dialogo, { uid, immagine, quadrante, ca
         ...QUADRANTI.map((q) => el('div', { role: 'columnheader' }, el('button', { type: 'button', class: 'quadrante-testa', 'aria-pressed': String(scelta.q === q),
           onclick: () => scegli(img, q, ordini[img]?.[q]?.[0] ?? 'principale') }, nomeQ(q))))),
       ...o().immagini.map((i) => el('div', { class: 'riga-tabella', role: 'row' },
-        el('div', { role: 'rowheader' }, el('button', { type: 'button', class: 'immagine-testa', 'aria-pressed': String(i.id === img),
-          onclick: () => scegli(i.id, scelta.q, ordini[i.id]?.[scelta.q]?.[0] ?? 'principale') }, i.id)),
+        el('div', { role: 'rowheader', class: 'testa-riga' }, el('button', { type: 'button', class: 'immagine-testa', 'aria-pressed': String(i.id === img),
+          onclick: () => scegli(i.id, scelta.q, ordini[i.id]?.[scelta.q]?.[0] ?? 'principale') }, i.id),
+          // lo sfondo vale per tutte le colonne dell'immagine: si corregge da qui
+          (() => { const b = el('button', { type: 'button', class: 'piccolo', title: t('archivio.sfondo_aiuto'), onclick: () => { if (img !== i.id) scegli(i.id, scelta.q, ordini[i.id]?.[scelta.q]?.[0] ?? 'principale'); apriElaborazione(null); } }, t('archivio.sfondo')); modifiche.push(b); return b; })()),
         ...QUADRANTI.map((q) => cella(i.id, q)))));
     segna();
   }
@@ -320,7 +322,7 @@ export async function apriSchedaModifica(dialogo, { uid, immagine, quadrante, ca
     const annulla = el('button', { type: 'button' }, t('app.annulla'));
     const ok = el('button', { type: 'button', class: 'primario' }, t('archivio.salva_elaborazione'));
     finestra.replaceChildren(
-      el('header', {}, el('h2', { class: 't-sottotitolo' }, `${nomeQ(q)} · ${o().codice} · ${img}`)),
+      el('header', {}, el('h2', { class: 't-sottotitolo' }, `${q ? nomeQ(q) : t('archivio.sfondo')} · ${o().codice} · ${img}`)),
       corpo,
       el('footer', {}, barra, statoE, annulla, ok));
     finestra.showModal();
@@ -330,10 +332,15 @@ export async function apriSchedaModifica(dialogo, { uid, immagine, quadrante, ca
     finestra.oncancel = (e) => { e.preventDefault(); chiudi(); };
     try {
       ed = await creaEditor(corpo, { ricetta: dati.tassonomie?.[img] ?? undefined });
-      // si vede solo il quadrante della colonna: gli altri restano come sono (si ricalcolano uguali)
-      corpo.classList.add('solo-quadrante');
-      corpo.querySelectorAll('.quadrante').forEach((a) => { a.hidden = a.dataset.quadrante !== q; });
-      corpo.querySelector('.schede-lavoro').hidden = true;
+      if (q) {
+        // si vede solo il quadrante della colonna: gli altri restano come sono (si ricalcolano uguali)
+        corpo.classList.add('solo-quadrante');
+        corpo.querySelectorAll('.quadrante').forEach((a) => { a.hidden = a.dataset.quadrante !== q; });
+        corpo.querySelector('.schede-lavoro').hidden = true;
+      } else {
+        // sfondo: la sua card, con i tre quadranti sotto per vederne l'effetto
+        corpo.querySelector('.scheda-lavoro.immagine').hidden = true;
+      }
       await ed.carica(await caricaMaster(o(), voce));
     } catch (e) { statoE.textContent = `⚠ ${e.message}`; }
     ok.onclick = async () => {
@@ -342,7 +349,7 @@ export async function apriSchedaModifica(dialogo, { uid, immagine, quadrante, ca
         dati = await salvaTassonomie(o(), voce, ed, (x) => (barra.value = x));
         chiudi();
         azzera();
-        scelta = { q, chiave: 'principale' };
+        scelta = { q: q ?? scelta.q, chiave: 'principale' };
         disegnaTutto();
         stato.textContent = t('archivio.elaborazione_salvata');
         onSalvato?.();

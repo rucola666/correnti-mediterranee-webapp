@@ -230,11 +230,14 @@ export async function creaEditor(contenitore, opz = {}) {
     tele.append(telaMaschera, sopra);
     const postoCard = el('div', { class: 'posto-maschera' }, tele);
 
-    // --- pennello: solo nella finestra; "oggetto" aggiunge alla sagoma, "sfondo" toglie
-    let modo = 'aggiungi', dimensione = 24, inFinestra = false;
-    const bottoni = [['pennello_aggiungi', 'aggiungi'], ['pennello_togli', 'togli']].map(([k, m]) =>
+    // --- pennello: solo nella finestra; "oggetto" aggiunge alla sagoma, "sfondo" toglie,
+    //     "riempi" toglie con un clic lo sfondo chiuso attorno al punto (es. dentro i manici di un vaso)
+    let modo = 'riempi', dimensione = 24, inFinestra = false;
+    const bottoni = [['pennello_riempi', 'riempi'], ['pennello_aggiungi', 'aggiungi'], ['pennello_togli', 'togli']].map(([k, m]) =>
       el('button', { type: 'button', 'aria-pressed': String(modo === m), onclick: (e) => {
         modo = m; bottoni.forEach((b) => b.setAttribute('aria-pressed', String(b === e.currentTarget)));
+        dimensioneBox.hidden = m === 'riempi';
+        disegnaSopra();
       } }, t(`tassonomie.${k}`)));
 
     // tratto in corso: coordinate in frazioni (0..1), indipendenti dalla risoluzione
@@ -242,6 +245,11 @@ export async function creaEditor(contenitore, opz = {}) {
     const punto = (e) => { const r = sopra.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height].map((v) => Number(v.toFixed(4))); };
     sopra.addEventListener('pointerdown', (e) => {
       if (!inFinestra || !sf.attivo || !info) return;
+      if (modo === 'riempi') {
+        sf.correzioni = [...(sf.correzioni ?? []), { modo: 'riempi', r: 0, punti: [punto(e)] }];
+        disegnaSopra(); inviaContesto();
+        return;
+      }
       sopra.setPointerCapture(e.pointerId);
       const L = Math.max(info.anteprima.larghezza, info.anteprima.altezza);
       tratto = { modo, r: Number((dimensione / 2 / L).toFixed(4)), punti: [punto(e)] };
@@ -272,6 +280,14 @@ export async function creaEditor(contenitore, opz = {}) {
       const g = sopra.getContext('2d');
       if (!info || !r.width) return;
       const diametro = dimensione * (r.width / info.anteprima.larghezza) * dpr;
+      // i punti di riempimento già messi: un piccolo mirino ciascuno
+      const mirino = (x, y, k) => {
+        g.globalAlpha = 1; g.lineWidth = 2 * dpr; g.strokeStyle = coloreDi('colore-soglia');
+        g.beginPath(); g.arc(x, y, k, 0, Math.PI * 2);
+        g.moveTo(x - 2 * k, y); g.lineTo(x + 2 * k, y); g.moveTo(x, y - 2 * k); g.lineTo(x, y + 2 * k); g.stroke();
+      };
+      for (const c of sf.correzioni ?? []) if (c.modo === 'riempi') for (const [x, y] of c.punti) mirino(x * sopra.width, y * sopra.height, 5 * dpr);
+      if (modo === 'riempi') { if (ultimo) mirino(ultimo[0] * sopra.width, ultimo[1] * sopra.height, 7 * dpr); return; }
       const colore = coloreDi(modo === 'aggiungi' ? 'colore-pennello' : 'colore-pennello-sfondo');
       if (tratto) {
         g.strokeStyle = colore; g.globalAlpha = 0.6;
@@ -290,11 +306,13 @@ export async function creaEditor(contenitore, opz = {}) {
       }
     }
 
+    const dimensioneBox = el('div', { hidden: modo === 'riempi' }, cursore({ nome: t('tassonomie.pennello_dimensione'), min: 2, max: 120, passo: 1 }, dimensione, (v) => { dimensione = v; disegnaSopra(); }, { aiuto: false }));
+
     // --- finestra del pennello
     const cancella = el('button', { type: 'button', class: 'a-destra', onclick: async () => {
       if (!(sf.correzioni ?? []).length) return;
       const ok = await conferma({ titolo: t('tassonomie.cancella_tratti_titolo'), testo: t('tassonomie.cancella_tratti_testo'), si: t('tassonomie.cancella_tratti') });
-      if (ok) { sf.correzioni = []; inviaContesto(); }
+      if (ok) { sf.correzioni = []; disegnaSopra(); inviaContesto(); }
     } }, t('tassonomie.cancella_tratti'));
     const postoFinestra = el('div', { class: 'posto-maschera' });
     const fatto = el('button', { type: 'button', class: 'primario' }, t('tassonomie.fatto'));
@@ -307,10 +325,10 @@ export async function creaEditor(contenitore, opz = {}) {
         el('div', { class: 'strumenti' },
           el('p', { class: 't-didascalia' }, t('tassonomie.pennello_aiuto')),
           el('div', { class: 'segmenti' }, bottoni),
-          cursore({ nome: t('tassonomie.pennello_dimensione'), min: 2, max: 120, passo: 1 }, dimensione, (v) => { dimensione = v; disegnaSopra(); }, { aiuto: false }),
+          dimensioneBox,
           cursore({ nome: t('tassonomie.velo_sfondo'), min: 0, max: 100, passo: 5, aiuto: t('tassonomie.velo_aiuto') }, velo, (v) => { velo = v; vista(true); }),
           el('div', { class: 'riga-tratti' },
-            el('button', { type: 'button', onclick: () => { sf.correzioni = (sf.correzioni ?? []).slice(0, -1); inviaContesto(); } }, t('tassonomie.annulla_tratto')),
+            el('button', { type: 'button', onclick: () => { sf.correzioni = (sf.correzioni ?? []).slice(0, -1); disegnaSopra(); inviaContesto(); } }, t('tassonomie.annulla_tratto')),
             cancella))));
     fatto.addEventListener('click', () => finestra.close());
     finestra.addEventListener('close', () => { vista(false); inFinestra = false; ultimo = null; postoCard.append(tele); disegnaSopra(); });

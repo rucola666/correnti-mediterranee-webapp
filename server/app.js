@@ -11,7 +11,7 @@ import { controlloSito, costruisciSito } from './sito.js';
 import { indiceArchivio, elencaViste, salvaVista, eliminaVista } from './indice.js';
 import { creaCandidato, scriviFileCandidato, elencaCandidati, analizzaCandidato, cartellaCandidato } from './candidati.js';
 import {
-  registraCandidato, ordinaVarianti, leggiOggetto, elencaOggetti, aggiornaNativi, leggiGps, trovaCartella,
+  registraCandidato, ordinaVarianti, usoCampo, cancellaCampo, leggiOggetto, elencaOggetti, aggiornaNativi, leggiGps, trovaCartella,
   riceviFileTassonomia, salvaRicetta, aggiornaAggiunti, concludi, percorsoFile, anteprimaOriginale, creaRitaglio,
   aggiungiImmagine, togliImmagine, impostaPrincipale, impostaInquadratura, miniaturaImmagine,
 } from './oggetti.js';
@@ -34,6 +34,8 @@ export async function creaApp({ archivio = path.join(RADICE_REPO, 'archivio') } 
   api.get('/impostazioni', async (_req, res) => res.json(await leggiImpostazioni(archivio)));
   api.put('/impostazioni', async (req, res) => res.json(await aggiornaImpostazioni(archivio, req.body ?? {})));
   api.get('/sigla', (req, res) => res.json({ sigla: siglaArchivista(String(req.query.nome ?? '')) }));
+  api.get('/campi/:campo/uso', async (req, res) => res.json(await usoCampo(archivio, req.params.campo)));
+  api.delete('/campi/:campo', async (req, res) => res.json(await cancellaCampo(archivio, req.params.campo)));
   api.get('/campi', async (_req, res) => res.json(await leggiJson(percorsiArchivio(archivio).campi)));
   api.get('/provenienze', async (_req, res) => res.json(await leggiJson(path.join(RADICE_REPO, 'shared/schema/provenienze.json'))));
 

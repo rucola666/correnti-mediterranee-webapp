@@ -511,6 +511,8 @@ export async function aggiornaVocabolario(radice, agg) {
     const campi = await leggiJson(f);
     const usa = (c, livello, voci) => {
       const d = campi.campi[c] ??= { etichetta: c[0].toUpperCase() + c.slice(1).replace(/_/g, ' '), livelli: [], nuovo: true };
+      // un campo cancellato e poi usato di nuovo torna a esistere
+      if (campi.cancellati?.includes(c)) campi.cancellati = campi.cancellati.filter((x) => x !== c);
       if (!d.livelli.includes(livello)) d.livelli.push(livello);
       d.voci_usate = [...new Set([...(d.voci_usate ?? []), ...voci])].sort((a, b) => a.localeCompare(b, 'it'));
     };
@@ -519,6 +521,72 @@ export async function aggiornaVocabolario(radice, agg) {
     schemaCampi.parse(campi);
     await scriviJson(f, campi);
   });
+}
+
+// ---------- campi di catalogazione: cancellazione globale ----------
+
+/** Ogni oggetto registrato: [cartella, oggetto.json, aggiunti.json]. */
+async function tuttiGliAggiunti(radice) {
+  const base = percorsiArchivio(radice).registrati;
+  const out = [];
+  for (const nome of (await fs.readdir(base).catch(() => [])).sort()) {
+    if (nome.startsWith('.')) continue;
+    const dir = path.join(base, nome);
+    const o = await leggiJson(path.join(dir, 'oggetto.json'), null).catch(() => null);
+    if (!o?.uid) continue;
+    out.push({ dir, uid: o.uid });
+  }
+  return out;
+}
+const usaCampo = (a, c) => !!a?.oggetto?.[c] || Object.values(a?.immagini ?? {}).some((b) => b?.[c]);
+
+/** Quanti oggetti usano un campo (per avvisare prima di cancellarlo). */
+export async function usoCampo(radice, campo) {
+  let n = 0;
+  for (const { dir } of await tuttiGliAggiunti(radice)) {
+    if (usaCampo(await leggiJson(path.join(dir, 'aggiunti.json'), null).catch(() => null), campo)) n++;
+  }
+  return { campo, oggetti: n };
+}
+
+/**
+ * Cancella un campo di catalogazione da tutto l'archivio: dal vocabolario (campi.json, dove resta
+ * fra i "cancellati" così i campi iniziali non ricompaiono) e dai tag di ogni oggetto e immagine.
+ * Le voci tolte vanno in "rimossi", così un'unione con un altro archivio non le resuscita.
+ */
+export async function cancellaCampo(radice, campo) {
+  const f = percorsiArchivio(radice).campi;
+  await inFila('__campi', async () => {
+    const campi = await leggiJson(f);
+    if (!campi.campi[campo]) throw errore(404, 'Campo di catalogazione non trovato');
+    delete campi.campi[campo];
+    campi.cancellati = [...new Set([...(campi.cancellati ?? []), campo])];
+    schemaCampi.parse(campi);
+    await scriviJson(f, campi);
+  });
+  const imp = await leggiImpostazioni(radice);
+  let toccati = 0;
+  for (const { uid } of await tuttiGliAggiunti(radice)) {
+    await inFila(uid, async () => {
+      let dir = await trovaCartella(radice, uid);
+      const agg = await leggiJson(path.join(dir, 'aggiunti.json'), null).catch(() => null);
+      if (!usaCampo(agg, campo)) return;
+      const ora = adesso();
+      const togli = (dove, blocco) => {
+        for (const voce of blocco?.[campo] ?? []) agg.rimossi = [...(agg.rimossi ?? []), { dove, campo, voce, il: ora, da: imp.archivista }];
+        if (blocco) delete blocco[campo];
+      };
+      togli('oggetto', agg.oggetto);
+      for (const [id, b] of Object.entries(agg.immagini ?? {})) { togli(id, b); if (!Object.keys(b).length) delete agg.immagini[id]; }
+      schemaAggiunti.parse(agg);
+      await scriviJson(path.join(dir, 'aggiunti.json'), agg);
+      const oggetto = await leggiJson(path.join(dir, 'oggetto.json'));
+      dir = await salvaOggetto(radice, dir, oggetto, imp.archivista);
+      await registro(dir, { da: imp.archivista, azione: 'campo-cancella', campo, rev: oggetto.revisione });
+      toccati++;
+    });
+  }
+  return { campo, oggetti: toccati };
 }
 
 // ---------- conclusione ----------

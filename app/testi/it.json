@@ -500,5 +500,15 @@
     "fase_3_testo": "le tavole in PDF A3 e il sito dell'archivio.",
     "immagini": "Le immagini",
     "immagini_testo": "Le immagini sono mostrate solo attraverso un trattamento grafico (silhouette, contorno, mezzitoni, tratto), che appiattisce il contesto e restituisce un'unità visiva all'archivio. Ogni oggetto rimanda alla fonte che lo conserva."
+  },
+  "tag": {
+    "cancella_campo": "Cancella il campo da tutto il catalogo",
+    "cancella_titolo": "Cancellare il campo «{campo}» da tutto il catalogo?",
+    "cancella_testo": "Questa modifica vale per tutti gli oggetti del catalogo, non solo per questo: il campo sparisce dalla catalogazione e le sue voci vengono tolte da ogni oggetto e immagine. Non si può annullare.",
+    "cancella_uso": "Oggi lo usano {n} oggetti.",
+    "cancella_si": "Sì, cancella da tutto il catalogo",
+    "cancellato": "Campo «{campo}» cancellato da tutto il catalogo",
+    "cancella_uso_1": "Oggi lo usa 1 oggetto.",
+    "cancella_uso_0": "Oggi non lo usa nessun oggetto."
   }
 }

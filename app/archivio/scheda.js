@@ -229,9 +229,32 @@ export async function apriSchedaModifica(dialogo, { uid, immagine, quadrante, ca
       el('section', { class: 'tag-scheda' },
         el('h3', { class: 't-sottotitolo' }, t('archivio.scheda_noi')),
         el('p', { class: 't-didascalia' }, t('archivio.livello_oggetto')),
-        bloccoTag(campi, agg.oggetto, 'oggetto', segna),
+        bloccoTag(campi, agg.oggetto, 'oggetto', segna, cancellaCampo),
         el('p', { class: 't-didascalia' }, `${t('archivio.livello_immagine')} ${img}`),
-        bloccoTag(campi, tagImmagine, 'immagine', segna)));
+        bloccoTag(campi, tagImmagine, 'immagine', segna, cancellaCampo)));
+  }
+
+  /** Cancella un campo da tutto il catalogo, dopo un avviso che va approvato. */
+  async function cancellaCampo(c) {
+    if (cambiato()) { stato.textContent = `⚠ ${t('archivio.prima_salva')}`; return; }
+    const nome = campi[c]?.etichetta ?? c;
+    let n = null;
+    try { n = (await api('GET', `/campi/${encodeURIComponent(c)}/uso`)).oggetti; } catch { /* il numero è solo un'informazione */ }
+    const ok = await conferma({
+      titolo: t('tag.cancella_titolo').replace('{campo}', nome),
+      testo: `${t('tag.cancella_testo')}${n == null ? '' : ` ${n === 0 ? t('tag.cancella_uso_0') : n === 1 ? t('tag.cancella_uso_1') : t('tag.cancella_uso').replace('{n}', n)}`}`,
+      si: t('tag.cancella_si'),
+    });
+    if (!ok) return;
+    try {
+      await api('DELETE', `/campi/${encodeURIComponent(c)}`);
+      delete campi[c];
+      dati = await api('GET', `/oggetti/${uid}`);
+      azzera();
+      disegnaTutto();
+      stato.textContent = t('tag.cancellato').replace('{campo}', nome);
+      onSalvato?.();
+    } catch (e) { stato.textContent = `⚠ ${e.message}`; }
   }
 
   function disegnaTutto() { disegnaGrande(); disegnaTabella(); disegnaDati(); segna(); }

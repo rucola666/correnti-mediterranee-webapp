@@ -37,7 +37,8 @@ export async function preparaArchivio(radice) {
   const attuali = await leggiJson(p.campi, { formato: 'cm-campi/1', campi: {} });
   let cambiato = !(await esiste(p.campi));
   for (const [k, v] of Object.entries(iniziali.campi)) {
-    if (!attuali.campi[k]) { attuali.campi[k] = v; cambiato = true; }
+    // un campo iniziale cancellato dai partecipanti non si rimette
+    if (!attuali.campi[k] && !attuali.cancellati?.includes(k)) { attuali.campi[k] = v; cambiato = true; }
   }
   schemaCampi.parse(attuali);
   if (cambiato) await scriviJson(p.campi, attuali);

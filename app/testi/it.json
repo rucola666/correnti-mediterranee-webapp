@@ -376,7 +376,6 @@
     "salva": "Salva",
     "salvataggio": "Salvataggio…",
     "salvato": "Modifiche salvate",
-    "modifica_elaborazione": "Modifica l'elaborazione grafica",
     "prima_salva": "Salva prima le modifiche alla scheda",
     "salva_elaborazione": "Salva l'elaborazione",
     "elaborazione_salvata": "Elaborazione grafica salvata",
@@ -395,7 +394,12 @@
       "descrizione.cultura": "Cultura",
       "descrizione.soggetti_fonte": "Soggetti della fonte",
       "descrizione.categoria": "Categoria"
-    }
+    },
+    "modifica": "Modifica",
+    "su": "Sposta su",
+    "giu": "Sposta giù",
+    "rendi_predefinita": "Rendi predefinita",
+    "trascina": "Trascina per cambiare l'ordine"
   },
   "ritaglia": {
     "titolo": "Ritaglia un dettaglio",

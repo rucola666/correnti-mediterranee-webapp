@@ -196,3 +196,6 @@ button.elemento:hover { background: var(--carta-chiara); border-color: transpare
 /* Ritaglio: riquadro di selezione sopra l'originale (bordo bianco e nero, si vede su ogni immagine) */
 .riquadro { border: 2px solid var(--bianco); outline: 1px solid var(--nero); box-shadow: 0 0 0 9999px rgb(21 21 21 / 0.45); }
 .maniglia { background: var(--stato); border: 1px solid var(--nero); }
+/* scheda dell'archivio: dove cadrà la variante trascinata */
+.variante.linea-sopra { box-shadow: 0 -3px 0 var(--stato); }
+.variante.linea-sotto { box-shadow: 0 3px 0 var(--stato); }

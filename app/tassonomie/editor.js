@@ -145,7 +145,7 @@ export async function creaEditor(contenitore, opz = {}) {
       const tela = el('canvas', { class: 'tela scacchiera', 'aria-label': dq.nome });
       const off = tela.transferControlToOffscreen();
       worker.postMessage({ tipo: 'tele', tele: { [q]: off } }, [off]);
-      u = ui[q] = { tela, ms: el('span', { class: 't-dato secondario' }), ist: el('canvas', { class: 'istogramma' }), corpo: el('div', { class: 'corpo' }), box: el('article', { class: 'quadrante pannello' }) };
+      u = ui[q] = { tela, ms: el('span', { class: 't-dato secondario' }), ist: el('canvas', { class: 'istogramma' }), corpo: el('div', { class: 'corpo' }), box: el('article', { class: 'quadrante pannello', 'data-quadrante': q }) };
       u.box.append(el('header', {}, el('h3', { class: 't-sottotitolo' }, dq.nome), u.ms), u.tela, u.ist, u.corpo);
       box.quadranti.append(u.box);
     }

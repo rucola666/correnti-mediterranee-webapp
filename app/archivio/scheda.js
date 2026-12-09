@@ -1,6 +1,6 @@
 // Scheda dell'oggetto nella webapp: rilettura e modifica di dati, tag e varianti senza ripassare
 // dalla registrazione. Le modifiche restano in sospeso finché non si preme Salva (attivo solo se
-// qualcosa è cambiato). L'elaborazione grafica di un'immagine si riapre in una finestra con l'editor.
+// qualcosa è cambiato). L'elaborazione grafica di una colonna (quadrante) si riapre in una finestra con l'editor.
 // Il sito statico non carica questo file: lì la scheda resta in sola lettura (archivio.js).
 
 import { t, el, api, conferma } from '/comune.js';
@@ -73,12 +73,12 @@ export async function apriSchedaModifica(dialogo, { uid, immagine, quadrante, ca
 
   const stato = el('p', { class: 't-didascalia', role: 'status' });
   const salva = el('button', { type: 'button', class: 'primario', disabled: true }, t('archivio.salva'));
-  const elaborazione = el('button', { type: 'button' }, t('archivio.modifica_elaborazione'));
+  // un pulsante "Modifica" per colonna: riapre l'elaborazione grafica solo di quel quadrante
+  const modifiche = [];
   const segna = () => {
     const c = cambiato();
     salva.disabled = !c;
-    elaborazione.disabled = c;
-    elaborazione.title = c ? t('archivio.prima_salva') : '';
+    for (const b of modifiche) { b.disabled = c; b.title = c ? t('archivio.prima_salva') : ''; }
   };
 
   const o = () => dati.oggetto;
@@ -108,39 +108,69 @@ export async function apriSchedaModifica(dialogo, { uid, immagine, quadrante, ca
     grande.dataset.immagine = tass?.id ?? '';
   }
 
+  /** Sposta una variante nella lista del quadrante (in sospeso fino a Salva). */
+  function sposta(q, da, a) {
+    const voci = [...ordini[img][q]];
+    if (a < 0 || a >= voci.length || da === a) return;
+    const [x] = voci.splice(da, 1);
+    voci.splice(a, 0, x);
+    ordini[img][q] = voci;
+    disegnaColonne(); segna();
+  }
+
   function disegnaColonne() {
     const ord = ordini[img];
+    modifiche.length = 0;
     colonne.replaceChildren(...QUADRANTI.map((q) => {
       const voci = ord?.[q] ?? [];
       let trascinata = null;
+      const togliLinee = () => elenco.querySelectorAll('.linea-sopra, .linea-sotto').forEach((x) => x.classList.remove('linea-sopra', 'linea-sotto'));
       const elenco = el('ol', { class: 'varianti' }, voci.map((chiave, n) => {
-        const li = el('li', { class: 'variante', draggable: 'true' },
-          el('button', { type: 'button', class: 'scegli', 'aria-pressed': String(scelta.q === q && scelta.chiave === chiave), title: descriviVariante(img, q, chiave), onclick: () => { scelta = { q, chiave }; disegnaColonne(); disegnaGrande(); } },
-            immagineVista(urlVariante(img, q, chiave), descriviVariante(img, q, chiave)),
-            el('span', { class: 't-didascalia' }, n === 0 ? t('archivio.predefinita') : `${n + 1}. ${descriviVariante(img, q, chiave)}`)),
-          voci.length > 1 ? el('button', { type: 'button', class: 'togli', 'aria-label': t('archivio.togli_variante'), title: t('archivio.togli_variante'), onclick: () => {
-            ord[q] = voci.filter((k) => k !== chiave);
-            if (scelta.q === q && scelta.chiave === chiave) scelta = { q, chiave: ord[q][0] };
-            disegnaColonne(); disegnaGrande(); segna();
-          } }, '×') : null);
-        li.addEventListener('dragstart', (e) => { trascinata = n; e.dataTransfer.effectAllowed = 'move'; li.classList.add('trascinata'); });
-        li.addEventListener('dragend', () => li.classList.remove('trascinata'));
-        li.addEventListener('dragover', (e) => { if (trascinata != null) e.preventDefault(); });
+        const piccolo = (testo, etichetta, onclick, attivo = true) => el('button', { type: 'button', class: 'piccolo', title: etichetta, 'aria-label': etichetta, disabled: !attivo, onclick }, testo);
+        const immagine = immagineVista(urlVariante(img, q, chiave), descriviVariante(img, q, chiave));
+        immagine.draggable = false;
+        const li = el('li', { class: 'variante', draggable: voci.length > 1 ? 'true' : 'false' },
+          el('button', { type: 'button', class: 'scegli', draggable: 'false', 'aria-pressed': String(scelta.q === q && scelta.chiave === chiave), title: descriviVariante(img, q, chiave), onclick: () => { scelta = { q, chiave }; disegnaColonne(); disegnaGrande(); } },
+            immagine,
+            el('span', { class: 't-didascalia' }, n === 0 ? `★ ${t('archivio.predefinita')}` : `${n + 1}. ${descriviVariante(img, q, chiave)}`)),
+          voci.length > 1 ? el('div', { class: 'azioni-variante' },
+            voci.length > 1 ? el('span', { class: 'maniglia t-didascalia', title: t('archivio.trascina'), 'aria-hidden': 'true' }, '⠿') : null,
+            piccolo('↑', t('archivio.su'), () => sposta(q, n, n - 1), n > 0),
+            piccolo('↓', t('archivio.giu'), () => sposta(q, n, n + 1), n < voci.length - 1),
+            n > 0 ? piccolo('★', t('archivio.rendi_predefinita'), () => sposta(q, n, 0)) : null,
+            piccolo('×', t('archivio.togli_variante'), () => {
+              ord[q] = voci.filter((k) => k !== chiave);
+              if (scelta.q === q && scelta.chiave === chiave) scelta = { q, chiave: ord[q][0] };
+              disegnaColonne(); disegnaGrande(); segna();
+            })) : null);
+        // trascinamento: una linea arancione mostra dove cadrà la variante
+        li.addEventListener('dragstart', (e) => { trascinata = n; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', chiave); li.classList.add('trascinata'); });
+        li.addEventListener('dragend', () => { li.classList.remove('trascinata'); togliLinee(); trascinata = null; });
+        li.addEventListener('dragover', (e) => {
+          if (trascinata == null) return;
+          e.preventDefault();
+          const sotto = e.clientY > li.getBoundingClientRect().top + li.offsetHeight / 2;
+          togliLinee();
+          li.classList.add(sotto ? 'linea-sotto' : 'linea-sopra');
+        });
         li.addEventListener('drop', (e) => {
           e.preventDefault();
-          if (trascinata == null || trascinata === n) return;
-          const nuove = [...voci];
-          const [x] = nuove.splice(trascinata, 1);
-          nuove.splice(n, 0, x);
-          ord[q] = nuove; trascinata = null;
-          disegnaColonne(); segna();
+          if (trascinata == null) return;
+          const sotto = li.classList.contains('linea-sotto');
+          let a = n + (sotto ? 1 : 0);
+          if (trascinata < a) a -= 1;
+          const da = trascinata; trascinata = null; togliLinee();
+          sposta(q, da, a);
         });
         return li;
       }));
+      const modifica = el('button', { type: 'button', onclick: () => apriElaborazione(q) }, t('archivio.modifica'));
+      modifiche.push(modifica);
       return el('section', { class: 'colonna-variante' },
         el('button', { type: 'button', class: 'quadrante-testa', 'aria-pressed': String(scelta.q === q), onclick: () => { scelta = { q, chiave: voci[0] ?? 'principale' }; disegnaColonne(); disegnaGrande(); } }, nomeQ(q)),
-        voci.length ? elenco : null);
-    }));
+        voci.length ? elenco : null,
+        modifica);
+    }));    segna();
   }
 
   function disegnaMiniature() {
@@ -249,7 +279,7 @@ export async function apriSchedaModifica(dialogo, { uid, immagine, quadrante, ca
   // ------------------------------------------------ elaborazione grafica in una finestra
   const finestra = el('dialog', { class: 'finestra-elaborazione' });
   dialogo.after(finestra);
-  elaborazione.addEventListener('click', async () => {
+  async function apriElaborazione(q) {
     if (cambiato()) return;
     const voce = o().immagini.find((i) => i.id === img);
     const [{ creaEditor }, { caricaMaster, salvaTassonomie }] = await Promise.all([import('/tassonomie/editor.js'), import('/tassonomie/salva.js')]);
@@ -259,7 +289,7 @@ export async function apriSchedaModifica(dialogo, { uid, immagine, quadrante, ca
     const annulla = el('button', { type: 'button' }, t('app.annulla'));
     const ok = el('button', { type: 'button', class: 'primario' }, t('archivio.salva_elaborazione'));
     finestra.replaceChildren(
-      el('header', {}, el('h2', { class: 't-sottotitolo' }, `${t('archivio.modifica_elaborazione')} · ${o().codice} · ${img}`)),
+      el('header', {}, el('h2', { class: 't-sottotitolo' }, `${nomeQ(q)} · ${o().codice} · ${img}`)),
       corpo,
       el('footer', {}, barra, statoE, annulla, ok));
     finestra.showModal();
@@ -269,6 +299,10 @@ export async function apriSchedaModifica(dialogo, { uid, immagine, quadrante, ca
     finestra.oncancel = (e) => { e.preventDefault(); chiudi(); };
     try {
       ed = await creaEditor(corpo, { ricetta: dati.tassonomie?.[img] ?? undefined });
+      // si vede solo il quadrante della colonna: gli altri restano come sono (si ricalcolano uguali)
+      corpo.classList.add('solo-quadrante');
+      corpo.querySelectorAll('.quadrante').forEach((a) => { a.hidden = a.dataset.quadrante !== q; });
+      corpo.querySelector('.schede-lavoro').hidden = true;
       await ed.carica(await caricaMaster(o(), voce));
     } catch (e) { statoE.textContent = `⚠ ${e.message}`; }
     ok.onclick = async () => {
@@ -277,7 +311,7 @@ export async function apriSchedaModifica(dialogo, { uid, immagine, quadrante, ca
         dati = await salvaTassonomie(o(), voce, ed, (x) => (barra.value = x));
         chiudi();
         azzera();
-        scelta = { q: scelta.q, chiave: 'principale' };
+        scelta = { q, chiave: 'principale' };
         disegnaTutto();
         stato.textContent = t('archivio.elaborazione_salvata');
         onSalvato?.();
@@ -285,7 +319,7 @@ export async function apriSchedaModifica(dialogo, { uid, immagine, quadrante, ca
         statoE.textContent = `⚠ ${e.message}`; ok.disabled = annulla.disabled = false; barra.hidden = true;
       }
     };
-  });
+  }
 
   // ------------------------------------------------ apertura e chiusura
   const chiudiScheda = async () => {
@@ -301,7 +335,7 @@ export async function apriSchedaModifica(dialogo, { uid, immagine, quadrante, ca
       el('div', {}, codiceP, titoloH),
       el('button', { type: 'button', onclick: chiudiScheda, 'aria-label': t('archivio.chiudi') }, '×')),
     el('div', { class: 'corpo-scheda' },
-      el('div', { class: 'immagini-scheda' }, grande, colonne, miniature, el('div', { class: 'riga' }, elaborazione)),
+      el('div', { class: 'immagini-scheda' }, grande, colonne, miniature),
       datiBox),
     el('footer', { class: 'piede-scheda' },
       el('a', { class: 'pulsante', href: `/api/oggetti/${uid}/zip`, download: '', title: t('archivio.scarica_zip_aiuto') }, t('archivio.scarica_zip')),

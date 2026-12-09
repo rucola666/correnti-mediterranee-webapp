@@ -1,8 +1,8 @@
 {
   "formato": "cm-campi/1",
   "campi": {
-    "soggetto":     { "etichetta": "Soggetto",     "livelli": ["oggetto", "immagine"], "iniziale": true },
-    "inquadratura": { "etichetta": "Inquadratura", "livelli": ["immagine"], "voci_suggerite": ["figura intera", "dettaglio", "retro", "fronte", "particolare"], "iniziale": true },
-    "evoca":        { "etichetta": "Evoca",        "livelli": ["oggetto", "immagine"], "iniziale": true }
+    "soggetti": { "etichetta": "Soggetti", "livelli": ["oggetto", "immagine"], "iniziale": true },
+    "tema":     { "etichetta": "Tema",     "livelli": ["oggetto", "immagine"], "iniziale": true },
+    "evoca":    { "etichetta": "Evoca",    "livelli": ["oggetto", "immagine"], "iniziale": true }
   }
 }

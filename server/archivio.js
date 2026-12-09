@@ -36,6 +36,7 @@ export async function preparaArchivio(radice) {
   const iniziali = await leggiJson(path.join(RADICE_REPO, 'shared/schema/campi-iniziali.json'));
   const attuali = await leggiJson(p.campi, { formato: 'cm-campi/1', campi: {} });
   let cambiato = !(await esiste(p.campi));
+  if (await migraCampiBase(p, attuali)) cambiato = true;
   for (const [k, v] of Object.entries(iniziali.campi)) {
     // un campo iniziale cancellato dai partecipanti non si rimette
     if (!attuali.campi[k] && !attuali.cancellati?.includes(k)) { attuali.campi[k] = v; cambiato = true; }
@@ -43,6 +44,48 @@ export async function preparaArchivio(radice) {
   schemaCampi.parse(attuali);
   if (cambiato) await scriviJson(p.campi, attuali);
   return p;
+}
+
+/**
+ * Campi di base di dicembre 2026 (scelta di Rocco): Soggetti, Tema, Evoca.
+ * - "soggetto" diventa "soggetti" anche nei tag di ogni oggetto e immagine (voci unite);
+ * - "inquadratura" non è più di base: se qualcuno l'ha usata resta come campo normale, altrimenti sparisce.
+ * Si fa una volta sola per archivio (segno in campi.migrazioni).
+ */
+const MIGRAZIONE_CAMPI = 'campi-base-2026-12';
+export async function migraCampiBase(p, campi) {
+  if (campi.migrazioni?.includes(MIGRAZIONE_CAMPI)) return false;
+  const oggetti = [];
+  for (const nome of await fs.readdir(p.registrati).catch(() => [])) {
+    const f = path.join(p.registrati, nome, 'aggiunti.json');
+    const a = await leggiJson(f, null).catch(() => null);
+    if (a) oggetti.push({ f, a });
+  }
+  const blocchi = (a) => [a.oggetto, ...Object.values(a.immagini ?? {})].filter(Boolean);
+  const unisci = (x, y) => [...new Set([...(x ?? []), ...(y ?? [])])];
+
+  if (campi.campi.soggetto?.iniziale) {
+    const vecchio = campi.campi.soggetto;
+    delete campi.campi.soggetto;
+    const nuovo = campi.campi.soggetti ?? { etichetta: 'Soggetti', livelli: [], iniziale: true };
+    nuovo.livelli = unisci(nuovo.livelli, vecchio.livelli);
+    nuovo.iniziale = true;
+    if (vecchio.voci_usate || nuovo.voci_usate) nuovo.voci_usate = unisci(nuovo.voci_usate, vecchio.voci_usate).sort((a, b) => a.localeCompare(b, 'it'));
+    campi.campi.soggetti = nuovo;
+    for (const { f, a } of oggetti) {
+      let tocca = false;
+      for (const b of blocchi(a)) if (b.soggetto) { b.soggetti = unisci(b.soggetti, b.soggetto); delete b.soggetto; tocca = true; }
+      for (const r of a.rimossi ?? []) if (r.campo === 'soggetto') { r.campo = 'soggetti'; tocca = true; }
+      if (tocca) await scriviJson(f, a);
+    }
+  }
+  if (campi.campi.inquadratura?.iniziale) {
+    const usata = oggetti.some(({ a }) => blocchi(a).some((b) => b.inquadratura?.length));
+    if (usata) delete campi.campi.inquadratura.iniziale;
+    else delete campi.campi.inquadratura;
+  }
+  campi.migrazioni = [...(campi.migrazioni ?? []), MIGRAZIONE_CAMPI];
+  return true;
 }
 
 async function esiste(f) {

@@ -20,7 +20,7 @@ const chiama = async (m, p, b) => {
 
 test('prepara l\'archivio con cartelle, impostazioni e campi iniziali', () => {
   const campi = JSON.parse(readFileSync(path.join(dir, 'campi.json'), 'utf8'));
-  assert.deepEqual(Object.keys(campi.campi), ['soggetto', 'inquadratura', 'evoca']);
+  assert.deepEqual(Object.keys(campi.campi), ['soggetti', 'tema', 'evoca']);
   const imp = JSON.parse(readFileSync(path.join(dir, 'impostazioni.json'), 'utf8'));
   assert.equal(imp.archivista, null);
 });

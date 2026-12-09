@@ -74,7 +74,7 @@ test('export: niente originali, GPS, registro o percorsi locali; esclusi elencat
   const a = JSON.parse(readFileSync(path.join(sito, 'archivio.json')));
   assert.deepEqual(a.oggetti.map((x) => x.uid), [pronto]);
   assert.equal(a.viste[0].vista.titolo, 'Ventagli');
-  assert.ok(a.campi.soggetto.etichetta);
+  assert.ok(a.campi.soggetti.etichetta);
   assert.ok(existsSync(path.join(sito, 'viste', `${a.viste[0].nome}.json`)));
   // l'anteprima servita dalla webapp
   const h = await fetch(`${base}/sito-anteprima/archivio.json`);

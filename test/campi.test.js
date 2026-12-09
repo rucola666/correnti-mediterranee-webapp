@@ -61,3 +61,28 @@ test('un campo iniziale cancellato non ricompare al riavvio; se si riusa, torna'
   assert.ok(campi.campi.evoca);
   assert.deepEqual(campi.cancellati, []);
 });
+
+test('archivio di prima: "soggetto" diventa "soggetti" ovunque, inquadratura usata resta come campo normale', async () => {
+  const { migraCampiBase, percorsiArchivio } = await import('../server/archivio.js');
+  const { mkdirSync, writeFileSync } = await import('node:fs');
+  const radice = mkdtempSync(path.join(tmpdir(), 'cm-migra-'));
+  try {
+    const p = percorsiArchivio(radice);
+    mkdirSync(path.join(p.registrati, 'X'), { recursive: true });
+    writeFileSync(path.join(p.registrati, 'X', 'aggiunti.json'), JSON.stringify({ formato: 'cm-aggiunti/1', oggetto: { soggetto: ['cane'], soggetti: ['gatto'] }, immagini: { img01: { soggetto: ['vaso'], inquadratura: ['retro'] } }, rimossi: [{ dove: 'oggetto', campo: 'soggetto', voce: 'topo', il: '2026-01-01', da: 'A' }] }));
+    const campi = { formato: 'cm-campi/1', campi: {
+      soggetto: { etichetta: 'Soggetto', livelli: ['oggetto', 'immagine'], iniziale: true, voci_usate: ['cane', 'vaso'] },
+      inquadratura: { etichetta: 'Inquadratura', livelli: ['immagine'], iniziale: true },
+      evoca: { etichetta: 'Evoca', livelli: ['oggetto'], iniziale: true },
+    } };
+    assert.equal(await migraCampiBase(p, campi), true);
+    assert.deepEqual(Object.keys(campi.campi).sort(), ['evoca', 'inquadratura', 'soggetti']);
+    assert.equal(campi.campi.inquadratura.iniziale, undefined);
+    assert.deepEqual(campi.campi.soggetti.voci_usate, ['cane', 'vaso']);
+    const a = JSON.parse(readFileSync(path.join(p.registrati, 'X', 'aggiunti.json'), 'utf8'));
+    assert.deepEqual(a.oggetto, { soggetti: ['gatto', 'cane'] });
+    assert.deepEqual(a.immagini.img01, { inquadratura: ['retro'], soggetti: ['vaso'] });
+    assert.equal(a.rimossi[0].campo, 'soggetti');
+    assert.equal(await migraCampiBase(p, campi), false); // una volta sola
+  } finally { rmSync(radice, { recursive: true, force: true }); }
+});

@@ -9,7 +9,7 @@
 
 import { intestazione, t, $, el, api, conferma } from '/comune.js';
 import { titoloValido } from '/shared/schema/schema.js';
-import { bloccoTag as creaBloccoTag } from '/tag.js';
+import { bloccoTag as creaBloccoTag, cancellaCampoGlobale } from '/tag.js';
 import { creaEditor } from '/tassonomie/editor.js';
 import { caricaMaster, salvaTassonomie } from '/tassonomie/salva.js';
 import { creaSelettore } from '/ritaglia/selettore.js';
@@ -773,12 +773,26 @@ async function passoD(dati) {
   const salvaPresto = () => {
     clearTimeout(timer);
     timer = setTimeout(async () => {
-      try { aggiorna(dati, await api('PUT', `/oggetti/${o.uid}/aggiunti`, { oggetto: agg.oggetto, immagini: agg.immagini, passo: 'd' })); stato.textContent = t('registra.salvato_auto'); }
+      try {
+        aggiorna(dati, await api('PUT', `/oggetti/${o.uid}/aggiunti`, { oggetto: agg.oggetto, immagini: agg.immagini, passo: 'd' }));
+        // i campi nuovi salvati ora sono nel catalogo: la loro × passa alla cancellazione globale
+        const salvati = (await api('GET', '/campi')).campi;
+        for (const k of Object.keys(campi)) if (campi[k].solo_qui && salvati[k]) delete campi[k].solo_qui;
+        stato.textContent = t('registra.salvato_auto');
+      }
       catch (e) { stato.textContent = `⚠ ${e.message}`; }
     }, 500);
   };
 
-  const bloccoTag = (blocco, livello) => creaBloccoTag(campi, blocco, livello, salvaPresto);
+  // × su un campo del catalogo: prima si salvano i tag in sospeso, poi la cancellazione globale (con avviso)
+  const cancellaCampo = async (c) => {
+    clearTimeout(timer);
+    try {
+      await api('PUT', `/oggetti/${o.uid}/aggiunti`, { oggetto: agg.oggetto, immagini: agg.immagini, passo: 'd' });
+      if (await cancellaCampoGlobale(campi, c)) mostraOggetto(o.uid, 'd');
+    } catch (e) { stato.textContent = `⚠ ${e.message}`; }
+  };
+  const bloccoTag = (blocco, livello) => creaBloccoTag(campi, blocco, livello, salvaPresto, cancellaCampo);
 
   const copertina = (id) => `/file/${o.uid}/web/${id}/${quadranteValido(o.copertina?.quadrante ?? 'silhouette-piena')}.webp?r=${o.revisione}`;
 

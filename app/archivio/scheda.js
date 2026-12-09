@@ -6,7 +6,7 @@
 import { t, el, api, conferma } from '/comune.js';
 import { titoloValido } from '/shared/schema/schema.js';
 import { QUADRANTI, fileVariante, migraRicetta } from '/shared/tassonomie/ricette.js';
-import { bloccoTag } from '/tag.js';
+import { bloccoTag, cancellaCampoGlobale } from '/tag.js';
 
 for (const href of ['/tag.css', '/tassonomie/tassonomie.css']) {
   if (!document.querySelector(`link[href="${href}"]`)) document.head.append(el('link', { rel: 'stylesheet', href }));
@@ -240,17 +240,8 @@ export async function apriSchedaModifica(dialogo, { uid, immagine, quadrante, ca
   async function cancellaCampo(c) {
     if (cambiato()) { stato.textContent = `⚠ ${t('archivio.prima_salva')}`; return; }
     const nome = campi[c]?.etichetta ?? c;
-    let n = null;
-    try { n = (await api('GET', `/campi/${encodeURIComponent(c)}/uso`)).oggetti; } catch { /* il numero è solo un'informazione */ }
-    const ok = await conferma({
-      titolo: t('tag.cancella_titolo').replace('{campo}', nome),
-      testo: `${t('tag.cancella_testo')}${n == null ? '' : ` ${n === 0 ? t('tag.cancella_uso_0') : n === 1 ? t('tag.cancella_uso_1') : t('tag.cancella_uso').replace('{n}', n)}`}`,
-      si: t('tag.cancella_si'),
-    });
-    if (!ok) return;
     try {
-      await api('DELETE', `/campi/${encodeURIComponent(c)}`);
-      delete campi[c];
+      if (!(await cancellaCampoGlobale(campi, c))) return;
       dati = await api('GET', `/oggetti/${uid}`);
       azzera();
       disegnaTutto();
@@ -298,6 +289,10 @@ export async function apriSchedaModifica(dialogo, { uid, immagine, quadrante, ca
         }
       }
       dati = await api('GET', `/oggetti/${uid}`);
+      // i campi nuovi ora sono nel catalogo: si aggiornano (e perdono il segno "solo qui")
+      const nuovi = (await api('GET', '/campi')).campi;
+      for (const k of Object.keys(campi)) if (!nuovi[k]) delete campi[k];
+      Object.assign(campi, nuovi);
       azzera();
       scelta = { q: scelta.q, chiave: 'principale' };
       disegnaTutto();

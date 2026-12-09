@@ -512,6 +512,7 @@
     "cancella_si": "Sì, cancella da tutto il catalogo",
     "cancellato": "Campo «{campo}» cancellato da tutto il catalogo",
     "cancella_uso_1": "Oggi lo usa 1 oggetto.",
-    "cancella_uso_0": "Oggi non lo usa nessun oggetto."
+    "cancella_uso_0": "Oggi non lo usa nessun oggetto.",
+    "togli_campo": "Togli questo campo nuovo"
   }
 }

@@ -22,6 +22,8 @@ function nativiCompatti(n) {
     datazione: dz ? pulito({ valore: dz.valore, da: dz.da, a: dz.a }) : null,
     periodo: val(d.periodo),
     cultura: val(d.cultura),
+    luogo_rinvenimento: val(d.luogo_rinvenimento),
+    luogo_conservazione: val(d.luogo_conservazione),
     luogo: val(d.luogo),
     soggetti_fonte: d.soggetti_fonte ?? [],
     materiali: n.artefatto?.materiali ?? [],

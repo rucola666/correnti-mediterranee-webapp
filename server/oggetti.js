@@ -4,6 +4,7 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { ulid } from 'ulid';
 import { percorsiArchivio, leggiImpostazioni, RADICE_REPO, APP_ID } from './archivio.js';
+import { completaLuoghi } from './luoghi.js';
 import { dentro, errore, leggiJson, scriviJson } from './fs-sicuro.js';
 import { analizzaCandidato, cartellaCandidato, archiviaCandidato } from './candidati.js';
 import sharp from 'sharp';
@@ -157,6 +158,7 @@ export async function registraCandidato(radice, richiesta) {
       ...(n.foto ? { foto: n.foto } : {}),
       immagini: immaginiNat,
     };
+    await completaLuoghi(nativi, dir); // rinvenimento, conservazione, cultura: dai metadati del candidato
     const oggetto = {
       formato: 'cm-oggetto/1', uid, uid_fusi: [], codice, codici_precedenti: [], tipo,
       tipo_confermato: false, tipo_proposto: p.tipo ?? null, titolo, stato: 'in-registrazione', passo: 'a', chiavi_fonte: p.chiavi_fonte ?? [],
@@ -261,6 +263,14 @@ export async function aggiornaNativi(radice, uid, patch) {
     }
     for (const blocco of ['descrizione', 'artefatto', 'foto']) {
       if (patch[blocco] !== undefined) { nativi[blocco] = unisci(nativi[blocco] ?? {}, patch[blocco]); modifiche.push(blocco); }
+    }
+    if (patch.descrizione) {
+      const d = nativi.descrizione;
+      // il ruolo detto dal catalogo non vale più per un luogo riscritto a mano
+      for (const k of ['luogo_rinvenimento', 'luogo_conservazione']) if (d[k]?.origine === 'utente') delete d[k].ruolo;
+      // il vecchio "luogo" senza ruolo si toglie quando è stato riportato in uno dei due campi nuovi
+      const vecchio = d.luogo?.valore;
+      if (vecchio && ['luogo_rinvenimento', 'luogo_conservazione'].some((k) => String(d[k]?.valore ?? '').includes(vecchio))) delete d.luogo;
     }
     if (patch.fonte) {
       const { diritti_immagini, nome } = patch.fonte;

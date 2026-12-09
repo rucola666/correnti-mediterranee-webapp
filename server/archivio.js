@@ -6,6 +6,7 @@ import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { leggiJson, scriviJson, errore } from './fs-sicuro.js';
 import { impostazioni as schemaImpostazioni, campi as schemaCampi, SIGLA_RE } from '../shared/schema/schema.js';
+import { migraLuoghi } from './luoghi.js';
 import { siglaArchivista } from '../shared/schema/codice.js';
 
 export const RADICE_REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -39,6 +40,7 @@ export async function preparaArchivio(radice) {
   const attuali = await leggiJson(p.campi, { formato: 'cm-campi/1', campi: {} });
   let cambiato = !(await esiste(p.campi));
   if (await migraCampiBase(p, attuali)) cambiato = true;
+  if (await migraLuoghi(p, attuali)) cambiato = true;
   for (const [k, v] of Object.entries(iniziali.campi)) {
     // un campo iniziale cancellato dai partecipanti non si rimette
     if (!attuali.campi[k] && !attuali.cancellati?.includes(k)) { attuali.campi[k] = v; cambiato = true; }

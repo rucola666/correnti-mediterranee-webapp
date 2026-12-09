@@ -4,6 +4,7 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { zipSync, unzipSync } from 'fflate';
 import { percorsiArchivio, leggiImpostazioni } from './archivio.js';
+import { dividiLuogo } from './luoghi.js';
 import { leggiJson, scriviJson, errore, dentro } from './fs-sicuro.js';
 import { inFila, trovaCartella, leggiOggetto, salvaOggetto, registro, aggiornaVocabolario } from './oggetti.js';
 import { cartellaCandidato, archiviaCandidato } from './candidati.js';
@@ -20,6 +21,7 @@ export async function leggiCartella(dir) {
   const [oggetto, nativi, aggiunti] = await Promise.all(['oggetto', 'nativi', 'aggiunti'].map((f) => leggiJson(path.join(dir, `${f}.json`), null)));
   if (!oggetto?.uid) throw errore(400, 'Nella cartella manca oggetto.json');
   schemaOggetto.parse(oggetto);
+  dividiLuogo(nativi?.descrizione); // cartelle fatte prima dei campi rinvenimento/conservazione
   const ricette = {};
   for (const i of oggetto.immagini) ricette[i.id] = await leggiJson(path.join(dir, 'tassonomie', i.id, 'ricette.json'), null).catch(() => null);
   const righe = (await fs.readFile(path.join(dir, 'registro.jsonl'), 'utf8').catch(() => '')).split('\n').filter(Boolean);
@@ -55,7 +57,8 @@ export async function riconosci(radice, oggetto) {
 // ---------------------------------------------------------------- conflitti sui nativi (§6.3)
 
 const CAMPI_TESTO = [
-  ['descrizione.tipologia', 'Tipologia'], ['descrizione.descrizione', 'Descrizione'], ['descrizione.datazione', 'Datazione'], ['descrizione.luogo', 'Luogo'],
+  ['descrizione.tipologia', 'Tipologia'], ['descrizione.descrizione', 'Descrizione'], ['descrizione.datazione', 'Datazione'], 
+  ['descrizione.luogo_rinvenimento', 'Luogo di rinvenimento'], ['descrizione.luogo_conservazione', 'Luogo di conservazione'], ['descrizione.cultura', 'Cultura di origine'], ['descrizione.luogo', 'Luogo'],
   ['foto.fotografo', 'Fotografo'], ['foto.supporto', 'Supporto'], ['foto.tecnica', 'Tecnica fotografica'], ['foto.luogo_ripresa', 'Luogo di ripresa'],
   ['artefatto.dimensioni.testo', 'Dimensioni'], ['fonte.diritti_immagini', 'Diritti delle immagini'],
 ];
@@ -363,6 +366,7 @@ export async function importaCartella(radice, dirLoro, loro, chi) {
   if (await esiste(path.join(reg, nome))) nome = `${nome}-${loro.oggetto.uid.slice(-4).toLowerCase()}`;
   const dest = path.join(reg, nome);
   await fs.cp(dirLoro, dest, { recursive: true, filter: (f) => !path.basename(f).startsWith('.') || f === dirLoro });
+  await scriviJson(path.join(dest, 'nativi.json'), loro.nativi);
   await registro(dest, { da: chi, azione: 'importa', rev: loro.oggetto.revisione });
   await aggiornaVocabolario(radice, loro.aggiunti);
   return loro.oggetto.uid;

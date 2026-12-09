@@ -10,6 +10,7 @@
 import { intestazione, t, $, el, api, conferma } from '/comune.js';
 import { titoloValido } from '/shared/schema/schema.js';
 import { bloccoTag as creaBloccoTag, cancellaCampoGlobale } from '/tag.js';
+import { CAMPI_LUOGO, origineLuogo } from '/luoghi.js';
 import { creaEditor } from '/tassonomie/editor.js';
 import { caricaMaster, salvaTassonomie } from '/tassonomie/salva.js';
 import { creaSelettore } from '/ritaglia/selettore.js';
@@ -487,7 +488,10 @@ async function passoB(dati) {
     el('summary', { class: 't-testo t-evidenza' }, t('registra.altri_dati')),
     el('div', { class: 'campo' }, el('span', { class: 'etichetta' }, el('label', { for: 'datazione', class: 't-didascalia' }, t('registra.datazione')), origineDatazione),
       el('input', { type: 'text', id: 'datazione', value: d.datazione?.valore ?? '' })),
-    testo('luogo', t('registra.luogo'), d.luogo?.valore),
+    ...CAMPI_LUOGO.map((k) => el('div', { class: 'campo' },
+      el('span', { class: 'etichetta' }, el('label', { for: k, class: 't-didascalia' }, t(`registra.${k}`)), el('span', { class: 't-didascalia' }, origineLuogo(d[k]))),
+      el('input', { type: 'text', id: k, value: d[k]?.valore ?? '' }))),
+    d.luogo?.valore ? el('p', { class: 't-didascalia' }, t('registra.luogo_da_assegnare').replace('{luogo}', d.luogo.valore)) : null,
     area('descrizione', t('registra.descrizione'), d.descrizione?.valore),
     area('autori', t('registra.autori'), (d.autori ?? []).map((a) => a.nome).join('\n')),
     bloccoA, bloccoF);
@@ -536,7 +540,7 @@ async function passoB(dati) {
       tipo, titolo: titolo.value, link: link.value.trim(), passo: 'b',
       descrizione: {
         ...(datazione !== (nd.datazione?.valore ?? '') ? { datazione: datazione ? { valore: datazione, da: anni[0] ?? null, a: anni.at(-1) ?? null, origine: 'utente' } : null } : {}),
-        ...(val('luogo') !== (nd.luogo?.valore ?? '') ? { luogo: val('luogo') ? { valore: val('luogo'), origine: 'utente' } : null } : {}),
+        ...Object.fromEntries(CAMPI_LUOGO.filter((k) => val(k) !== (nd[k]?.valore ?? '')).map((k) => [k, val(k) ? { valore: val(k), origine: 'utente' } : null])),
         ...(val('descrizione') !== (nd.descrizione?.valore ?? '') ? { descrizione: val('descrizione') ? { valore: val('descrizione'), origine: 'utente' } : null } : {}),
         ...(val('autori') !== (nd.autori ?? []).map((a) => a.nome).join('\n') ? { autori: lista(val('autori'), '\n').map((nome) => ({ nome })) } : {}),
       },
@@ -745,7 +749,7 @@ function riepilogo(dati) {
     [t('registra.riep_tipo'), o.tipo_confermato ? t(`registra.tipo_${o.tipo.slice(-1)}`) : null],
     [t('registra.riep_fonte'), n.fonte?.url ? el('a', { href: n.fonte.url, target: '_blank', rel: 'noopener' }, n.fonte.nome ?? n.fonte.url) : n.fonte?.nome],
     [t('registra.datazione'), d.datazione?.valore],
-    [t('registra.luogo'), d.luogo?.valore],
+    ...CAMPI_LUOGO.map((k) => [t(`registra.${k}`), d[k]?.valore]),
     [t('registra.riep_autori'), (d.autori ?? []).map((a) => a.nome).join(', ')],
     [t('registra.riep_materiali'), [...(n.artefatto?.materiali ?? []), ...(n.artefatto?.tecniche ?? [])].join(', ')],
     [t('registra.dimensioni'), n.artefatto?.dimensioni?.testo],

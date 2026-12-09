@@ -73,7 +73,9 @@ const descrizione = z.looseObject({
   datazione: datazione.nullable().optional(),
   periodo: z.any().optional(),
   cultura: z.any().optional(),
-  luogo: luogo.nullable().optional(),
+  luogo_rinvenimento: luogo.nullable().optional(),
+  luogo_conservazione: luogo.nullable().optional(),
+  luogo: luogo.nullable().optional(), // prima di dicembre 2026; resta solo se scritto a mano e ancora da assegnare
   soggetti_fonte: z.array(testo).optional(),
   iconclass: z.array(testo).optional(),
   notizie_storiche: testo.nullable().optional(),

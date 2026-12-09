@@ -606,8 +606,9 @@ La posizione è un dato personale: una foto scattata a casa dice dove abita il p
     "autori": [ { "nome": "Cecioni Adriano", "date": "1836-1886", "ruolo": "autore", "uri": "https://w3id.org/arco/resource/Agent/77f9…" } ],
     "datazione": { "valore": "1884-1886", "da": 1884, "a": 1886, "origine": "catalogo" },
     "periodo": null,
-    "cultura": null,
-    "luogo": { "valore": "Firenze (FI)", "ruolo": "conservazione", "origine": "catalogo" },
+    "cultura": null,                    // cultura di origine (ICCD: ambito culturale, solo nel PDF)
+    "luogo_rinvenimento": null,         // ruolo "provenienza" se il catalogo non dice che è un rinvenimento
+    "luogo_conservazione": { "valore": "Firenze (FI)", "origine": "catalogo" },
     "soggetti_fonte": [ "bambino con cane", "Incontro per le scale" ],   // NATIVI, non sono tag!
     "iconclass": [ "31 D 11 22 1 (+5)", "33 A 13", "41 A 34 B 11" ],
     "notizie_storiche": "Il modello in gesso …",
@@ -667,7 +668,7 @@ La posizione è un dato personale: una foto scattata a casa dice dove abita il p
 | `authors[]` | `descrizione.autori[]` (ObjA) o `foto.fotografo` (ObjF) | Separare nome e date: "Cecioni Adriano (1836/ 1886)" |
 | `creator` | `autori[].uri` | È un URI, non un nome |
 | `date` | `descrizione.datazione` | Formati eterogenei: "1884-1886", "ca 1944/00/00-ca 1944/00/00", "post 1975-ante 1990", "1950/01/01-1969/12/31". Conservare il testo, estrarre `da`/`a` in anni |
-| `coverage` | `descrizione.luogo` (ruolo: conservazione) | Ripulire " (BZ)" senza città |
+| `coverage` | nel candidato `descrizione.luogo` (ruolo: conservazione); alla registrazione diventa `descrizione.luogo_conservazione` | Ripulire " (BZ)" senza città |
 | `materialAndTechnique` | `artefatto.materia_tecnica_testo` + split su "/" in `materiali`/`tecniche`; per ObjF → `foto.tecnica` | |
 | `description` | `descrizione.descrizione` | Spesso vuota |
 | `subject[]` | `descrizione.soggetti_fonte` | Separare su " ; " e ", " (es. "veduta ; Jäger ; cane, Jäger mit Jagdhund…": la parte dopo l'ultima virgola è una didascalia → `descrizione`) |

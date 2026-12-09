@@ -7,6 +7,7 @@ import { t, el, api, conferma } from '/comune.js';
 import { titoloValido } from '/shared/schema/schema.js';
 import { QUADRANTI, fileVariante, migraRicetta } from '/shared/tassonomie/ricette.js';
 import { bloccoTag, cancellaCampoGlobale } from '/tag.js';
+import { CAMPI_LUOGO, origineLuogo } from '/luoghi.js';
 
 for (const href of ['/tag.css', '/tassonomie/tassonomie.css']) {
   if (!document.querySelector(`link[href="${href}"]`)) document.head.append(el('link', { rel: 'stylesheet', href }));
@@ -28,7 +29,7 @@ function moduloDa(n, o) {
     titolo: o.titolo ?? '',
     link: n.fonte?.url ?? '',
     datazione: d.datazione?.valore ?? '',
-    luogo: d.luogo?.valore ?? '',
+    ...Object.fromEntries(CAMPI_LUOGO.map((k) => [k, d[k]?.valore ?? ''])),
     descrizione: d.descrizione?.valore ?? '',
     autori: (d.autori ?? []).map((a) => a.nome).join('\n'),
     materiali: (n.artefatto?.materiali ?? []).join(', '),
@@ -222,7 +223,8 @@ export async function apriSchedaModifica(dialogo, { uid, immagine, quadrante, ca
         campoTesto('titolo', t('registra.campo_titolo')),
         campoTesto('link', t('registra.campo_link')),
         campoTesto('datazione', t('registra.datazione')),
-        campoTesto('luogo', t('registra.luogo')),
+        ...CAMPI_LUOGO.map((k) => campoTesto(k, t(`registra.${k}`), { aiuto: n.descrizione?.[k]?.ruolo === 'provenienza' ? origineLuogo(n.descrizione[k]) : null })),
+        n.descrizione?.luogo?.valore ? el('p', { class: 't-didascalia' }, t('registra.luogo_da_assegnare').replace('{luogo}', n.descrizione.luogo.valore)) : null,
         campoTesto('descrizione', t('registra.descrizione'), { area: true }),
         campoTesto('autori', t('registra.autori'), { area: true, aiuto: t('archivio.uno_per_riga') }),
         ...(tipo === 'ObjA' ? [campoTesto('materiali', t('registra.materiali')), campoTesto('tecniche', t('registra.tecniche')), campoTesto('dimensioni', t('registra.dimensioni'))] : []),
@@ -262,7 +264,7 @@ export async function apriSchedaModifica(dialogo, { uid, immagine, quadrante, ca
       const anni = m.datazione.match(/\d{3,4}/g)?.map(Number) ?? [];
       descr.datazione = m.datazione.trim() ? { valore: m.datazione.trim(), da: anni[0] ?? null, a: anni.at(-1) ?? null, origine: 'utente' } : null;
     }
-    for (const k of ['luogo', 'descrizione']) if (m[k] !== p[k]) descr[k] = m[k].trim() ? { valore: m[k].trim(), origine: 'utente' } : null;
+    for (const k of [...CAMPI_LUOGO, 'descrizione']) if (m[k] !== p[k]) descr[k] = m[k].trim() ? { valore: m[k].trim(), origine: 'utente' } : null;
     if (m.autori !== p.autori) descr.autori = lista(m.autori, '\n').map((nome) => ({ nome }));
     if (Object.keys(descr).length) patch.descrizione = descr;
     if (['materiali', 'tecniche', 'dimensioni'].some((k) => m[k] !== p[k])) {

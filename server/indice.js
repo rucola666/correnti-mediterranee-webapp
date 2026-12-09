@@ -52,7 +52,8 @@ export async function indiceCartelle(dir) {
       const ni = n?.immagini?.find((x) => x.id === i.id) ?? {};
       immagini.push(pulito({
         id: i.id, ruolo: i.ruolo, derivata_da: i.derivata_da,
-        larghezza: ni.larghezza, altezza: ni.altezza, qualita: ni.qualita,
+        // proporzioni dell'immagine che si vede (quella finale, o il ritaglio), per impaginare le colonne
+        larghezza: i.uscita?.larghezza ?? i.inquadratura?.w ?? ni.larghezza, altezza: i.uscita?.altezza ?? i.inquadratura?.h ?? ni.altezza, qualita: ni.qualita,
         tassonomie: await esiste(path.join(cartella, 'web', i.id, `${QUADRANTI[0]}.webp`)),
         aggiunti: a?.immagini?.[i.id],
       }));

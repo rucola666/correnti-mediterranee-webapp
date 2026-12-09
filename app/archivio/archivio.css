@@ -10,13 +10,9 @@
 .barra-vista { padding-top: 12px; border-top: var(--bordo-sottile); }
 .barra-vista > .campo { flex: 0 1 auto; }
 .barra-vista > .campo.stretto { flex: 0 1 140px; }
-.barra-viste { padding-top: 12px; border-top: var(--bordo-sottile); }
-.barra-viste > .campo { flex: 0 1 240px; }
 .campo { display: grid; gap: 4px; }
 .controlli input[type="search"], .controlli select, .controlli input[type="text"] { width: 100%; }
 .controlli .riga, .scheda-oggetto .riga { display: flex; gap: 8px; flex-wrap: wrap; align-items: end; }
-.anni { display: flex; gap: 6px; align-items: center; }
-.anni input { width: 6.5em; }
 .pulsanti { display: flex; flex-wrap: wrap; gap: 4px; }
 .segmenti > button { min-height: 38px; padding: 4px 12px; white-space: nowrap; }
 
@@ -40,14 +36,13 @@
 .elemento .segnaposto { display: grid; place-items: center; text-align: center; padding: 8px; }
 .didascalia { display: grid; gap: 2px; min-width: 0; }
 .didascalia > span { overflow: hidden; text-overflow: ellipsis; }
-.marche { display: flex; flex-wrap: wrap; gap: 4px; }
 .marca { display: inline-block; padding: 0 6px; margin: 0 4px 4px 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* griglia: celle uguali con filetti (bozza: .griglia / .carta) */
-.risultati[data-layout="griglia"] .elementi { display: grid; align-items: stretch; grid-template-columns: repeat(var(--colonne, 6), minmax(0, 1fr)); gap: 0; border-top: var(--bordo); border-left: var(--bordo); }
-.risultati[data-layout="griglia"] .elemento { border: 0; border-right: var(--bordo); border-bottom: var(--bordo); border-radius: 0; padding: 10px; align-content: start; }
-.risultati[data-layout="griglia"] .elemento img, .risultati[data-layout="griglia"] .segnaposto { aspect-ratio: 1; }
-@media (max-width: 820px) { .risultati[data-layout="griglia"] .elementi { grid-template-columns: repeat(min(var(--colonne, 6), 3), minmax(0, 1fr)); } }
+/* griglia a cascata: colonne di pari larghezza, ogni immagine con la sua altezza, senza filetti */
+.cascata { display: grid; grid-template-columns: repeat(var(--colonne, 6), minmax(0, 1fr)); gap: 20px; align-items: start; }
+.cascata .colonna { display: grid; gap: 20px; align-content: start; min-width: 0; }
+.cascata .elemento { padding: 0; gap: 4px; }
+.cascata .elemento img, .cascata .segnaposto { aspect-ratio: var(--ar, 1); height: auto; }
 
 /* tavola e sequenza: stessa altezza, larghezza secondo le proporzioni dell'immagine */
 .risultati[data-layout="tavola"] .elementi, .risultati[data-layout="sequenza"] .elementi { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }

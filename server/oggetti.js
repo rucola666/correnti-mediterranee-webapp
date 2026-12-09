@@ -9,7 +9,7 @@ import { analizzaCandidato, cartellaCandidato, archiviaCandidato } from './candi
 import sharp from 'sharp';
 import { rileva, preparaMaster, preparaMasterInquadrato, salvaTassonomia, ESTENSIONI, sha256File, qualita, stampaMaxCm, LATO_MASTER } from './rilevamento.js';
 import { componiCodice, nomeCartella } from '../shared/schema/codice.js';
-import { migraRicetta, QUADRANTI_DISMESSI } from '../shared/tassonomie/ricette.js';
+import { migraRicetta, QUADRANTI_DISMESSI, prossimoIdVariante, fileVariante } from '../shared/tassonomie/ricette.js';
 import {
   oggetto as schemaOggetto, nativi as schemaNativi, aggiunti as schemaAggiunti, ricette as schemaRicette,
   campi as schemaCampi, mancantiPerRegistrare, mancantiPerPubblicare, titoloValido, QUADRANTI, TIPI,
@@ -314,7 +314,8 @@ export async function leggiGps(dir, oggetto) {
 /** Riceve un PNG di un quadrante (o la maschera) dal browser: grigi + trasparenza, anteprima web. */
 export async function riceviFileTassonomia(radice, uid, img, nome, buffer) {
   const ammessi = [...QUADRANTI.map((q) => `${q}.png`), 'maschera.png'];
-  if (!ammessi.includes(nome)) throw errore(400, 'File di tassonomia non previsto');
+  const variante = new RegExp(`^(${QUADRANTI.join('|')})--v\\d+\\.png$`);
+  if (!ammessi.includes(nome) && !variante.test(nome)) throw errore(400, 'File di tassonomia non previsto');
   return inFila(uid, async () => {
     const dir = await trovaCartella(radice, uid);
     const oggetto = await leggiJson(path.join(dir, 'oggetto.json'));
@@ -350,6 +351,19 @@ export async function salvaRicetta(radice, uid, img, ricetta) {
       if (q !== 'maschera') await fs.rename(path.join(arrivo, `${q}.webp`), path.join(dir, 'web', img, `${q}.webp`));
     }
     if (!r.sfondo.attivo) await fs.rm(path.join(dir, 'tassonomie', img, 'maschera.png'), { force: true });
+    // varianti: i file arrivati vanno al loro posto, quelli di varianti non più in ricetta si tolgono
+    const tenute = new Set();
+    for (const q of QUADRANTI) {
+      for (const a of r.quadranti[q].alternative ?? []) {
+        const f = fileVariante(q, a.id);
+        tenute.add(f);
+        if (await esiste(path.join(arrivo, `${f}.png`))) {
+          await fs.rename(path.join(arrivo, `${f}.png`), path.join(dir, 'tassonomie', img, `${f}.png`));
+          await fs.rename(path.join(arrivo, `${f}.webp`), path.join(dir, 'web', img, `${f}.webp`));
+        }
+      }
+    }
+    await togliVariantiOrfane(dir, img, tenute);
     for (const q of QUADRANTI_DISMESSI) {
       await fs.rm(path.join(dir, 'tassonomie', img, `${q}.png`), { force: true });
       await fs.rm(path.join(dir, 'web', img, `${q}.webp`), { force: true });
@@ -373,6 +387,69 @@ export async function salvaRicetta(radice, uid, img, ricetta) {
     if (tutte.every(Boolean) && 'abcd'.indexOf(oggetto.passo) < 2) oggetto.passo = 'c';
     dir = await salvaOggetto(radice, dir, oggetto, imp.archivista);
     await registro(dir, { da: imp.archivista, azione: 'tassonomia', immagine: img, preset: r.preset ?? null, rev: oggetto.revisione });
+    return leggiOggetto(radice, uid);
+  });
+}
+
+const esiste = (p) => fs.access(p).then(() => true, () => false);
+
+/** Toglie i file delle varianti (`<q>--vN`) che non sono in `tenute`. */
+async function togliVariantiOrfane(dir, img, tenute) {
+  for (const [sotto, est] of [['tassonomie', '.png'], ['web', '.webp']]) {
+    const d = path.join(dir, sotto, img);
+    for (const f of await fs.readdir(d).catch(() => [])) {
+      if (f.includes('--') && f.endsWith(est) && !tenute.has(f.slice(0, -est.length))) await fs.rm(path.join(d, f), { force: true });
+    }
+  }
+}
+
+/**
+ * Scheda dell'archivio: nuovo ordine delle varianti di un quadrante. `ordine` elenca 'principale' e
+ * gli id delle varianti; la prima diventa la predefinita (i suoi file prendono il posto di quelli del
+ * quadrante), quelle che mancano si tolgono. Non ricalcola nulla: sposta solo i file.
+ */
+export async function ordinaVarianti(radice, uid, img, q, ordine) {
+  if (!QUADRANTI.includes(q)) throw errore(400, 'Quadrante sconosciuto');
+  return inFila(uid, async () => {
+    let dir = await trovaCartella(radice, uid);
+    const imp = await leggiImpostazioni(radice);
+    const oggetto = await leggiJson(path.join(dir, 'oggetto.json'));
+    if (!oggetto.immagini.some((i) => i.id === img)) throw errore(404, 'Immagine non trovata');
+    const fileRicetta = path.join(dir, 'tassonomie', img, 'ricette.json');
+    const r = migraRicetta(await leggiJson(fileRicetta).catch(() => { throw errore(404, 'Questa immagine non ha ancora le tassonomie'); }));
+    const qd = r.quadranti[q];
+    const voci = [{ chiave: 'principale', motore: qd.motore, parametri: qd.parametri, ...(qd.inverti ? { inverti: true } : {}) },
+      ...(qd.alternative ?? []).map((a) => ({ ...a, chiave: a.id }))];
+    if (!Array.isArray(ordine) || !ordine.length || new Set(ordine).size !== ordine.length) throw errore(400, 'Ordine delle varianti non valido');
+    const nuove = ordine.map((k) => voci.find((v) => v.chiave === k) ?? (() => { throw errore(400, `Variante sconosciuta: ${k}`); })());
+    const tass = (f) => path.join(dir, 'tassonomie', img, `${f}.png`), web = (f) => path.join(dir, 'web', img, `${f}.webp`);
+
+    const prima = nuove[0];
+    if (prima.chiave !== 'principale') {
+      const f = fileVariante(q, prima.chiave);
+      if (!(await esiste(tass(f))) || !(await esiste(web(f)))) throw errore(409, 'Questa variante non ha ancora la sua immagine: apri l\'elaborazione grafica e salva, poi riprova');
+      const tieniPrincipale = ordine.includes('principale');
+      const vecchia = nuove.find((v) => v.chiave === 'principale');
+      if (tieniPrincipale) {
+        vecchia.id = prossimoIdVariante({ alternative: voci.filter((v) => v.chiave !== 'principale') });
+        await fs.rename(tass(q), tass(fileVariante(q, vecchia.id)));
+        await fs.rename(web(q), web(fileVariante(q, vecchia.id)));
+      }
+      await fs.rename(tass(f), tass(q));
+      await fs.rename(web(f), web(q));
+    }
+    const pulita = ({ chiave, ...v }) => v;
+    const p = pulita(prima);
+    r.quadranti[q] = { ...qd, motore: p.motore, parametri: p.parametri, inverti: !!p.inverti };
+    delete r.quadranti[q].alternative;
+    const resto = nuove.slice(1).map(pulita);
+    if (resto.length) r.quadranti[q].alternative = resto;
+    const tenute = new Set();
+    for (const x of QUADRANTI) for (const a of r.quadranti[x].alternative ?? []) tenute.add(fileVariante(x, a.id));
+    await togliVariantiOrfane(dir, img, tenute);
+    await scriviJson(fileRicetta, schemaRicette.parse(r));
+    dir = await salvaOggetto(radice, dir, oggetto, imp.archivista);
+    await registro(dir, { da: imp.archivista, azione: 'varianti', immagine: img, quadrante: q, ordine, rev: oggetto.revisione });
     return leggiOggetto(radice, uid);
   });
 }

@@ -62,12 +62,6 @@
 .tag-blocco { display: grid; gap: 12px; padding: 16px; }
 .tag-immagine { display: grid; grid-template-columns: 160px 1fr; gap: 16px; padding: 12px; align-items: start; }
 .tag-immagine img { width: 100%; display: block; }
-.tag-campo { display: grid; grid-template-columns: 9em 1fr; gap: 8px; align-items: center; }
-.chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 4px; min-height: 40px; }
-.chips input { flex: 1; min-width: 10em; min-height: 30px; }
-.chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 4px 2px 10px; }
-.chip button { min-height: 24px; padding: 0 6px; }
-.nuovo-campo { display: flex; gap: 8px; }
 .fatto { display: grid; gap: 12px; max-width: 60ch; }
 .fatto img { max-height: 50vh; width: auto; max-width: 100%; }
 .fatto .azioni { display: flex; gap: 8px; }

@@ -372,7 +372,30 @@
     "non_pubblicabile": "Non pubblicabile",
     "da_completare_sito": "Da completare per il sito",
     "fonte": "Fonte",
-    "diritti": "Diritti delle immagini"
+    "diritti": "Diritti delle immagini",
+    "salva": "Salva",
+    "salvataggio": "Salvataggio…",
+    "salvato": "Modifiche salvate",
+    "modifica_elaborazione": "Modifica l'elaborazione grafica",
+    "prima_salva": "Salva prima le modifiche alla scheda",
+    "salva_elaborazione": "Salva l'elaborazione",
+    "elaborazione_salvata": "Elaborazione grafica salvata",
+    "predefinita": "predefinita",
+    "togli_variante": "Togli questa variante",
+    "variante_senza_immagine": "Senza anteprima: riapri l'elaborazione grafica e salva",
+    "livello_immagine": "Immagine",
+    "uno_per_riga": "Uno per riga",
+    "chiudi_senza_salvare": "Chiudere senza salvare?",
+    "chiudi_senza_salvare_testo": "Le modifiche a questa scheda andranno perse.",
+    "chiudi_comunque": "Chiudi senza salvare",
+    "campi_sola_lettura": {
+      "fonte.nome": "Fonte",
+      "descrizione.tipologia": "Tipologia",
+      "descrizione.periodo": "Periodo",
+      "descrizione.cultura": "Cultura",
+      "descrizione.soggetti_fonte": "Soggetti della fonte",
+      "descrizione.categoria": "Categoria"
+    }
   },
   "ritaglia": {
     "titolo": "Ritaglia un dettaglio",

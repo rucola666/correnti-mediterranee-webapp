@@ -13,7 +13,10 @@ const pagina = $('#pagina');
 const dati = await caricaDati();
 const { campi, motori } = dati;
 // nell'archivio solo ciò che è registrato
-const indice = dati.indice.filter((o) => o.stato !== 'in-registrazione');
+const soloRegistrati = (lista) => lista.filter((o) => o.stato !== 'in-registrazione');
+let indice = soloRegistrati(dati.indice);
+/** Dopo un salvataggio nella scheda: rilegge l'indice e ridisegna i risultati. */
+async function ricarica() { indice = soloRegistrati((await caricaDati()).indice); disegnaRisultati(); }
 const nomeQuadrante = (q) => motori.quadranti?.[q]?.nome ?? motori[q]?.nome ?? q;
 
 // ---------------------------------------------------------------- vista ⇄ controlli
@@ -183,7 +186,12 @@ function disegnaRisultati() {
 
 // ---------------------------------------------------------------- scheda dell'oggetto
 
-function apriScheda(o, idImmagine) {
+async function apriScheda(o, idImmagine) {
+  // nella webapp la scheda si legge e si modifica (scheda.js); nel sito resta in sola lettura
+  if (!SITO) {
+    const { apriSchedaModifica } = await import('./scheda.js');
+    return apriSchedaModifica(scheda, { uid: o.uid, immagine: idImmagine, quadrante: vista.quadrante, campi, motori, onSalvato: ricarica });
+  }
   let img = o.immagini.find((i) => i.id === idImmagine) ?? o.immagini[0];
   let q = vista.quadrante;
   const grande = el('div', { class: 'grande' });
@@ -238,7 +246,7 @@ function apriScheda(o, idImmagine) {
   disegnaGrande();
   scheda.showModal();
 }
-scheda.addEventListener('click', (e) => { if (e.target === scheda) scheda.close(); });
+if (SITO) scheda.addEventListener('click', (e) => { if (e.target === scheda) scheda.close(); });
 
 // ---------------------------------------------------------------- avvio
 

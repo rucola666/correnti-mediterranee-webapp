@@ -1,0 +1,311 @@
+// Scheda dell'oggetto nella webapp: rilettura e modifica di dati, tag e varianti senza ripassare
+// dalla registrazione. Le modifiche restano in sospeso finché non si preme Salva (attivo solo se
+// qualcosa è cambiato). L'elaborazione grafica di un'immagine si riapre in una finestra con l'editor.
+// Il sito statico non carica questo file: lì la scheda resta in sola lettura (archivio.js).
+
+import { t, el, api, conferma } from '/comune.js';
+import { titoloValido } from '/shared/schema/schema.js';
+import { QUADRANTI, fileVariante, migraRicetta } from '/shared/tassonomie/ricette.js';
+import { bloccoTag } from '/tag.js';
+
+for (const href of ['/tag.css', '/tassonomie/tassonomie.css']) {
+  if (!document.querySelector(`link[href="${href}"]`)) document.head.append(el('link', { rel: 'stylesheet', href }));
+}
+
+const uguali = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const lista = (s, sep = ',') => s.split(sep).map((x) => x.trim()).filter(Boolean);
+// i tag senza voci non contano: { oggetto, immagini } ripuliti, per confrontarli e salvarli
+const pulisci = (b) => Object.fromEntries(Object.entries(b ?? {}).filter(([, v]) => v?.length));
+const tagPuliti = (a) => ({
+  oggetto: pulisci(a.oggetto),
+  immagini: Object.fromEntries(Object.entries(a.immagini ?? {}).map(([k, b]) => [k, pulisci(b)]).filter(([, b]) => Object.keys(b).length)),
+});
+
+/** Valori del modulo dei dati, come stringhe (per confrontarli e rimandarli al server). */
+function moduloDa(n, o) {
+  const d = n.descrizione ?? {};
+  return {
+    titolo: o.titolo ?? '',
+    link: n.fonte?.url ?? '',
+    datazione: d.datazione?.valore ?? '',
+    luogo: d.luogo?.valore ?? '',
+    descrizione: d.descrizione?.valore ?? '',
+    autori: (d.autori ?? []).map((a) => a.nome).join('\n'),
+    materiali: (n.artefatto?.materiali ?? []).join(', '),
+    tecniche: (n.artefatto?.tecniche ?? []).join(', '),
+    dimensioni: n.artefatto?.dimensioni?.testo ?? '',
+    fotografo: n.foto?.fotografo ?? '',
+    supporto: n.foto?.supporto ?? '',
+    tecnica_foto: n.foto?.tecnica ?? '',
+    luogo_ripresa: n.foto?.luogo_ripresa ?? '',
+  };
+}
+
+/** Ordine delle varianti per immagine e quadrante: 'principale' e gli id (v1, v2…). */
+function ordiniDa(tassonomie) {
+  const out = {};
+  for (const [img, r0] of Object.entries(tassonomie ?? {})) {
+    if (!r0) continue;
+    const r = migraRicetta(r0);
+    out[img] = Object.fromEntries(QUADRANTI.map((q) => [q, ['principale', ...(r.quadranti[q]?.alternative ?? []).map((a) => a.id)]]));
+  }
+  return out;
+}
+
+/**
+ * Apre la scheda modificabile di un oggetto dentro `dialogo`.
+ * @param {{uid:string, immagine?:string, quadrante?:string, campi:object, motori:object, onSalvato:()=>void}} opz
+ */
+export async function apriSchedaModifica(dialogo, { uid, immagine, quadrante, campi, motori, onSalvato }) {
+  let dati = await api('GET', `/oggetti/${uid}`);
+  let modulo, agg, ordini, inizio;
+  const azzera = () => {
+    modulo = moduloDa(dati.nativi, dati.oggetto);
+    agg = { oggetto: structuredClone(dati.aggiunti.oggetto ?? {}), immagini: structuredClone(dati.aggiunti.immagini ?? {}) };
+    ordini = ordiniDa(dati.tassonomie);
+    inizio = structuredClone({ modulo, agg: tagPuliti(agg), ordini });
+  };
+  azzera();
+  let img = dati.oggetto.immagini.some((i) => i.id === immagine) ? immagine : dati.oggetto.immagini[0].id;
+  let scelta = { q: QUADRANTI.includes(quadrante) ? quadrante : QUADRANTI[0], chiave: 'principale' };
+  const nomeQ = (q) => motori.quadranti?.[q]?.nome ?? q;
+  const cambiato = () => !uguali({ modulo, agg: tagPuliti(agg), ordini }, inizio);
+
+  const stato = el('p', { class: 't-didascalia', role: 'status' });
+  const salva = el('button', { type: 'button', class: 'primario', disabled: true }, t('archivio.salva'));
+  const elaborazione = el('button', { type: 'button' }, t('archivio.modifica_elaborazione'));
+  const segna = () => {
+    const c = cambiato();
+    salva.disabled = !c;
+    elaborazione.disabled = c;
+    elaborazione.title = c ? t('archivio.prima_salva') : '';
+  };
+
+  const o = () => dati.oggetto;
+  const urlVariante = (i, q, chiave) => `/file/${o().uid}/web/${i}/${chiave === 'principale' ? q : fileVariante(q, chiave)}.webp?r=${o().revisione}`;
+  const ricettaQ = (i, q) => migraRicetta(dati.tassonomie?.[i])?.quadranti?.[q];
+  const descriviVariante = (i, q, chiave) => {
+    const r = ricettaQ(i, q);
+    const v = chiave === 'principale' ? r : r?.alternative?.find((a) => a.id === chiave);
+    if (!v) return '';
+    return `${motori.motori[v.motore]?.nome ?? v.motore}${v.inverti ? ` · ${t('tassonomie.invertito')}` : ''}`;
+  };
+  const immagineVista = (src, alt) => {
+    const im = el('img', { src, alt, class: 'carta', loading: 'lazy' });
+    im.addEventListener('error', () => im.replaceWith(el('div', { class: 'segnaposto t-didascalia' }, t('archivio.variante_senza_immagine'))), { once: true });
+    return im;
+  };
+
+  // ------------------------------------------------ colonna delle immagini
+  const grande = el('div', { class: 'grande' });
+  const colonne = el('div', { class: 'colonne-varianti' });
+  const miniature = el('div', { class: 'miniature' });
+
+  function disegnaGrande() {
+    const tass = o().immagini.find((i) => i.id === img);
+    const haTass = !!dati.tassonomie?.[img];
+    grande.replaceChildren(haTass ? immagineVista(urlVariante(img, scelta.q, scelta.chiave), o().titolo) : el('div', { class: 'segnaposto t-didascalia' }, t('archivio.senza_tassonomie')));
+    grande.dataset.immagine = tass?.id ?? '';
+  }
+
+  function disegnaColonne() {
+    const ord = ordini[img];
+    colonne.replaceChildren(...QUADRANTI.map((q) => {
+      const voci = ord?.[q] ?? [];
+      let trascinata = null;
+      const elenco = el('ol', { class: 'varianti' }, voci.map((chiave, n) => {
+        const li = el('li', { class: 'variante', draggable: 'true' },
+          el('button', { type: 'button', class: 'scegli', 'aria-pressed': String(scelta.q === q && scelta.chiave === chiave), title: descriviVariante(img, q, chiave), onclick: () => { scelta = { q, chiave }; disegnaColonne(); disegnaGrande(); } },
+            immagineVista(urlVariante(img, q, chiave), descriviVariante(img, q, chiave)),
+            el('span', { class: 't-didascalia' }, n === 0 ? t('archivio.predefinita') : `${n + 1}. ${descriviVariante(img, q, chiave)}`)),
+          voci.length > 1 ? el('button', { type: 'button', class: 'togli', 'aria-label': t('archivio.togli_variante'), title: t('archivio.togli_variante'), onclick: () => {
+            ord[q] = voci.filter((k) => k !== chiave);
+            if (scelta.q === q && scelta.chiave === chiave) scelta = { q, chiave: ord[q][0] };
+            disegnaColonne(); disegnaGrande(); segna();
+          } }, '×') : null);
+        li.addEventListener('dragstart', (e) => { trascinata = n; e.dataTransfer.effectAllowed = 'move'; li.classList.add('trascinata'); });
+        li.addEventListener('dragend', () => li.classList.remove('trascinata'));
+        li.addEventListener('dragover', (e) => { if (trascinata != null) e.preventDefault(); });
+        li.addEventListener('drop', (e) => {
+          e.preventDefault();
+          if (trascinata == null || trascinata === n) return;
+          const nuove = [...voci];
+          const [x] = nuove.splice(trascinata, 1);
+          nuove.splice(n, 0, x);
+          ord[q] = nuove; trascinata = null;
+          disegnaColonne(); segna();
+        });
+        return li;
+      }));
+      return el('section', { class: 'colonna-variante' },
+        el('button', { type: 'button', class: 'quadrante-testa', 'aria-pressed': String(scelta.q === q), onclick: () => { scelta = { q, chiave: voci[0] ?? 'principale' }; disegnaColonne(); disegnaGrande(); } }, nomeQ(q)),
+        voci.length ? elenco : null);
+    }));
+  }
+
+  function disegnaMiniature() {
+    miniature.hidden = o().immagini.length < 2;
+    miniature.replaceChildren(...o().immagini.map((i) => el('button', {
+      type: 'button', 'aria-pressed': String(i.id === img), 'aria-label': i.id,
+      onclick: () => { img = i.id; scelta = { q: scelta.q, chiave: ordini[img]?.[scelta.q]?.[0] ?? 'principale' }; disegnaTutto(); },
+    }, dati.tassonomie?.[i.id] ? immagineVista(urlVariante(i.id, scelta.q, ordini[i.id]?.[scelta.q]?.[0] ?? 'principale'), i.id) : el('div', { class: 'segnaposto t-didascalia' }, '—'),
+    el('span', { class: 't-dato' }, i.id))));
+  }
+
+  // ------------------------------------------------ colonna dei dati
+  const datiBox = el('div', { class: 'dati-scheda' });
+  const titoloH = el('h2', { class: 't-titolo' });
+  const codiceP = el('p', { class: 't-dato secondario' });
+
+  function campoTesto(k, etichetta, { area = false, tipo = 'text', aiuto = null } = {}) {
+    const c = area ? el('textarea', {}, modulo[k]) : el('input', { type: tipo, value: modulo[k] });
+    c.addEventListener('input', () => { modulo[k] = c.value; if (k === 'titolo') titoloH.textContent = c.value; segna(); });
+    return el('label', { class: 'campo' }, el('span', { class: 't-didascalia' }, etichetta), c, aiuto ? el('span', { class: 't-didascalia' }, aiuto) : null);
+  }
+
+  function disegnaDati() {
+    const n = dati.nativi, tipo = o().tipo;
+    titoloH.textContent = modulo.titolo;
+    codiceP.textContent = o().codice;
+    // dati del catalogo che non si scrivono qui (vengono dalla fonte): solo da rileggere
+    const sola = Object.entries(t('archivio.campi_sola_lettura')).map(([campo, nome]) => {
+      const v = campo.split('.').reduce((x, k) => x?.[k], n);
+      const val = v?.valore ?? v;
+      if (val == null || (Array.isArray(val) && !val.length) || typeof val === 'object' && !Array.isArray(val)) return null;
+      return [el('dt', { class: 't-etichetta' }, nome), el('dd', { class: 't-testo' }, Array.isArray(val) ? val.map((x) => x?.valore ?? x).join(', ') : String(val))];
+    }).filter(Boolean).flat();
+    const tagImmagine = (agg.immagini[img] ??= {});
+    datiBox.replaceChildren(
+      el('section', { class: 'modulo-scheda' },
+        el('h3', { class: 't-sottotitolo' }, t('archivio.scheda_catalogo')),
+        el('p', { class: 't-didascalia' }, t(`archivio.tipo_${tipo}`)),
+        campoTesto('titolo', t('registra.campo_titolo')),
+        campoTesto('link', t('registra.campo_link')),
+        campoTesto('datazione', t('registra.datazione')),
+        campoTesto('luogo', t('registra.luogo')),
+        campoTesto('descrizione', t('registra.descrizione'), { area: true }),
+        campoTesto('autori', t('registra.autori'), { area: true, aiuto: t('archivio.uno_per_riga') }),
+        ...(tipo === 'ObjA' ? [campoTesto('materiali', t('registra.materiali')), campoTesto('tecniche', t('registra.tecniche')), campoTesto('dimensioni', t('registra.dimensioni'))] : []),
+        ...(tipo === 'ObjF' ? [campoTesto('fotografo', t('registra.fotografo')), campoTesto('supporto', t('registra.supporto')), campoTesto('tecnica_foto', t('registra.tecnica_foto')), campoTesto('luogo_ripresa', t('registra.luogo_ripresa'))] : []),
+        sola.length ? el('dl', {}, sola) : null),
+      el('section', { class: 'tag-scheda' },
+        el('h3', { class: 't-sottotitolo' }, t('archivio.scheda_noi')),
+        el('p', { class: 't-didascalia' }, t('archivio.livello_oggetto')),
+        bloccoTag(campi, agg.oggetto, 'oggetto', segna),
+        el('p', { class: 't-didascalia' }, `${t('archivio.livello_immagine')} ${img}`),
+        bloccoTag(campi, tagImmagine, 'immagine', segna)));
+  }
+
+  function disegnaTutto() { disegnaGrande(); disegnaColonne(); disegnaMiniature(); disegnaDati(); segna(); }
+
+  // ------------------------------------------------ salvataggio
+  function patchNativi() {
+    const m = modulo, p = inizio.modulo, n = dati.nativi, patch = {};
+    if (m.titolo !== p.titolo) patch.titolo = m.titolo;
+    if (m.link !== p.link) patch.link = m.link.trim();
+    const descr = {};
+    if (m.datazione !== p.datazione) {
+      const anni = m.datazione.match(/\d{3,4}/g)?.map(Number) ?? [];
+      descr.datazione = m.datazione.trim() ? { valore: m.datazione.trim(), da: anni[0] ?? null, a: anni.at(-1) ?? null, origine: 'utente' } : null;
+    }
+    for (const k of ['luogo', 'descrizione']) if (m[k] !== p[k]) descr[k] = m[k].trim() ? { valore: m[k].trim(), origine: 'utente' } : null;
+    if (m.autori !== p.autori) descr.autori = lista(m.autori, '\n').map((nome) => ({ nome }));
+    if (Object.keys(descr).length) patch.descrizione = descr;
+    if (['materiali', 'tecniche', 'dimensioni'].some((k) => m[k] !== p[k])) {
+      patch.artefatto = { materiali: lista(m.materiali), tecniche: lista(m.tecniche), dimensioni: { ...(n.artefatto?.dimensioni ?? {}), testo: m.dimensioni.trim() || null } };
+    }
+    if (['fotografo', 'supporto', 'tecnica_foto', 'luogo_ripresa'].some((k) => m[k] !== p[k])) {
+      patch.foto = { fotografo: m.fotografo.trim() || null, supporto: m.supporto.trim() || null, tecnica: m.tecnica_foto.trim() || null, luogo_ripresa: m.luogo_ripresa.trim() || null };
+    }
+    return patch;
+  }
+
+  salva.addEventListener('click', async () => {
+    if (!titoloValido(modulo.titolo)) { stato.textContent = `⚠ ${t('registra.manca_titolo')}`; return; }
+    if (modulo.link.trim() && !/^https?:\/\/\S+\.\S+$/i.test(modulo.link.trim())) { stato.textContent = `⚠ ${t('registra.link_non_valido')}`; return; }
+    salva.disabled = true; stato.textContent = t('archivio.salvataggio');
+    try {
+      const patch = patchNativi();
+      if (Object.keys(patch).length) await api('PATCH', `/oggetti/${uid}/nativi`, patch);
+      const tag = tagPuliti(agg);
+      if (!uguali(tag, inizio.agg)) await api('PUT', `/oggetti/${uid}/aggiunti`, tag);
+      for (const [i, perQ] of Object.entries(ordini)) {
+        for (const [q, ordine] of Object.entries(perQ)) {
+          if (!uguali(ordine, inizio.ordini[i]?.[q])) await api('PUT', `/oggetti/${uid}/tassonomie/${i}/varianti/${q}`, { ordine });
+        }
+      }
+      dati = await api('GET', `/oggetti/${uid}`);
+      azzera();
+      scelta = { q: scelta.q, chiave: 'principale' };
+      disegnaTutto();
+      stato.textContent = t('archivio.salvato');
+      onSalvato?.();
+    } catch (e) {
+      stato.textContent = `⚠ ${e.message}`;
+      segna();
+    }
+  });
+
+  // ------------------------------------------------ elaborazione grafica in una finestra
+  const finestra = el('dialog', { class: 'finestra-elaborazione' });
+  dialogo.after(finestra);
+  elaborazione.addEventListener('click', async () => {
+    if (cambiato()) return;
+    const voce = o().immagini.find((i) => i.id === img);
+    const [{ creaEditor }, { caricaMaster, salvaTassonomie }] = await Promise.all([import('/tassonomie/editor.js'), import('/tassonomie/salva.js')]);
+    const corpo = el('div', { class: 'editor' });
+    const barra = el('progress', { max: 1, value: 0, hidden: true });
+    const statoE = el('p', { class: 't-didascalia', role: 'status' });
+    const annulla = el('button', { type: 'button' }, t('app.annulla'));
+    const ok = el('button', { type: 'button', class: 'primario' }, t('archivio.salva_elaborazione'));
+    finestra.replaceChildren(
+      el('header', {}, el('h2', { class: 't-sottotitolo' }, `${t('archivio.modifica_elaborazione')} · ${o().codice} · ${img}`)),
+      corpo,
+      el('footer', {}, barra, statoE, annulla, ok));
+    finestra.showModal();
+    let ed = null;
+    const chiudi = () => { ed?.distruggi(); ed = null; finestra.close(); finestra.replaceChildren(); };
+    annulla.onclick = chiudi;
+    finestra.oncancel = (e) => { e.preventDefault(); chiudi(); };
+    try {
+      ed = await creaEditor(corpo, { ricetta: dati.tassonomie?.[img] ?? undefined });
+      await ed.carica(await caricaMaster(o(), voce));
+    } catch (e) { statoE.textContent = `⚠ ${e.message}`; }
+    ok.onclick = async () => {
+      ok.disabled = annulla.disabled = true; barra.hidden = false; statoE.textContent = t('archivio.salvataggio');
+      try {
+        dati = await salvaTassonomie(o(), voce, ed, (x) => (barra.value = x));
+        chiudi();
+        azzera();
+        scelta = { q: scelta.q, chiave: 'principale' };
+        disegnaTutto();
+        stato.textContent = t('archivio.elaborazione_salvata');
+        onSalvato?.();
+      } catch (e) {
+        statoE.textContent = `⚠ ${e.message}`; ok.disabled = annulla.disabled = false; barra.hidden = true;
+      }
+    };
+  });
+
+  // ------------------------------------------------ apertura e chiusura
+  const chiudiScheda = async () => {
+    if (cambiato() && !(await conferma({ titolo: t('archivio.chiudi_senza_salvare'), testo: t('archivio.chiudi_senza_salvare_testo'), si: t('archivio.chiudi_comunque') }))) return;
+    dialogo.close();
+    finestra.remove();
+  };
+  dialogo.oncancel = (e) => { e.preventDefault(); chiudiScheda(); };
+  dialogo.onclick = (e) => { if (e.target === dialogo) chiudiScheda(); };
+
+  dialogo.replaceChildren(el('div', { class: 'contenuto' },
+    el('header', { class: 'testata-scheda' },
+      el('div', {}, codiceP, titoloH),
+      el('button', { type: 'button', onclick: chiudiScheda, 'aria-label': t('archivio.chiudi') }, '×')),
+    el('div', { class: 'corpo-scheda' },
+      el('div', { class: 'immagini-scheda' }, grande, colonne, miniature, el('div', { class: 'riga' }, elaborazione)),
+      datiBox),
+    el('footer', { class: 'piede-scheda' },
+      el('a', { class: 'pulsante', href: `/api/oggetti/${uid}/zip`, download: '', title: t('archivio.scarica_zip_aiuto') }, t('archivio.scarica_zip')),
+      el('span', { class: 'salva-scheda' }, stato, salva))));
+  disegnaTutto();
+  dialogo.showModal();
+}

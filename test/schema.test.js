@@ -100,7 +100,7 @@ test('ricette di prima: il contorno silhouette diventa una variante del tratto',
   const vecchia = json('docs/esempi/RO-F-CP-012_giornata-al-mare/tassonomie_img01_ricette.json');
   const r = migraRicetta(vecchia);
   assert.equal(r.quadranti['silhouette-contorno'], undefined);
-  assert.deepEqual(r.quadranti.tratto.alternative.at(-1), { motore: 'outline', parametri: vecchia.quadranti['silhouette-contorno'].parametri });
+  assert.deepEqual(r.quadranti.tratto.alternative.at(-1), { id: 'v1', motore: 'outline', parametri: vecchia.quadranti['silhouette-contorno'].parametri });
   assert.ok(vecchia.quadranti['silhouette-contorno'], 'la ricetta originale non si tocca');
   assert.equal(quadranteValido('silhouette-contorno'), 'tratto');
   assert.equal(quadranteValido('mezzitoni'), 'mezzitoni');

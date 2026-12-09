@@ -115,7 +115,8 @@ function elabora() {
 async function pienaRisoluzione(ricetta) {
   const [w, h] = [master.larghezza, master.altezza];
   const s = w / anteprima.width;
-  const passi = QUADRANTI.length + (ricetta.sfondo?.attivo ? 2 : 1);
+  const varianti = QUADRANTI.reduce((n, q) => n + (ricetta.quadranti[q].alternative?.length ?? 0), 0);
+  const passi = QUADRANTI.length + varianti + (ricetta.sfondo?.attivo ? 2 : 1);
   let fatto = 0;
   const avanza = (cosa) => postMessage({ tipo: 'avanzamento', fatto: ++fatto, totale: passi, cosa });
 
@@ -135,9 +136,17 @@ async function pienaRisoluzione(ricetta) {
   for (const q of QUADRANTI) {
     const r = ricetta.quadranti[q];
     const res = esegui(c, r.motore, r.parametri);
-    file[r.file ?? `${q}.png`] = await png(w, h, dipingi(res, r.inverti, g.inchiostro, g.carta, null, alfa));
+    file[`${q}.png`] = await png(w, h, dipingi(res, r.inverti, g.inchiostro, g.carta, null, alfa));
     c.libera();
     avanza(q);
+    // le varianti salvate si calcolano anche loro, per vederle e sceglierle dalla scheda dell'archivio
+    for (const a of r.alternative ?? []) {
+      if (!a.id) continue;
+      const ra = esegui(c, a.motore, a.parametri);
+      file[`${q}--${a.id}.png`] = await png(w, h, dipingi(ra, a.inverti, g.inchiostro, g.carta, null, alfa));
+      c.libera();
+      avanza(`${q} ${a.id}`);
+    }
   }
   c = null; m = null;
   return file;

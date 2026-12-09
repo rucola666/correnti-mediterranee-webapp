@@ -11,7 +11,7 @@ import { controlloSito, costruisciSito } from './sito.js';
 import { indiceArchivio, elencaViste, salvaVista, eliminaVista } from './indice.js';
 import { creaCandidato, scriviFileCandidato, elencaCandidati, analizzaCandidato, cartellaCandidato } from './candidati.js';
 import {
-  registraCandidato, leggiOggetto, elencaOggetti, aggiornaNativi, leggiGps, trovaCartella,
+  registraCandidato, ordinaVarianti, leggiOggetto, elencaOggetti, aggiornaNativi, leggiGps, trovaCartella,
   riceviFileTassonomia, salvaRicetta, aggiornaAggiunti, concludi, percorsoFile, anteprimaOriginale, creaRitaglio,
   aggiungiImmagine, togliImmagine, impostaPrincipale, impostaInquadratura, miniaturaImmagine,
 } from './oggetti.js';
@@ -92,6 +92,7 @@ export async function creaApp({ archivio = path.join(RADICE_REPO, 'archivio') } 
   api.put('/oggetti/:uid/aggiunti', async (req, res) => res.json(await aggiornaAggiunti(archivio, req.params.uid, req.body ?? {})));
   api.put('/oggetti/:uid/tassonomie/:img/file/:nome', binario, async (req, res) =>
     res.json(await riceviFileTassonomia(archivio, req.params.uid, req.params.img, req.params.nome, req.body)));
+  api.put('/oggetti/:uid/tassonomie/:img/varianti/:q', async (req, res) => res.json(await ordinaVarianti(archivio, req.params.uid, req.params.img, req.params.q, req.body?.ordine)));
   api.put('/oggetti/:uid/tassonomie/:img', async (req, res) => res.json(await salvaRicetta(archivio, req.params.uid, req.params.img, req.body)));
   api.post('/oggetti/:uid/concludi', async (req, res) => res.json(await concludi(archivio, req.params.uid)));
 

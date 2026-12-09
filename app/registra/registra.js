@@ -9,7 +9,9 @@
 
 import { intestazione, t, $, el, api, conferma } from '/comune.js';
 import { titoloValido } from '/shared/schema/schema.js';
+import { bloccoTag as creaBloccoTag } from '/tag.js';
 import { creaEditor } from '/tassonomie/editor.js';
+import { caricaMaster, salvaTassonomie } from '/tassonomie/salva.js';
 import { creaSelettore } from '/ritaglia/selettore.js';
 import { QUADRANTI, quadranteValido } from '/shared/tassonomie/ricette.js';
 
@@ -663,12 +665,7 @@ async function passoC(dati, attiva, ricettaInCorso) {
     el('div', { class: 'navigazione' }, el('button', { type: 'button', onclick: () => vai({ uid: o.uid, passo: 'b' }) }, t('registra.indietro')),
       el('span', { class: 'azioni-c' }, barra, stato, avanti)));
 
-  const caricaImmagine = async (id) => {
-    const voce = o.immagini.find((i) => i.id === id);
-    const r = await fetch(`/file/${o.uid}/${voce.master.file}?r=${o.revisione}`);
-    if (!r.ok) throw new Error(t('registra.non_si_apre'));
-    return createImageBitmap(await r.blob(), { imageOrientation: 'from-image' });
-  };
+  const caricaImmagine = (id) => caricaMaster(o, o.immagini.find((i) => i.id === id)).catch(() => { throw new Error(t('registra.non_si_apre')); });
 
   // un ritaglio parte dalla ricetta della sua immagine intera (senza le correzioni a pennello, che valgono solo lì)
   const senzaPennello = (base) => {
@@ -689,17 +686,7 @@ async function passoC(dati, attiva, ricettaInCorso) {
   editorAttivo = editor = await creaEditor(contenitore, { ricetta: ricettaInCorso ?? bozze.get(chiave(corrente)) ?? dati.tassonomie[corrente] ?? daSorgente(corrente), immagine: ritaglio });
   await editor.carica(await caricaImmagine(corrente));
 
-  /** Calcola a piena risoluzione con l'editor dato e invia tutto al server. */
-  async function salvaCon(ed, id) {
-    const v = o.immagini.find((i) => i.id === id);
-    Object.assign(ed.ricetta(), { immagine: id, sorgente_sha256: v.sha256 ?? null, master: { ...ed.ricetta().master, lato_lungo: v.master.lato_lungo, ridotto: v.master.ridotto } });
-    const { file } = await ed.pieno((x) => (barra.value = x));
-    for (const [nome, blob] of Object.entries(file)) {
-      const r = await fetch(`/api/oggetti/${o.uid}/tassonomie/${id}/file/${nome}`, { method: 'PUT', headers: { 'Content-Type': 'application/octet-stream' }, body: blob });
-      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).errore ?? `Errore ${r.status}`);
-    }
-    return api('PUT', `/oggetti/${o.uid}/tassonomie/${id}`, ed.ricetta());
-  }
+  const salvaCon = (ed, id) => salvaTassonomie(o, o.immagini.find((i) => i.id === id), ed, (x) => (barra.value = x));
 
   /** Un'immagine che non è sullo schermo si calcola con un editor nascosto. */
   async function salvaNascosta(id, ricetta) {
@@ -791,51 +778,7 @@ async function passoD(dati) {
     }, 500);
   };
 
-  const elencoVoci = (c) => [...new Set([...(campi[c]?.voci_suggerite ?? []), ...(campi[c]?.voci_usate ?? [])])];
-  const datalist = (c) => { const id = `voci-${c}`; if (!document.getElementById(id)) document.body.append(el('datalist', { id }, elencoVoci(c).map((v) => el('option', { value: v })))); return id; };
-
-  /** Campo con le sue voci a "chip": Invio o virgola aggiungono, × toglie. */
-  function campoTag(blocco, c) {
-    const chips = el('div', { class: 'chips' });
-    const input = el('input', { type: 'text', list: datalist(c), 'aria-label': campi[c]?.etichetta ?? c });
-    const disegna = () => {
-      chips.replaceChildren(...(blocco[c] ?? []).map((v) => el('span', { class: 'chip t-testo' }, v,
-        el('button', { type: 'button', 'aria-label': `${t('tassonomie.rimuovi')} ${v}`, onclick: () => { blocco[c] = blocco[c].filter((x) => x !== v); if (!blocco[c].length) delete blocco[c]; disegna(); salvaPresto(); } }, '×'))), input);
-    };
-    const aggiungi = () => {
-      const v = input.value.toLowerCase().replace(/\s+/g, ' ').trim().replace(/,$/, '');
-      input.value = '';
-      if (!v) return;
-      blocco[c] = [...new Set([...(blocco[c] ?? []), v])];
-      disegna(); input.focus(); salvaPresto();
-    };
-    input.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); aggiungi(); } });
-    input.addEventListener('change', () => { if (elencoVoci(c).includes(input.value)) aggiungi(); });
-    disegna();
-    return el('div', { class: 'tag-campo' }, el('span', { class: 't-didascalia' }, campi[c]?.etichetta ?? c), chips);
-  }
-
-  /** Blocco di campi per un livello, con "nuovo campo". */
-  function bloccoTag(blocco, livello) {
-    const contenitore = el('div', { class: 'cursori' });
-    const disegna = () => {
-      const nomi = Object.keys(campi).filter((c) => campi[c].livelli.includes(livello));
-      for (const c of Object.keys(blocco)) if (!nomi.includes(c)) nomi.push(c);
-      contenitore.replaceChildren(...nomi.map((c) => campoTag(blocco, c)));
-    };
-    const nuovo = el('input', { type: 'text', placeholder: t('registra.nuovo_campo'), 'aria-label': t('registra.nuovo_campo') });
-    const aggiungi = () => {
-      const c = nuovo.value.toLowerCase().trim().replace(/[^a-z0-9àèéìòù]+/g, '_').replace(/^_+|_+$/g, '');
-      nuovo.value = '';
-      if (!c) return;
-      campi[c] ??= { etichetta: c[0].toUpperCase() + c.slice(1).replace(/_/g, ' '), livelli: [] };
-      if (!campi[c].livelli.includes(livello)) campi[c].livelli.push(livello);
-      disegna();
-    };
-    nuovo.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); aggiungi(); } });
-    disegna();
-    return el('div', { class: 'cursori' }, contenitore, el('div', { class: 'nuovo-campo' }, nuovo, el('button', { type: 'button', onclick: aggiungi }, t('registra.aggiungi_campo'))));
-  }
+  const bloccoTag = (blocco, livello) => creaBloccoTag(campi, blocco, livello, salvaPresto);
 
   const copertina = (id) => `/file/${o.uid}/web/${id}/${quadranteValido(o.copertina?.quadrante ?? 'silhouette-piena')}.webp?r=${o.revisione}`;
 

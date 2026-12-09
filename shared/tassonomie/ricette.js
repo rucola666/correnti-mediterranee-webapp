@@ -16,17 +16,34 @@ export const quadranteValido = (q) => (QUADRANTI.includes(q) ? q : q === 'silhou
  * del disegno al tratto (motore outline), così non si perde nulla.
  */
 export function migraRicetta(ricetta) {
-  const vecchio = ricetta?.quadranti?.['silhouette-contorno'];
-  if (!vecchio) return ricetta;
+  if (!ricetta?.quadranti) return ricetta;
   const r = structuredClone(ricetta);
-  delete r.quadranti['silhouette-contorno'];
-  const tr = r.quadranti.tratto;
-  if (tr) {
-    const variante = { motore: vecchio.motore, parametri: { ...vecchio.parametri } };
-    if (!stessaRicettaQuadrante(tr, variante) && !(tr.alternative ?? []).some((a) => stessaRicettaQuadrante(a, variante))) tr.alternative = [...(tr.alternative ?? []), variante];
+  const vecchio = r.quadranti['silhouette-contorno'];
+  if (vecchio) {
+    delete r.quadranti['silhouette-contorno'];
+    const tr = r.quadranti.tratto;
+    if (tr) {
+      const variante = { motore: vecchio.motore, parametri: { ...vecchio.parametri } };
+      if (!stessaRicettaQuadrante(tr, variante) && !(tr.alternative ?? []).some((a) => stessaRicettaQuadrante(a, variante))) tr.alternative = [...(tr.alternative ?? []), variante];
+    }
   }
+  for (const q of Object.values(r.quadranti)) for (const a of q.alternative ?? []) a.id ??= prossimoIdVariante(q);
   return r;
 }
+
+/**
+ * Ogni variante salvata ha un nome stabile (v1, v2…): i suoi file sono `<quadrante>--<id>.png`
+ * (tassonomie/) e `.webp` (web/), così riordinarle non chiede di ricalcolarle.
+ */
+export function prossimoIdVariante(q) {
+  const usati = new Set((q.alternative ?? []).map((a) => a.id).filter(Boolean));
+  let n = 1;
+  while (usati.has(`v${n}`)) n++;
+  return `v${n}`;
+}
+/** Nome del file di una variante (senza estensione). */
+export const fileVariante = (q, id) => `${q}--${id}`;
+
 export const COLORI_PREDEFINITI = { inchiostro: '#0F1215', carta: '#FFFFFF' }; // --nero e --bianco (cap. 11.2)
 
 /** Aggancia al passo contando dal minimo (es. finestre 3, 5, 7… restano dispari). */

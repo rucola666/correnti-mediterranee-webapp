@@ -4,7 +4,7 @@
 // Ogni editor ha il suo Web Worker; il calcolo vive in shared/tassonomie/.
 
 import { t, el, conferma } from '/comune.js';
-import { QUADRANTI, ricettaDaPreset, normalizzaParametri, stessaRicettaQuadrante, migraRicetta } from '/shared/tassonomie/ricette.js';
+import { QUADRANTI, ricettaDaPreset, normalizzaParametri, stessaRicettaQuadrante, migraRicetta, prossimoIdVariante } from '/shared/tassonomie/ricette.js';
 
 export const LATO_ANTEPRIMA = 1000;   // 900–1200 px (cap. 5 §2)
 export const LATO_MASTER = 4961;      // A3 a 300 dpi (D4)
@@ -188,14 +188,14 @@ export async function creaEditor(contenitore, opz = {}) {
     return el('div', { class: 'alternative' },
       el('button', { type: 'button', class: 'primario', onclick: () => {
         const nuova = attuale();
-        if (!lista.some((a) => stessaRicettaQuadrante(a, nuova))) r.alternative = [...lista, nuova];
+        if (!lista.some((a) => stessaRicettaQuadrante(a, nuova))) r.alternative = [...lista, { id: prossimoIdVariante(r), ...nuova }];
         aggiorna();
       } }, t('tassonomie.alternativa')),
       el('span', { class: 't-didascalia' }, `${t('tassonomie.alternative')}:`),
       lista.length
         ? el('ul', {}, lista.map((a, i) => el('li', {}, el('span', { class: 't-dato' }, nome(a)), el('span', {},
           el('button', { type: 'button', onclick: () => {
-            const vecchia = attuale();
+            const vecchia = { id: a.id, ...attuale() };
             r.motore = a.motore; r.parametri = { ...a.parametri }; r.inverti = !!a.inverti; lista[i] = vecchia; r.alternative = lista; ricetta.preset = null;
             aggiorna();
           } }, t('tassonomie.usa')), ' ',

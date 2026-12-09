@@ -5,7 +5,7 @@
 
 import { intestazione, t, $, el } from '/comune.js';
 import { SITO, caricaDati, urlTassonomia } from './fonte.js';
-import { applicaVista, faccette, VISTA_VUOTA } from '/shared/viste/viste.js';
+import { applicaVista, VISTA_VUOTA } from '/shared/viste/viste.js';
 import { QUADRANTI, quadranteValido } from '/shared/tassonomie/ricette.js';
 
 await intestazione();
@@ -56,6 +56,8 @@ function leggiIndirizzo() {
 }
 
 let vista = leggiIndirizzo();
+// sempre a griglia, senza gruppi
+vista.layout = { ...vista.layout, tipo: 'griglia' }; vista.raggruppa = null;
 let ui = uiDaFiltro(vista.filtro);
 
 // ---------------------------------------------------------------- pagina
@@ -63,7 +65,6 @@ let ui = uiDaFiltro(vista.filtro);
 const risultati = el('section', { class: 'risultati', 'aria-live': 'polite' });
 const conteggio = el('p', { class: 't-didascalia', role: 'status' });
 const linkPdf = el('a', { class: 'pulsante' }, t('archivio.pdf'));
-const faccetteBox = el('div', { class: 'faccette' });
 const altreBox = el('div', { class: 'altre' });
 const scheda = el('dialog', { class: 'scheda-oggetto' });
 document.body.append(scheda);
@@ -101,7 +102,6 @@ function disegnaControlli() {
   const ordineAttuale = Object.entries(ORDINI).find(([, c]) => c === vista.ordina?.[0]?.campo)?.[0] ?? 'codice';
   const colonne = el('input', { type: 'range', min: 2, max: 10, step: 1, value: vista.layout.colonne ?? 6, 'aria-label': t('archivio.colonne') });
   colonne.addEventListener('input', () => { vista.layout = { ...vista.layout, colonne: Number(colonne.value) }; aggiorna(); });
-  const tagCampi = Object.keys(campi).filter((c) => indice.some((o) => o.aggiunti?.[c] || o.immagini?.some((i) => i.aggiunti?.[c])));
 
   // impaginazione della bozza grafica: due barre orizzontali, l'indice delle voci, i filtri attivi
   controlli.replaceChildren(
@@ -111,33 +111,17 @@ function disegnaControlli() {
     el('section', { class: 'barra barra-vista', 'aria-label': t('archivio.come') },
       etichetta(t('archivio.livello'), pulsanti([['oggetti', t('archivio.livello_oggetti')], ['immagini', t('archivio.livello_immagini')]], vista.livello, (v) => { vista.livello = v; aggiorna(); })),
       etichetta(t('archivio.quadrante'), pulsanti(QUADRANTI.map((q) => [q, nomeQuadrante(q)]), vista.quadrante, (v) => { vista.quadrante = v; aggiorna(); }, { class: 'quadranti' })),
-      etichetta(t('archivio.layout'), pulsanti(['griglia', 'tavola', 'sequenza'].map((l) => [l, t(`archivio.layout_${l}`)]), vista.layout.tipo, (v) => { vista.layout = { ...vista.layout, tipo: v }; aggiorna(); })),
       etichetta(t('archivio.colonne'), colonne, 'stretto'),
-      etichetta(t('archivio.ordina'), scelta(Object.keys(ORDINI).map((k) => [k, t(`archivio.ordina_${k}`)]), ordineAttuale, (v) => { vista.ordina = [{ campo: ORDINI[v], verso: vista.ordina?.[0]?.verso ?? 'crescente' }]; aggiorna(); })),
-      etichetta(' ', scelta([['crescente', t('archivio.crescente')], ['decrescente', t('archivio.decrescente')]], vista.ordina?.[0]?.verso ?? 'crescente', (v) => { vista.ordina = [{ campo: vista.ordina?.[0]?.campo ?? 'codice', verso: v }]; aggiorna(); })),
-      etichetta(t('archivio.raggruppa'), scelta([
-        ['', t('archivio.nessuno')], ['tipo', t('archivio.per_tipo')], ['nativi.fonte.sigla', t('archivio.per_provenienza')], ['decennio', t('archivio.per_decennio')],
-        ...tagCampi.map((c) => [`aggiunti.${c}`, campi[c].etichetta]),
-      ], vista.raggruppa ?? '', (v) => { vista.raggruppa = v || null; aggiorna(); }))),
-    faccetteBox,
+      el('div', { class: 'campo' }, el('span', { class: 't-etichetta' }, t('archivio.ordina')),
+        el('div', { class: 'ordine' },
+          scelta(Object.keys(ORDINI).map((k) => [k, t(`archivio.ordina_${k}`)]), ordineAttuale, (v) => { vista.ordina = [{ campo: ORDINI[v], verso: vista.ordina?.[0]?.verso ?? 'crescente' }]; aggiorna(); }),
+          scelta([['crescente', t('archivio.crescente')], ['decrescente', t('archivio.decrescente')]], vista.ordina?.[0]?.verso ?? 'crescente', (v) => { vista.ordina = [{ campo: vista.ordina?.[0]?.campo ?? 'codice', verso: v }]; aggiorna(); })))),
     el('div', { class: 'filtri-attivi' }, altreBox,
       el('button', { type: 'button', onclick: () => { ui = uiVuota(); disegnaControlli(); aggiorna(); } }, t('archivio.azzera'))));
 }
 
-/** Faccette: le voci dei tag e i soggetti del catalogo, da attivare con un clic. */
+/** Condizioni arrivate dall'indirizzo che la pagina non sa mostrare come controlli. */
 function disegnaFaccette() {
-  const attiva = (campo, valore) => ui.scelte.some((s) => s.campo === campo && s.valore === valore);
-  const gruppo = (campo, titolo, voci) => (voci.length ? el('div', { class: 'faccetta' },
-    el('span', { class: 't-etichetta' }, titolo),
-    el('div', { class: 'voci' }, voci.slice(0, 30).map(({ valore, n }) => el('button', {
-      type: 'button', class: 'voce-faccetta pillola', 'aria-pressed': String(attiva(campo, valore)),
-      onclick: () => {
-        ui.scelte = attiva(campo, valore) ? ui.scelte.filter((s) => !(s.campo === campo && s.valore === valore)) : [...ui.scelte, { campo, valore }];
-        aggiorna();
-      },
-    }, `${valore} `, el('sup', { class: 't-dato' }, String(n)))))) : null);
-  const tag = Object.keys(campi).map((c) => gruppo(`aggiunti.${c}`, campi[c].etichetta, faccette(indice, `aggiunti.${c}`, vista.livello)));
-  faccetteBox.replaceChildren(...[...tag, gruppo('nativi.soggetti_fonte', t('archivio.soggetti_fonte'), faccette(indice, 'nativi.soggetti_fonte', vista.livello))].filter(Boolean));
   altreBox.replaceChildren(...(ui.altre.length ? [el('span', { class: 't-didascalia' }, t('archivio.altre_condizioni')),
     ...ui.altre.map((c, i) => el('span', { class: 'chip t-dato' }, JSON.stringify(c),
       el('button', { type: 'button', 'aria-label': t('archivio.togli'), onclick: () => { ui.altre.splice(i, 1); aggiorna(); } }, '×')))] : []));
@@ -191,22 +175,10 @@ function disegnaRisultati() {
       : el('p', { class: 't-testo' }, t('archivio.archivio_vuoto'), ' ', el('a', { href: '/registra/' }, t('archivio.registra'))));
     return;
   }
-  // la sequenza nel tempo raggruppa sempre per decennio, in ordine di data
-  const v = vista.layout.tipo === 'sequenza'
-    ? { ...vista, raggruppa: 'decennio', ordina: [{ campo: 'nativi.datazione.da', verso: 'crescente' }] }
-    : vista;
-  const r = applicaVista(indice, v);
+  const r = applicaVista(indice, vista);
   conteggio.textContent = `${r.totale} ${t(r.totale === 1 ? 'archivio.risultati_1' : 'archivio.risultati_n')}`;
   if (!r.totale) { risultati.replaceChildren(el('p', { class: 't-testo' }, t('archivio.nessun_risultato'))); return; }
-  const titoloGruppo = (g) => {
-    if (g.titolo == null) return v.raggruppa === 'decennio' ? t('archivio.senza_data') : t('archivio.senza_valore');
-    if (v.raggruppa === 'decennio') return `${g.titolo}–${Number(g.titolo) + 9}`;
-    if (v.raggruppa === 'tipo') return t(`archivio.tipo_${g.titolo}`);
-    return g.titolo;
-  };
-  risultati.replaceChildren(...r.gruppi.map((g) => el('section', { class: 'gruppo-risultati' },
-    v.raggruppa ? el('h3', { class: vista.layout.tipo === 'sequenza' ? 't-dato etichetta-tempo' : 't-sottotitolo' }, titoloGruppo(g), ' ', el('span', { class: 't-didascalia' }, `(${g.elementi.length})`)) : null,
-    vista.layout.tipo === 'griglia' ? cascata(g.elementi) : el('div', { class: 'elementi' }, g.elementi.map(cartellino)))));
+  risultati.replaceChildren(cascata(r.gruppi.flatMap((g) => g.elementi)));
 }
 
 // ---------------------------------------------------------------- scheda dell'oggetto

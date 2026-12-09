@@ -12,16 +12,11 @@
 .barra-vista > .campo.stretto { flex: 0 1 140px; }
 .campo { display: grid; gap: 4px; }
 .controlli input[type="search"], .controlli select, .controlli input[type="text"] { width: 100%; }
+.ordine { display: grid; grid-template-columns: minmax(140px, 1fr) minmax(120px, auto); gap: 8px; }
 .controlli .riga, .scheda-oggetto .riga { display: flex; gap: 8px; flex-wrap: wrap; align-items: end; }
 .pulsanti { display: flex; flex-wrap: wrap; gap: 4px; }
 .segmenti > button { min-height: 38px; padding: 4px 12px; white-space: nowrap; }
 
-/* indice delle voci (bozza: .indice / .voce) */
-.faccette { display: grid; gap: 8px; }
-.faccetta { display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; }
-.faccetta > .t-etichetta { margin-right: 4px; }
-.faccetta .voci { display: flex; flex-wrap: wrap; gap: 6px; }
-.voce-faccetta { padding: 3px 10px 3px 11px; display: inline-flex; gap: 4px; align-items: baseline; white-space: nowrap; }
 .filtri-attivi { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .altre { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .altre .chip { display: flex; gap: 6px; align-items: center; padding: 2px 4px 2px 10px; overflow-wrap: anywhere; }
@@ -43,17 +38,6 @@
 .cascata .colonna { display: grid; gap: 20px; align-content: start; min-width: 0; }
 .cascata .elemento { padding: 0; gap: 4px; }
 .cascata .elemento img, .cascata .segnaposto { aspect-ratio: var(--ar, 1); height: auto; }
-
-/* tavola e sequenza: stessa altezza, larghezza secondo le proporzioni dell'immagine */
-.risultati[data-layout="tavola"] .elementi, .risultati[data-layout="sequenza"] .elementi { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
-.risultati[data-layout="tavola"] .elemento, .risultati[data-layout="sequenza"] .elemento { width: calc(var(--altezza-tavola) * var(--ar, 1)); max-width: 100%; }
-.risultati[data-layout="tavola"], .risultati[data-layout="sequenza"] { --altezza-tavola: calc(1200px / var(--colonne, 6)); }
-.risultati[data-layout="tavola"] .elemento img, .risultati[data-layout="tavola"] .segnaposto,
-.risultati[data-layout="sequenza"] .elemento img, .risultati[data-layout="sequenza"] .segnaposto { aspect-ratio: var(--ar, 1); }
-
-/* sequenza: un decennio per riga, con l'etichetta del tempo a sinistra */
-.risultati[data-layout="sequenza"] .gruppo-risultati { grid-template-columns: 7em 1fr; align-items: start; border-top: var(--bordo-sottile); padding-top: 10px; }
-.etichetta-tempo { position: sticky; top: 12px; }
 
 /* scheda dell'oggetto */
 .scheda-oggetto { width: min(1100px, 94vw); max-height: 92vh; padding: 0; }

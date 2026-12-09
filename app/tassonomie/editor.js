@@ -1,9 +1,9 @@
-// Editor delle tassonomie: preset, regolazioni comuni, i quattro quadranti, sfondo e pennello.
+// Editor delle tassonomie: sfondo (card + finestra col pennello), preset, regolazioni comuni, i tre quadranti.
 // Usato dal laboratorio (/tassonomie/) e dal passo c della registrazione.
 // Ogni editor ha il suo Web Worker; il calcolo vive in shared/tassonomie/.
 
-import { t, el } from '/comune.js';
-import { QUADRANTI, ricettaDaPreset, applicaPreset, normalizzaParametri, stessaRicettaQuadrante } from '/shared/tassonomie/ricette.js';
+import { t, el, conferma } from '/comune.js';
+import { QUADRANTI, ricettaDaPreset, applicaPreset, normalizzaParametri, stessaRicettaQuadrante, migraRicetta } from '/shared/tassonomie/ricette.js';
 
 export const LATO_ANTEPRIMA = 1000;   // 900–1200 px (cap. 5 §2)
 export const LATO_MASTER = 4961;      // A3 a 300 dpi (D4)
@@ -37,12 +37,14 @@ function selezione(def, valore, onChange) {
 
 /**
  * @param {HTMLElement} contenitore
- * @param {{ricetta?:object, onCambio?:(ricetta)=>void, onCaricata?:(info)=>void}} opz
+ * @param {{ricetta?:object, schede?:HTMLElement[], onCambio?:(ricetta)=>void, onCaricata?:(info)=>void}} opz
+ *   schede: card da mettere in cima accanto a quella dello sfondo (es. il ritaglio nella registrazione)
  */
 export async function creaEditor(contenitore, opz = {}) {
   const { motori, preset } = await caricaDatiMotori();
   const worker = new Worker('/shared/tassonomie/worker.js', { type: 'module' });
-  let ricetta = opz.ricetta ? structuredClone(opz.ricetta) : ricettaDaPreset(motori, preset, preset.predefinito);
+  let ricetta = opz.ricetta ? structuredClone(migraRicetta(opz.ricetta)) : ricettaDaPreset(motori, preset, preset.predefinito);
+  for (const q of QUADRANTI) ricetta.quadranti[q] ??= structuredClone(ricettaDaPreset(motori, preset, preset.predefinito).quadranti[q]);
   ricetta.sfondo = { attivo: false, metodo: 'riempimento-bordi', tolleranza: 18, pulizia: 1, sfumatura: 0, trasparente: true, correzioni: [], ...ricetta.sfondo };
   let info = null, istogramma = null;
   const soglie = {}, ui = {};
@@ -55,12 +57,12 @@ export async function creaEditor(contenitore, opz = {}) {
     globali: el('div', { class: 'gruppo globali' }),
     info: el('dl', { class: 'info' }),
     quadranti: el('section', { class: 'quadranti' }),
-    sfondo: el('section', { class: 'pannello sfondo' }),
+    sfondo: el('section', { class: 'pannello scheda-lavoro sfondo' }),
   };
   box.barra.append(
     el('div', { class: 'gruppo' }, el('span', { class: 't-didascalia' }, t('tassonomie.preset')), box.preset, box.quando),
     box.globali, box.info);
-  contenitore.replaceChildren(box.barra, box.quadranti, box.sfondo);
+  contenitore.replaceChildren(el('div', { class: 'schede-lavoro' }, ...(opz.schede ?? []), box.sfondo), box.barra, box.quadranti);
 
   const cambiato = () => opz.onCambio?.(ricetta);
 
@@ -185,10 +187,10 @@ export async function creaEditor(contenitore, opz = {}) {
       el('label', { class: 'riga-opzioni' }, el('span', { class: 't-didascalia' }, inv, ' ', t('tassonomie.inverti'))),
       dq.guida ? el('details', {}, el('summary', { class: 't-didascalia' }, t('tassonomie.guida')),
         el('ul', { class: 't-didascalia' }, dq.guida.map((g) => el('li', {}, g)))) : null,
-      q === 'mezzitoni' ? alternative(q) : null));
+      dq.motori.length > 1 ? alternative(q) : null));
   }
 
-  /** D10: una variante principale per i mezzitoni; le altre restano come alternative nella ricetta. */
+  /** D10: una variante principale per quadrante (mezzitoni, tratto); le altre restano come alternative nella ricetta. */
   function alternative(q) {
     const r = ricetta.quadranti[q], lista = r.alternative ?? [];
     const nome = (a) => `${motori.motori[a.motore].nome} · ${Object.entries(a.parametri).map(([k, v]) => `${k} ${v}`).join(', ')}`;
@@ -222,11 +224,12 @@ export async function creaEditor(contenitore, opz = {}) {
   }
 
   // ---------------------------------------------------------------- sfondo e pennello
+  // La card resta in cima con le regolazioni e una piccola maschera; il pennello lavora in una
+  // finestra grande. La tela della maschera è una sola (è del worker): si sposta fra card e finestra.
   function costruisciSfondo() {
     const sf = ricetta.sfondo, d = motori.sfondo;
     const attivo = el('input', { type: 'checkbox', checked: sf.attivo });
     const tele = el('div', { class: `tela-maschera scacchiera${sf.attivo ? '' : ' spenta'}` });
-    attivo.addEventListener('change', () => { sf.attivo = attivo.checked; tele.classList.toggle('spenta', !sf.attivo); inviaContesto(); });
     const trasp = el('input', { type: 'checkbox', checked: sf.trasparente !== false });
     trasp.addEventListener('change', () => { sf.trasparente = trasp.checked; QUADRANTI.forEach(calcola); });
 
@@ -235,65 +238,112 @@ export async function creaEditor(contenitore, opz = {}) {
     const off = telaMaschera.transferControlToOffscreen();
     worker.postMessage({ tipo: 'tele', tele: { maschera: off } }, [off]);
     tele.append(telaMaschera, sopra);
+    const postoCard = el('div', { class: 'posto-maschera' }, tele);
 
-    let modo = null, dimensione = 24;
-    const bottoni = [['pennello_nessuno', null], ['pennello_aggiungi', 'aggiungi'], ['pennello_togli', 'togli']].map(([k, m]) =>
+    // --- pennello: solo nella finestra; "oggetto" aggiunge alla sagoma, "sfondo" toglie
+    let modo = 'aggiungi', dimensione = 24, inFinestra = false;
+    const bottoni = [['pennello_aggiungi', 'aggiungi'], ['pennello_togli', 'togli']].map(([k, m]) =>
       el('button', { type: 'button', 'aria-pressed': String(modo === m), onclick: (e) => {
         modo = m; bottoni.forEach((b) => b.setAttribute('aria-pressed', String(b === e.currentTarget)));
       } }, t(`tassonomie.${k}`)));
 
     // tratto in corso: coordinate in frazioni (0..1), indipendenti dalla risoluzione
-    let tratto = null;
+    let tratto = null, ultimo = null;
     const punto = (e) => { const r = sopra.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height].map((v) => Number(v.toFixed(4))); };
     sopra.addEventListener('pointerdown', (e) => {
-      if (!modo || !sf.attivo || !info) return;
+      if (!inFinestra || !sf.attivo || !info) return;
       sopra.setPointerCapture(e.pointerId);
       const L = Math.max(info.anteprima.larghezza, info.anteprima.altezza);
       tratto = { modo, r: Number((dimensione / 2 / L).toFixed(4)), punti: [punto(e)] };
-      disegnaTratto();
+      ultimo = tratto.punti[0];
+      disegnaSopra();
     });
-    sopra.addEventListener('pointermove', (e) => { if (tratto) { tratto.punti.push(punto(e)); disegnaTratto(); } });
+    sopra.addEventListener('pointermove', (e) => {
+      if (!inFinestra) return;
+      ultimo = punto(e);
+      if (tratto) tratto.punti.push(ultimo);
+      disegnaSopra();
+    });
+    sopra.addEventListener('pointerleave', () => { if (!tratto) { ultimo = null; disegnaSopra(); } });
     const fine = () => {
       if (!tratto) return;
       sf.correzioni = [...(sf.correzioni ?? []), tratto];
       tratto = null;
-      sopra.getContext('2d').clearRect(0, 0, sopra.width, sopra.height);
+      disegnaSopra();
       inviaContesto();
     };
     sopra.addEventListener('pointerup', fine);
     sopra.addEventListener('pointercancel', fine);
-    function disegnaTratto() {
+
+    /** Tratto in corso e, sotto il puntatore, l'impronta del pennello in trasparenza (la sua grandezza vera). */
+    function disegnaSopra() {
       const r = sopra.getBoundingClientRect(), dpr = devicePixelRatio || 1;
-      sopra.width = r.width * dpr; sopra.height = r.height * dpr;
+      sopra.width = Math.round(r.width * dpr); sopra.height = Math.round(r.height * dpr);
       const g = sopra.getContext('2d');
-      g.strokeStyle = coloreDi('colore-pennello');
-      g.lineWidth = dimensione * (r.width / info.anteprima.larghezza) * dpr; g.lineCap = g.lineJoin = 'round'; g.globalAlpha = 0.7;
-      g.beginPath();
-      tratto.punti.forEach(([x, y], i) => (i ? g.lineTo(x * sopra.width, y * sopra.height) : g.moveTo(x * sopra.width, y * sopra.height)));
-      if (tratto.punti.length === 1) g.lineTo(tratto.punti[0][0] * sopra.width + 0.1, tratto.punti[0][1] * sopra.height);
-      g.stroke();
+      if (!info || !r.width) return;
+      const diametro = dimensione * (r.width / info.anteprima.larghezza) * dpr;
+      const colore = coloreDi(modo === 'aggiungi' ? 'colore-pennello' : 'colore-pennello-sfondo');
+      if (tratto) {
+        g.strokeStyle = colore; g.globalAlpha = 0.6;
+        g.lineWidth = diametro; g.lineCap = g.lineJoin = 'round';
+        g.beginPath();
+        tratto.punti.forEach(([x, y], i) => (i ? g.lineTo(x * sopra.width, y * sopra.height) : g.moveTo(x * sopra.width, y * sopra.height)));
+        if (tratto.punti.length === 1) g.lineTo(tratto.punti[0][0] * sopra.width + 0.1, tratto.punti[0][1] * sopra.height);
+        g.stroke();
+      }
+      if (ultimo) {
+        const [x, y] = [ultimo[0] * sopra.width, ultimo[1] * sopra.height];
+        g.globalAlpha = 0.35; g.fillStyle = colore;
+        g.beginPath(); g.arc(x, y, diametro / 2, 0, Math.PI * 2); g.fill();
+        g.globalAlpha = 1; g.lineWidth = dpr; g.strokeStyle = coloreDi('colore-soglia');
+        g.stroke();
+      }
     }
 
-    const sposta = (k) => (v) => { sf[k] = v; inviaContesto(); };
+    // --- finestra del pennello
+    const cancella = el('button', { type: 'button', class: 'a-destra', onclick: async () => {
+      if (!(sf.correzioni ?? []).length) return;
+      const ok = await conferma({ titolo: t('tassonomie.cancella_tratti_titolo'), testo: t('tassonomie.cancella_tratti_testo'), si: t('tassonomie.cancella_tratti') });
+      if (ok) { sf.correzioni = []; inviaContesto(); }
+    } }, t('tassonomie.cancella_tratti'));
+    const postoFinestra = el('div', { class: 'posto-maschera' });
+    const fatto = el('button', { type: 'button', class: 'primario' }, t('tassonomie.fatto'));
+    const finestra = el('dialog', { class: 'finestra-pennello' },
+      el('header', {}, el('h2', { class: 't-sottotitolo' }, t('tassonomie.pennello_titolo')), fatto),
+      el('div', { class: 'corpo-pennello' },
+        postoFinestra,
+        el('div', { class: 'strumenti' },
+          el('p', { class: 't-didascalia' }, t('tassonomie.pennello_aiuto')),
+          el('div', { class: 'segmenti' }, bottoni),
+          cursore({ nome: t('tassonomie.pennello_dimensione'), min: 2, max: 120, passo: 1 }, dimensione, (v) => { dimensione = v; disegnaSopra(); }, { aiuto: false }),
+          el('div', { class: 'riga-tratti' },
+            el('button', { type: 'button', onclick: () => { sf.correzioni = (sf.correzioni ?? []).slice(0, -1); inviaContesto(); } }, t('tassonomie.annulla_tratto')),
+            cancella))));
+    fatto.addEventListener('click', () => finestra.close());
+    finestra.addEventListener('close', () => { inFinestra = false; ultimo = null; postoCard.append(tele); disegnaSopra(); });
+    const apri = el('button', { type: 'button', disabled: !sf.attivo, onclick: () => {
+      inFinestra = true; postoFinestra.append(tele);
+      document.body.append(finestra); finestra.showModal();
+    } }, t('tassonomie.pennello_apri'));
+    attivo.addEventListener('change', () => { sf.attivo = attivo.checked; tele.classList.toggle('spenta', !sf.attivo); apri.disabled = !sf.attivo; inviaContesto(); });
+
+    function sposta(k) { return (v) => { sf[k] = v; inviaContesto(); }; }
     box.sfondo.replaceChildren(
-      el('div', { class: 'controlli' },
-        el('h3', { class: 't-sottotitolo' }, d.nome),
-        el('p', { class: 't-didascalia' }, d.descrizione),
-        el('label', {}, attivo, ' ', t('tassonomie.sfondo_attiva')),
-        el('label', {}, trasp, ' ', t('tassonomie.sfondo_trasparente')),
-        el('p', { class: 't-didascalia' }, t('tassonomie.sfondo_trasparente_aiuto')),
-        d.parametri.filter((p) => p.principale).map((p) => cursore(p, sf[p.k], sposta(p.k))),
-        el('details', {}, el('summary', { class: 't-didascalia' }, t('tassonomie.avanzate')),
-          el('div', { class: 'cursori' }, d.parametri.filter((p) => !p.principale).map((p) => cursore(p, sf[p.k], sposta(p.k))))),
-        el('span', { class: 't-didascalia' }, t('tassonomie.pennello')),
-        el('p', { class: 't-didascalia' }, t('tassonomie.pennello_aiuto')),
-        el('div', { class: 'pennello' }, bottoni),
-        cursore({ nome: t('tassonomie.pennello_dimensione'), min: 2, max: 120, passo: 1 }, dimensione, (v) => (dimensione = v), { aiuto: false }),
-        el('div', { class: 'pennello' },
-          el('button', { type: 'button', onclick: () => { sf.correzioni = (sf.correzioni ?? []).slice(0, -1); inviaContesto(); } }, t('tassonomie.annulla_tratto')),
-          el('button', { type: 'button', onclick: () => { sf.correzioni = []; inviaContesto(); } }, t('tassonomie.cancella_tratti')))),
-      tele);
+      el('h3', { class: 't-sottotitolo' }, d.nome),
+      el('p', { class: 't-didascalia' }, d.descrizione),
+      el('div', { class: 'scheda-lavoro-corpo' },
+        postoCard,
+        el('div', { class: 'controlli' },
+          el('label', {}, attivo, ' ', t('tassonomie.sfondo_attiva')),
+          el('label', {}, trasp, ' ', t('tassonomie.sfondo_trasparente')),
+          d.parametri.filter((p) => p.principale).map((p) => cursore(p, sf[p.k], sposta(p.k), { aiuto: false })),
+          el('details', {}, el('summary', { class: 't-didascalia' }, t('tassonomie.avanzate')),
+            el('p', { class: 't-didascalia' }, t('tassonomie.sfondo_trasparente_aiuto')),
+            el('div', { class: 'cursori' }, d.parametri.filter((p) => !p.principale).map((p) => cursore(p, sf[p.k], sposta(p.k))))))),
+      el('div', { class: 'azioni-scheda' }, apri));
+    distruggiSfondo = () => finestra.remove();
   }
+  let distruggiSfondo = () => {};
 
   costruisciPreset();
   costruisciGlobali();
@@ -318,6 +368,6 @@ export async function creaEditor(contenitore, opz = {}) {
         worker.postMessage({ tipo: 'pieno', ricetta: structuredClone(ricetta) });
       });
     },
-    distruggi() { worker.terminate(); removeEventListener('resize', ridisegna); contenitore.replaceChildren(); },
+    distruggi() { worker.terminate(); removeEventListener('resize', ridisegna); distruggiSfondo(); contenitore.replaceChildren(); },
   };
 }

@@ -36,7 +36,7 @@ test('preset Standard = default del documento (cap. 5 §4)', () => {
   const r = ricettaDaPreset(json('shared/tassonomie/motori.json'), json('shared/tassonomie/preset.json'));
   assert.equal(r.quadranti['silhouette-piena'].motore, 'fixed');
   assert.equal(r.quadranti['silhouette-piena'].parametri.t, 128);
-  assert.deepEqual(r.quadranti['silhouette-contorno'].parametri, { t: -1, d: 2 });
+  assert.deepEqual(Object.keys(r.quadranti), ['mezzitoni', 'tratto', 'silhouette-piena']);
   assert.equal(r.quadranti.mezzitoni.motore, 'agauss');
   assert.deepEqual(r.quadranti.tratto.parametri, { b: 1.4, lo: 15, hi: 40, d: 0 });
   assert.equal(r.globali.inchiostro, '#0F1215');
@@ -87,6 +87,21 @@ test('registrabile e pubblicabile (D3)', () => {
   const ogg = json('docs/esempi/RO-F-CP-012_giornata-al-mare/oggetto.json');
   const nat = json('docs/esempi/RO-F-CP-012_giornata-al-mare/nativi.json');
   assert.deepEqual(mancantiPerPubblicare(ogg, nat), []);
-  delete nat.fonte.diritti_immagini;
-  assert.deepEqual(mancantiPerPubblicare(ogg, nat), ['diritti']);
+  delete nat.fonte.diritti_immagini; // i diritti non contano più: conta il link alla fonte
+  assert.deepEqual(mancantiPerPubblicare(ogg, nat), []);
+  nat.fonte = { tipo: 'catalogo', sigla: 'ICCD' };
+  assert.deepEqual(mancantiPerPubblicare(ogg, nat), ['link']);
+  nat.fonte.url = 'https://catalogo.beniculturali.it/detail/ArchaeologicalProperty/1';
+  assert.deepEqual(mancantiPerPubblicare(ogg, nat), []);
+});
+
+test('ricette di prima: il contorno silhouette diventa una variante del tratto', async () => {
+  const { migraRicetta, quadranteValido } = await import('../shared/tassonomie/ricette.js');
+  const vecchia = json('docs/esempi/RO-F-CP-012_giornata-al-mare/tassonomie_img01_ricette.json');
+  const r = migraRicetta(vecchia);
+  assert.equal(r.quadranti['silhouette-contorno'], undefined);
+  assert.deepEqual(r.quadranti.tratto.alternative.at(-1), { motore: 'outline', parametri: vecchia.quadranti['silhouette-contorno'].parametri });
+  assert.ok(vecchia.quadranti['silhouette-contorno'], 'la ricetta originale non si tocca');
+  assert.equal(quadranteValido('silhouette-contorno'), 'tratto');
+  assert.equal(quadranteValido('mezzitoni'), 'mezzitoni');
 });

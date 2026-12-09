@@ -3,6 +3,7 @@
 
 import { intestazione, t, $, el, api } from '/comune.js';
 import { applicaVista, VISTA_VUOTA } from '/shared/viste/viste.js';
+import { quadranteValido } from '/shared/tassonomie/ricette.js';
 import { impagina, DPI_STAMPA } from '/shared/stampa/impagina.js';
 import { creaPdf } from '/shared/stampa/pdf.js';
 import { slug } from '/shared/schema/codice.js';
@@ -15,6 +16,7 @@ const pagina = $('#pagina');
 let vista;
 try { vista = { ...structuredClone(VISTA_VUOTA), ...JSON.parse(decodeURIComponent(location.hash.slice(1))) }; }
 catch { vista = structuredClone(VISTA_VUOTA); }
+vista.quadrante = quadranteValido(vista.quadrante);
 
 const [indice, motori, font] = await Promise.all([
   api('GET', '/indice'),

@@ -6,7 +6,7 @@
 import { intestazione, t, $, el, api } from '/comune.js';
 import { SITO, caricaDati, elencaViste, urlTassonomia } from './fonte.js';
 import { applicaVista, faccette, VISTA_VUOTA } from '/shared/viste/viste.js';
-import { QUADRANTI } from '/shared/tassonomie/ricette.js';
+import { QUADRANTI, quadranteValido } from '/shared/tassonomie/ricette.js';
 
 await intestazione();
 const pagina = $('#pagina');
@@ -61,7 +61,7 @@ function uiDaFiltro(f) {
 function leggiIndirizzo() {
   try {
     const v = JSON.parse(decodeURIComponent(location.hash.slice(1)));
-    if (v?.formato === 'cm-vista/1') return { ...structuredClone(VISTA_VUOTA), ...v };
+    if (v?.formato === 'cm-vista/1') return { ...structuredClone(VISTA_VUOTA), ...v, quadrante: quadranteValido(v.quadrante ?? VISTA_VUOTA.quadrante) };
   } catch { /* indirizzo senza vista */ }
   return structuredClone(VISTA_VUOTA);
 }
@@ -173,6 +173,7 @@ function disegnaViste(messaggio = '') {
     const v = viste.find((x) => x.nome === nome);
     if (!v) return;
     vista = { ...structuredClone(VISTA_VUOTA), ...structuredClone(v.vista) };
+    vista.quadrante = quadranteValido(vista.quadrante);
     ui = uiDaFiltro(vista.filtro);
     disegnaControlli();
     aggiorna();

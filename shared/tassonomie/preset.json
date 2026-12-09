@@ -6,30 +6,27 @@
       "nome": "Standard",
       "quando": "La maggior parte delle foto da catalogo.",
       "quadranti": {
-        "silhouette-piena":    { "motore": "fixed",   "parametri": { "t": 128 } },
-        "silhouette-contorno": { "motore": "outline", "parametri": { "t": -1, "d": 2 } },
         "mezzitoni":           { "motore": "agauss",  "parametri": { "w": 25, "c": 8 } },
-        "tratto":              { "motore": "canny",   "parametri": { "b": 1.4, "lo": 15, "hi": 40, "d": 0 } }
+        "tratto":              { "motore": "canny",   "parametri": { "b": 1.4, "lo": 15, "hi": 40, "d": 0 } },
+        "silhouette-piena":    { "motore": "fixed",   "parametri": { "t": 128 } }
       }
     },
     "stampa-sbiadita": {
       "nome": "Stampa sbiadita",
       "quando": "Fotografie d'epoca, documenti, carta ingiallita.",
       "quadranti": {
-        "silhouette-piena":    { "motore": "fixed",   "parametri": { "t": 128 } },
-        "silhouette-contorno": { "motore": "outline", "parametri": { "t": -1, "d": 2 } },
         "mezzitoni":           { "motore": "sauvola", "parametri": { "w": 31, "k": 0.3, "r": 128 } },
-        "tratto":              { "motore": "canny",   "parametri": { "b": 1.4, "lo": 15, "hi": 40, "d": 0 } }
+        "tratto":              { "motore": "canny",   "parametri": { "b": 1.4, "lo": 15, "hi": 40, "d": 0 } },
+        "silhouette-piena":    { "motore": "fixed",   "parametri": { "t": 128 } }
       }
     },
     "toni": {
       "nome": "Toni",
       "quando": "Quando si vogliono conservare i toni senza grigi.",
       "quadranti": {
-        "silhouette-piena":    { "motore": "fixed",   "parametri": { "t": 128 } },
-        "silhouette-contorno": { "motore": "outline", "parametri": { "t": -1, "d": 2 } },
         "mezzitoni":           { "motore": "atk",     "parametri": { "br": 0, "ct": 1 } },
-        "tratto":              { "motore": "canny",   "parametri": { "b": 1.4, "lo": 15, "hi": 40, "d": 0 } }
+        "tratto":              { "motore": "canny",   "parametri": { "b": 1.4, "lo": 15, "hi": 40, "d": 0 } },
+        "silhouette-piena":    { "motore": "fixed",   "parametri": { "t": 128 } }
       }
     }
   }

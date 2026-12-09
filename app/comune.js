@@ -134,3 +134,22 @@ export function chiediNome(imp, { obbligatorio = false } = {}) {
     campo.focus();
   });
 }
+
+/**
+ * Finestra di conferma (al posto di window.confirm): risolve true se si sceglie "sì".
+ * @param {{titolo:string, testo?:string, si?:string, no?:string}} opz
+ */
+export function conferma({ titolo, testo = '', si = t('app.conferma'), no = t('app.annulla') }) {
+  return new Promise((risolvi) => {
+    const d = el('dialog', { class: 'finestra' },
+      el('form', { method: 'dialog', class: 'modulo-nome' },
+        el('h2', { class: 't-sottotitolo' }, titolo),
+        testo ? el('p', { class: 't-testo' }, testo) : null,
+        el('div', { class: 'azioni' },
+          el('button', { type: 'submit', value: 'no' }, no),
+          el('button', { type: 'submit', value: 'si', class: 'primario' }, si))));
+    d.addEventListener('close', () => { risolvi(d.returnValue === 'si'); d.remove(); });
+    document.body.append(d);
+    d.showModal();
+  });
+}

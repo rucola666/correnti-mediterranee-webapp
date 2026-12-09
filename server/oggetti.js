@@ -7,8 +7,9 @@ import { percorsiArchivio, leggiImpostazioni, RADICE_REPO, APP_ID } from './arch
 import { dentro, errore, leggiJson, scriviJson } from './fs-sicuro.js';
 import { analizzaCandidato, cartellaCandidato, archiviaCandidato } from './candidati.js';
 import sharp from 'sharp';
-import { rileva, preparaMaster, salvaTassonomia, ESTENSIONI, sha256File, qualita, stampaMaxCm, LATO_MASTER } from './rilevamento.js';
+import { rileva, preparaMaster, preparaMasterInquadrato, salvaTassonomia, ESTENSIONI, sha256File, qualita, stampaMaxCm, LATO_MASTER } from './rilevamento.js';
 import { componiCodice, nomeCartella } from '../shared/schema/codice.js';
+import { migraRicetta, QUADRANTI_DISMESSI } from '../shared/tassonomie/ricette.js';
 import {
   oggetto as schemaOggetto, nativi as schemaNativi, aggiunti as schemaAggiunti, ricette as schemaRicette,
   campi as schemaCampi, mancantiPerRegistrare, mancantiPerPubblicare, titoloValido, QUADRANTI, TIPI,
@@ -16,6 +17,16 @@ import {
 
 const provenienze = (await leggiJson(path.join(RADICE_REPO, 'shared/schema/provenienze.json'))).provenienze;
 const adesso = () => new Date().toISOString();
+
+/** Sigla della provenienza dal dominio del link (es. catalogo.beniculturali.it → ICCD), o null. */
+export function siglaDaLink(link) {
+  let host;
+  try { host = new URL(link).hostname.toLowerCase().replace(/^www\./, ''); } catch { return null; }
+  for (const [k, v] of Object.entries(provenienze)) {
+    if ((v.domini ?? []).some((d) => host === d || host.endsWith(`.${d}`))) return k;
+  }
+  return null;
+}
 
 // ---------- serializzazione delle scritture per oggetto ----------
 const code = new Map();
@@ -95,15 +106,17 @@ export async function registraCandidato(radice, richiesta) {
     if (!cand?.immagini?.length) throw errore(400, 'Aggiungi almeno un\'immagine per continuare');
     const scelte = (richiesta.immagini ?? cand.immagini).filter((f) => cand.immagini.includes(f));
     if (!scelte.length) throw errore(400, 'Aggiungi almeno un\'immagine per continuare');
-    const principale = scelte.includes(richiesta.principale) ? richiesta.principale : scelte.includes(cand.principale) ? cand.principale : scelte[0];
     const orig = cartellaCandidato(radice, richiesta.candidato);
 
     // prima di tutto si controlla che le immagini si aprano: niente oggetti a metà per un file rotto
-    const rilevati = [];
-    for (const f of scelte) {
+    // un file rotto non blocca gli altri: si lascia fuori e lo si dice; se non se ne apre nessuno ci si ferma
+    const rilevati = [], scartate = [];
+    for (const f of [...scelte]) {
       try { rilevati.push(await rileva(path.join(orig, f))); }
-      catch (e) { throw errore(422, `${f}: ${e.message}`); }
+      catch (e) { scartate.push({ file: f, motivo: e.message }); scelte.splice(scelte.indexOf(f), 1); }
     }
+    if (!scelte.length) throw errore(422, `${scartate[0].file}: ${scartate[0].motivo}`);
+    const principale = scelte.includes(richiesta.principale) ? richiesta.principale : scelte.includes(cand.principale) ? cand.principale : scelte[0];
 
     // numero progressivo: si salva subito, così non si riusa mai (D15)
     const numero = imp.contatore + 1;
@@ -156,7 +169,7 @@ export async function registraCandidato(radice, richiesta) {
     await scriviJson(path.join(dir, 'oggetto.json'), oggetto);
     await registro(dir, { da: imp.archivista, azione: 'registra', rev: 1, candidato: richiesta.candidato });
     await archiviaCandidato(radice, richiesta.candidato).catch(() => {});
-    return leggiOggetto(radice, uid);
+    return { ...(await leggiOggetto(radice, uid)), scartate };
   });
 }
 
@@ -231,6 +244,20 @@ export async function aggiornaNativi(radice, uid, patch) {
       if (!provenienze[patch.provenienza]) throw errore(400, 'Provenienza sconosciuta');
       nativi.fonte = { ...nativi.fonte, sigla: patch.provenienza };
       modifiche.push('provenienza');
+    }
+    // il link alla scheda originale è il dato che conta per pubblicare: riporta i lettori alla fonte.
+    // Se il dominio è di una provenienza nota, la sigla del codice la segue.
+    if (patch.link !== undefined) {
+      const link = String(patch.link ?? '').trim() || null;
+      if (link && !/^https?:\/\/[^\s/]+\.[^\s]+$/i.test(link)) throw errore(400, 'Il link deve iniziare con http:// o https://');
+      if (link !== (nativi.fonte?.url ?? null)) {
+        nativi.fonte = { ...nativi.fonte, url: link };
+        const sigla = link ? siglaDaLink(link) : null;
+        if (sigla) nativi.fonte = { ...nativi.fonte, sigla, nome: nativi.fonte.nome && nativi.fonte.sigla === sigla ? nativi.fonte.nome : provenienze[sigla].nome };
+        if (link && nativi.fonte.tipo === 'personale') nativi.fonte.tipo = 'altro';
+        if (!link && nativi.fonte.tipo === 'altro') nativi.fonte.tipo = 'personale';
+        modifiche.push('link');
+      }
     }
     for (const blocco of ['descrizione', 'artefatto', 'foto']) {
       if (patch[blocco] !== undefined) { nativi[blocco] = unisci(nativi[blocco] ?? {}, patch[blocco]); modifiche.push(blocco); }
@@ -310,7 +337,7 @@ export async function salvaRicetta(radice, uid, img, ricetta) {
     const oggetto = await leggiJson(path.join(dir, 'oggetto.json'));
     const voce = oggetto.immagini.find((i) => i.id === img);
     if (!voce) throw errore(404, 'Immagine non trovata');
-    const r = schemaRicette.parse({ ...ricetta, immagine: img, sorgente_sha256: voce.sha256 ?? ricetta.sorgente_sha256 ?? null });
+    const r = schemaRicette.parse({ ...migraRicetta(ricetta), immagine: img, sorgente_sha256: voce.sha256 ?? ricetta.sorgente_sha256 ?? null });
     const arrivo = path.join(dir, 'tassonomie', img, '.in-arrivo');
     for (const q of QUADRANTI) {
       try { await fs.access(path.join(arrivo, `${q}.png`)); }
@@ -323,6 +350,11 @@ export async function salvaRicetta(radice, uid, img, ricetta) {
       if (q !== 'maschera') await fs.rename(path.join(arrivo, `${q}.webp`), path.join(dir, 'web', img, `${q}.webp`));
     }
     if (!r.sfondo.attivo) await fs.rm(path.join(dir, 'tassonomie', img, 'maschera.png'), { force: true });
+    for (const q of QUADRANTI_DISMESSI) {
+      await fs.rm(path.join(dir, 'tassonomie', img, `${q}.png`), { force: true });
+      await fs.rm(path.join(dir, 'web', img, `${q}.webp`), { force: true });
+    }
+    if (QUADRANTI_DISMESSI.includes(oggetto.copertina?.quadrante)) oggetto.copertina.quadrante = 'tratto';
     await fs.rm(arrivo, { recursive: true, force: true });
     r.sfondo.maschera = r.sfondo.attivo ? 'maschera.png' : undefined;
     for (const q of QUADRANTI) r.quadranti[q].file = `${q}.png`;
@@ -508,4 +540,157 @@ export async function creaRitaglio(radice, uid, { da, x, y, w, h }) {
     await registro(dir, { da: imp.archivista, azione: 'ritaglio', immagine: id, derivata_da: da, ritaglio: r, rev: oggetto.revisione });
     return { id, ...(await leggiOggetto(radice, uid)) };
   });
+}
+
+// ---------- raccolta dati: immagini aggiunte, tolte, principale, inquadratura ----------
+
+const prossimoId = (oggetto) => {
+  const n = oggetto.immagini.filter((i) => !i.derivata_da).map((i) => Number(i.id.slice(3)));
+  return `img${String(Math.max(0, ...n) + 1).padStart(2, '0')}`;
+};
+
+/** Le tassonomie salvate di un'immagine non valgono più (immagine tolta o inquadratura cambiata). */
+async function togliTassonomie(dir, id) {
+  await fs.rm(path.join(dir, 'tassonomie', id), { recursive: true, force: true });
+  await fs.rm(path.join(dir, 'web', id), { recursive: true, force: true });
+}
+
+/** Copertina coerente: sulla principale se ha le tassonomie, altrimenti nessuna. */
+async function sistemaCopertina(dir, oggetto) {
+  const ids = new Set(oggetto.immagini.map((i) => i.id));
+  if (oggetto.copertina && ids.has(oggetto.copertina.immagine)) {
+    try { await fs.access(path.join(dir, 'tassonomie', oggetto.copertina.immagine, 'ricette.json')); return; } catch { /* da rifare */ }
+  }
+  const princ = oggetto.immagini.find((i) => i.ruolo === 'principale') ?? oggetto.immagini[0];
+  const ha = await fs.access(path.join(dir, 'tassonomie', princ.id, 'ricette.json')).then(() => true, () => false);
+  oggetto.copertina = ha ? { immagine: princ.id, quadrante: oggetto.copertina?.quadrante && QUADRANTI.includes(oggetto.copertina.quadrante) ? oggetto.copertina.quadrante : 'silhouette-piena' } : null;
+}
+
+/** Aggiunge un'immagine a un oggetto già registrato: originale copiato byte per byte, nativi rilevati, master. */
+export async function aggiungiImmagine(radice, uid, nome, buffer) {
+  if (!buffer?.length) throw errore(400, 'File vuoto');
+  return inFila(uid, async () => {
+    let dir = await trovaCartella(radice, uid);
+    const imp = await leggiImpostazioni(radice);
+    const oggetto = await leggiJson(path.join(dir, 'oggetto.json'));
+    const nativi = await leggiJson(path.join(dir, 'nativi.json'));
+    const tmp = path.join(dir, `.in-arrivo-${Date.now()}`);
+    await fs.writeFile(tmp, buffer);
+    try {
+      const r = await rileva(tmp);
+      if (oggetto.immagini.some((i) => i.sha256 === r.nativi.sha256)) throw errore(409, 'Questa immagine c\'è già');
+      const id = prossimoId(oggetto);
+      const rel = `originali/${id}${ESTENSIONI[r.nativi.formato]}`;
+      await fs.mkdir(path.join(dir, 'originali'), { recursive: true });
+      await fs.rename(tmp, path.join(dir, rel));
+      const master = await preparaMaster(dir, rel, id, r.nativi);
+      oggetto.immagini.push({ id, file: rel, sha256: r.nativi.sha256, ...(oggetto.immagini.length ? {} : { ruolo: 'principale' }), master });
+      nativi.immagini.push({ id, ...r.nativi, file_originale: path.basename(String(nome || r.nativi.file_originale)) });
+      schemaNativi.parse(nativi);
+      await scriviJson(path.join(dir, 'nativi.json'), nativi);
+      dir = await salvaOggetto(radice, dir, oggetto, imp.archivista);
+      await registro(dir, { da: imp.archivista, azione: 'immagine-aggiungi', immagine: id, rev: oggetto.revisione });
+      return { id, ...(await leggiOggetto(radice, uid)) };
+    } finally { await fs.rm(tmp, { force: true }); }
+  });
+}
+
+/**
+ * Toglie un'immagine (e i ritagli fatti da lei): originale, master, tassonomie, anteprime e tag.
+ * Resta sempre almeno un'immagine.
+ */
+export async function togliImmagine(radice, uid, id) {
+  return inFila(uid, async () => {
+    let dir = await trovaCartella(radice, uid);
+    const imp = await leggiImpostazioni(radice);
+    const oggetto = await leggiJson(path.join(dir, 'oggetto.json'));
+    const nativi = await leggiJson(path.join(dir, 'nativi.json'));
+    const aggiunti = await leggiJson(path.join(dir, 'aggiunti.json'));
+    const voce = oggetto.immagini.find((i) => i.id === id);
+    if (!voce) throw errore(404, 'Immagine non trovata');
+    const via = new Set([id, ...oggetto.immagini.filter((i) => i.derivata_da === id).map((i) => i.id)]);
+    if (oggetto.immagini.every((i) => via.has(i.id))) throw errore(400, 'Un oggetto ha almeno un\'immagine: aggiungine un\'altra prima di togliere questa');
+    for (const i of oggetto.immagini.filter((x) => via.has(x.id))) {
+      for (const f of new Set([i.file, i.master?.file].filter(Boolean))) await fs.rm(dentro(dir, f), { force: true });
+      await togliTassonomie(dir, i.id);
+      delete aggiunti.immagini?.[i.id];
+    }
+    const eraPrincipale = voce.ruolo === 'principale';
+    oggetto.immagini = oggetto.immagini.filter((i) => !via.has(i.id));
+    nativi.immagini = nativi.immagini.filter((i) => !via.has(i.id));
+    if (eraPrincipale) (oggetto.immagini.find((i) => !i.derivata_da) ?? oggetto.immagini[0]).ruolo = 'principale';
+    await sistemaCopertina(dir, oggetto);
+    schemaNativi.parse(nativi); schemaAggiunti.parse(aggiunti);
+    await scriviJson(path.join(dir, 'nativi.json'), nativi);
+    await scriviJson(path.join(dir, 'aggiunti.json'), aggiunti);
+    dir = await salvaOggetto(radice, dir, oggetto, imp.archivista);
+    await registro(dir, { da: imp.archivista, azione: 'immagine-togli', immagini: [...via], rev: oggetto.revisione });
+    return leggiOggetto(radice, uid);
+  });
+}
+
+/** Sceglie l'immagine principale (quella della copertina). */
+export async function impostaPrincipale(radice, uid, id) {
+  return inFila(uid, async () => {
+    let dir = await trovaCartella(radice, uid);
+    const imp = await leggiImpostazioni(radice);
+    const oggetto = await leggiJson(path.join(dir, 'oggetto.json'));
+    const voce = oggetto.immagini.find((i) => i.id === id);
+    if (!voce) throw errore(404, 'Immagine non trovata');
+    if (voce.derivata_da) throw errore(400, 'La principale è un\'immagine intera, non un ritaglio');
+    for (const i of oggetto.immagini) { if (i.id === id) i.ruolo = 'principale'; else if (i.ruolo === 'principale') delete i.ruolo; }
+    if (oggetto.copertina?.immagine !== id) oggetto.copertina = null;
+    await sistemaCopertina(dir, oggetto);
+    dir = await salvaOggetto(radice, dir, oggetto, imp.archivista);
+    await registro(dir, { da: imp.archivista, azione: 'principale', immagine: id, rev: oggetto.revisione });
+    return leggiOggetto(radice, uid);
+  });
+}
+
+/**
+ * Inquadratura di un'immagine intera: il master di lavoro diventa il rettangolo scelto dell'originale
+ * (pixel dell'originale orientato); null torna all'immagine intera. Le tassonomie salvate vanno rifatte.
+ */
+export async function impostaInquadratura(radice, uid, id, rett) {
+  return inFila(uid, async () => {
+    let dir = await trovaCartella(radice, uid);
+    const imp = await leggiImpostazioni(radice);
+    const oggetto = await leggiJson(path.join(dir, 'oggetto.json'));
+    const nativi = await leggiJson(path.join(dir, 'nativi.json'));
+    const src = sorgenteRitaglio(oggetto, id);
+    const ns = nativi.immagini.find((i) => i.id === id);
+    let r = null;
+    if (rett) {
+      r = Object.fromEntries(['x', 'y', 'w', 'h'].map((k) => [k, Math.round(Number(rett[k]))]));
+      if (Object.values(r).some((v) => !Number.isFinite(v)) || r.x < 0 || r.y < 0 || r.w < 1 || r.h < 1) throw errore(400, 'Rettangolo non valido');
+      r.w = Math.min(r.w, ns.larghezza - r.x); r.h = Math.min(r.h, ns.altezza - r.y);
+      if (r.w < 16 || r.h < 16) throw errore(400, 'L\'inquadratura è troppo piccola (almeno 16 × 16 pixel dell\'originale)');
+      if (r.x === 0 && r.y === 0 && r.w === ns.larghezza && r.h === ns.altezza) r = null;
+    }
+    const vecchioMaster = src.master?.file;
+    if (r) {
+      src.master = await preparaMasterInquadrato(dir, src.file, id, r);
+      src.inquadratura = r;
+    } else {
+      if (vecchioMaster?.startsWith('lavoro/')) await fs.rm(dentro(dir, vecchioMaster), { force: true });
+      src.master = await preparaMaster(dir, src.file, id, ns);
+      delete src.inquadratura;
+    }
+    await togliTassonomie(dir, id);
+    await sistemaCopertina(dir, oggetto);
+    dir = await salvaOggetto(radice, dir, oggetto, imp.archivista);
+    await registro(dir, { da: imp.archivista, azione: 'inquadratura', immagine: id, inquadratura: r, rev: oggetto.revisione });
+    return leggiOggetto(radice, uid);
+  });
+}
+
+/** Miniatura di un'immagine dell'oggetto per la raccolta dati (dal master, già inquadrato). */
+export async function miniaturaImmagine(radice, uid, id) {
+  const dir = await trovaCartella(radice, uid);
+  const oggetto = await leggiJson(path.join(dir, 'oggetto.json'));
+  const voce = oggetto.immagini.find((i) => i.id === id);
+  if (!voce?.master?.file) throw errore(404, 'Immagine non trovata');
+  return sharp(dentro(dir, voce.master.file)).rotate()
+    .resize({ width: 400, height: 400, fit: 'inside', withoutEnlargement: true })
+    .flatten({ background: '#ffffff' }).jpeg({ quality: 80 }).toBuffer();
 }

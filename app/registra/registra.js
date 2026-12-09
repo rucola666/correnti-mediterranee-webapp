@@ -1,15 +1,17 @@
-// Registrazione di un oggetto (tappa 2): caricamento → a. immagini → b. nativi → c. tassonomie → d. tag.
-// Ogni passo scrive subito su disco; un oggetto interrotto si riprende dal primo dato mancante.
+// Registrazione di un oggetto: caricamento → a. raccolta dati (immagini + nativi) → b. elaborazione grafica
+// (ritaglio, sfondo, quadranti) → c. catalogazione (tag). Ogni passo scrive subito su disco; un oggetto
+// interrotto si riprende dal primo dato mancante. Le immagini si aggiungono e si tolgono in ogni momento.
 //
 // Indirizzi:  /registra/                    elenco (in arrivo + da completare) e caricamento
-//             /registra/?candidato=<id>     passo a, prima che l'oggetto esista
-//             /registra/?uid=<uid>&passo=b  passi b, c, d
+//             /registra/?candidato=<id>     crea l'oggetto dal candidato e apre la raccolta dati
+//             /registra/?uid=<uid>&passo=b  passi b (raccolta), c (elaborazione), d (catalogazione)
 //             /registra/?unisci=<id>        cartella registrata altrove: confronta, importa o unisci (tappa 6)
 
-import { intestazione, t, $, el, api } from '/comune.js';
+import { intestazione, t, $, el, api, conferma } from '/comune.js';
 import { titoloValido } from '/shared/schema/schema.js';
 import { creaEditor } from '/tassonomie/editor.js';
-import { QUADRANTI } from '/shared/tassonomie/ricette.js';
+import { creaSelettore } from '/ritaglia/selettore.js';
+import { QUADRANTI, quadranteValido } from '/shared/tassonomie/ricette.js';
 
 const imp = await intestazione();
 const pagina = $('#pagina');
@@ -68,7 +70,7 @@ async function elenco() {
     o.copertina ? el('img', { src: o.copertina, alt: '', loading: 'lazy' }) : null,
     el('span', { class: 't-dato' }, o.codice),
     el('span', { class: 't-testo t-evidenza' }, o.titolo),
-    el('span', { class: 't-didascalia' }, `${t('registra.passo')} ${o.passo ?? 'a'}`),
+    el('span', { class: 't-didascalia' }, t(`registra.passi.${passoMostrato(o.passo)}`)),
     el('button', { type: 'button', onclick: () => vai({ uid: o.uid }) }, t('registra.riprendi')));
 
   pagina.replaceChildren(
@@ -190,9 +192,13 @@ async function carica(file, stato) {
 
 // ======================================================================== intestazione dell'oggetto
 
+// Passi interni (salvati in oggetto.json come "passo"): b raccolta dati, c elaborazione grafica, d catalogazione.
+const PASSI = ['b', 'c', 'd'];
+const passoMostrato = (p) => (PASSI.includes(p) ? p : 'b');
+
 function testataOggetto({ codice, titolo, passo, controllo, uid }) {
-  const passi = ['a', 'b', 'c', 'd'].map((p) => el('button', {
-    type: 'button', 'aria-pressed': String(p === passo), disabled: !uid || p === 'a',
+  const passi = PASSI.map((p) => el('button', {
+    type: 'button', 'aria-pressed': String(p === passo), disabled: !uid,
     onclick: () => vai({ uid, passo: p }),
   }, t(`registra.passi.${p}`)));
   const ob = controllo?.obbligatori ?? { fatti: 0, totale: 4 };
@@ -204,48 +210,21 @@ function testataOggetto({ codice, titolo, passo, controllo, uid }) {
     el('nav', { class: 'passi', 'aria-label': t('registra.passo') }, passi));
 }
 
-// ======================================================================== passo a: immagini
+// ======================================================================== da candidato a oggetto
 
+/**
+ * Un candidato diventa subito un oggetto con tutte le sue immagini: si sceglie, si aggiunge e si toglie
+ * nella raccolta dati, quando si vuole. I file che non si aprono restano fuori e lo si dice.
+ */
 async function passoA(id) {
   const c = await api('GET', `/candidati/analisi?id=${encodeURIComponent(id)}`);
   if (c.tipo_cartella === 'registrata') { history.replaceState(null, '', `?unisci=${encodeURIComponent(id)}`); return unisci(id); }
-  const scelte = new Set(c.immagini);
-  let principale = c.principale;
-  const errore = erroreCampo();
-  const avanti = el('button', { type: 'button', class: 'primario' }, t('registra.avanti'));
-  const aggiornaAvanti = () => { avanti.disabled = !scelte.size; errore.textContent = scelte.size ? '' : `⚠ ${t('registra.manca_immagine')}`; };
-
-  const griglia = el('div', { class: 'griglia-immagini' }, c.immagini.map((f) => {
-    const img = el('img', { src: `/api/candidati/miniatura?id=${encodeURIComponent(id)}&file=${encodeURIComponent(f)}`, alt: f });
-    const nota = el('p', { class: 't-didascalia' });
-    const incl = el('input', { type: 'checkbox', checked: true });
-    const princ = el('input', { type: 'radio', name: 'principale', checked: f === principale });
-    img.addEventListener('error', () => { nota.textContent = `⚠ ${t('registra.non_si_apre')}`; incl.checked = false; incl.disabled = true; princ.disabled = true; scelte.delete(f); aggiornaAvanti(); });
-    incl.addEventListener('change', () => { incl.checked ? scelte.add(f) : scelte.delete(f); aggiornaAvanti(); });
-    princ.addEventListener('change', () => { principale = f; });
-    return el('figure', { class: 'immagine-candidata pannello' }, img,
-      el('figcaption', { class: 't-dato' }, f), nota,
-      el('label', { class: 't-didascalia' }, incl, t('registra.includi')),
-      el('label', { class: 't-didascalia' }, princ, t('registra.principale')));
-  }));
-
-  avanti.addEventListener('click', async () => {
-    avanti.disabled = true;
-    try {
-      const r = await api('POST', '/oggetti', { candidato: id, immagini: c.immagini.filter((f) => scelte.has(f)), principale, modo: c.tipo_cartella === 'candidato-minimo' ? 'manuale' : 'cartella' });
-      history.replaceState(null, '', '/registra/');
-      vai({ uid: r.oggetto.uid, passo: 'b' });
-    } catch (e) { errore.textContent = `⚠ ${e.message}`; avanti.disabled = false; }
-  });
-
-  pagina.replaceChildren(
-    testataOggetto({ titolo: c.proposta.titolo, passo: 'a' }),
-    el('h2', { class: 't-sottotitolo' }, t('registra.passi.a')),
-    el('p', { class: 't-didascalia' }, t('registra.a_intro')),
-    ...c.avvisi.map(msg),
-    griglia, errore,
-    el('div', { class: 'navigazione' }, el('a', { href: '/registra/', class: 'pulsante' }, t('registra.indietro')), avanti));
-  aggiornaAvanti();
+  pagina.replaceChildren(testataOggetto({ titolo: c.proposta.titolo, passo: 'b' }), el('p', { class: 't-didascalia', role: 'status' }, `${t('registra.creazione')}…`));
+  const r = await api('POST', '/oggetti', { candidato: id, principale: c.principale, modo: c.tipo_cartella === 'candidato-minimo' ? 'manuale' : 'cartella' });
+  const avvisi = [...c.avvisi, ...(r.scartate ?? []).map((s) => `${s.file}: ${s.motivo}`)];
+  if (avvisi.length) sessionStorage.setItem(`cm-avvisi-${r.oggetto.uid}`, JSON.stringify(avvisi));
+  history.replaceState(null, '', `?uid=${r.oggetto.uid}&passo=b`);
+  return mostraOggetto(r.oggetto.uid, 'b');
 }
 
 // ======================================================================== cartella registrata altrove (tappa 6)
@@ -347,6 +326,7 @@ async function mostraOggetto(uid, passo) {
     passo = c.obbligatori.mancanti.length ? 'b' : c.senza_tassonomie.length ? 'c' : 'd';
     history.replaceState(null, '', `?uid=${uid}&passo=${passo}`);
   }
+  passo = passoMostrato(passo);
   if (passo === 'b') return passoB(dati);
   if (passo === 'c') return passoC(dati);
   return passoD(dati);
@@ -355,12 +335,99 @@ async function mostraOggetto(uid, passo) {
 const intestazioneOggetto = (dati, passo) => testataOggetto({
   uid: dati.oggetto.uid, codice: dati.oggetto.codice, titolo: dati.oggetto.titolo, passo, controllo: dati.controllo,
 });
+const miniatura = (o, id) => `/api/oggetti/${o.uid}/immagini/${encodeURIComponent(id)}/miniatura?r=${o.revisione}`;
+const aggiorna = (dati, nuovi) => { const { id: _id, scartate: _s, ...resto } = nuovi; Object.assign(dati, resto); };
 
-// ======================================================================== passo b: metadati nativi
+/** Carica uno o più file sul server, uno alla volta, con una barra. */
+async function inviaImmagini(uid, file, stato, dati) {
+  file = [...file].filter((f) => ESTENSIONI.test(f.name));
+  if (!file.length) { stato.replaceChildren(msg(t('registra.formato_immagine'))); return false; }
+  const barra = el('progress', { max: file.length, value: 0 });
+  stato.replaceChildren(el('span', {}, `${t('registra.caricamento')}… `), barra);
+  const errori = [];
+  for (const f of file) {
+    const r = await fetch(`/api/oggetti/${uid}/immagini/file?nome=${encodeURIComponent(f.name)}`, { method: 'PUT', headers: { 'Content-Type': 'application/octet-stream' }, body: f });
+    const d = await r.json().catch(() => ({}));
+    if (r.ok) aggiorna(dati, d); else errori.push(`${f.name}: ${d.errore ?? `Errore ${r.status}`}`);
+    barra.value += 1;
+  }
+  stato.replaceChildren(...errori.map(msg));
+  return true;
+}
+
+// ======================================================================== a. raccolta dati: immagini e metadati nativi
 
 async function passoB(dati) {
+  const { oggetto: o0 } = dati;
+  const uid = o0.uid;
+  const provenienze = (await api('GET', '/provenienze')).provenienze;
+  const avvisi = JSON.parse(sessionStorage.getItem(`cm-avvisi-${uid}`) ?? '[]');
+  sessionStorage.removeItem(`cm-avvisi-${uid}`);
+  let testata = intestazioneOggetto(dati, 'b');
+  const ricostruisciTestata = () => { const nuova = intestazioneOggetto(dati, 'b'); testata.replaceWith(nuova); testata = nuova; };
+
+  // ------------------------------------------------------------ immagini: sempre modificabili
+  const statoImmagini = el('div', { class: 't-didascalia', role: 'status' });
+  const griglia = el('div', { class: 'griglia-immagini' });
+  const scegli = el('input', { type: 'file', hidden: true, multiple: true, accept: 'image/jpeg,image/png,image/tiff,image/webp' });
+  const fai = async (fn) => {
+    statoImmagini.textContent = `${t('registra.salvataggio_breve')}…`;
+    try { aggiorna(dati, await fn()); statoImmagini.textContent = ''; } catch (e) { statoImmagini.replaceChildren(msg(e.message)); }
+    disegnaImmagini(); ricostruisciTestata(); costruisciGps();
+  };
+  scegli.addEventListener('change', async () => { await inviaImmagini(uid, scegli.files, statoImmagini, dati); scegli.value = ''; disegnaImmagini(); ricostruisciTestata(); costruisciGps(); });
+
+  function disegnaImmagini() {
+    const o = dati.oggetto;
+    const intere = o.immagini.filter((i) => !i.derivata_da);
+    griglia.replaceChildren(...o.immagini.map((i) => {
+      const nat = dati.nativi.immagini.find((x) => x.id === i.id) ?? {};
+      const ritagli = o.immagini.filter((x) => x.derivata_da === i.id);
+      const princ = el('input', { type: 'radio', name: 'principale', checked: i.ruolo === 'principale', disabled: !!i.derivata_da });
+      princ.addEventListener('change', () => fai(() => api('PUT', `/oggetti/${uid}/immagini/${i.id}/principale`)));
+      const togli = el('button', { type: 'button', class: 'piccolo', disabled: !i.derivata_da && intere.length === 1, title: !i.derivata_da && intere.length === 1 ? t('registra.togli_ultima') : null }, t('registra.togli'));
+      togli.addEventListener('click', async () => {
+        const ok = await conferma({
+          titolo: `${t('registra.togli_titolo')} ${i.id}?`,
+          testo: ritagli.length ? `${t('registra.togli_testo')} ${t('registra.togli_ritagli')}: ${ritagli.map((r) => r.id).join(', ')}.` : t('registra.togli_testo'),
+          si: t('registra.togli'),
+        });
+        if (ok) fai(() => api('DELETE', `/oggetti/${uid}/immagini/${i.id}`));
+      });
+      const dettagli = [
+        nat.larghezza ? `${nat.larghezza} × ${nat.altezza} px` : null,
+        nat.qualita ? `${t('registra.qualita')} ${nat.qualita}` : null,
+        nat.stampa_max_cm ? `${t('registra.stampa_max')} ${String(nat.stampa_max_cm).replace('.', ',')} cm` : null,
+        nat.data_ripresa ? `${t('registra.data_ripresa')} ${nat.data_ripresa.replace('T', ' ').slice(0, 16)}` : null,
+        nat.fotocamera,
+        i.master?.ridotto ? t('registra.master_ridotto') : null,
+      ].filter(Boolean).join(' · ');
+      return el('figure', { class: 'immagine-candidata pannello' },
+        el('img', { src: miniatura(o, i.id), alt: i.id, loading: 'lazy' }),
+        el('figcaption', { class: 't-dato' }, i.id, i.derivata_da ? ` · ${t('registra.ritaglio_di')} ${i.derivata_da}` : '', i.inquadratura ? ` · ${t('registra.inquadrata')}` : ''),
+        nat.file_originale ? el('p', { class: 't-didascalia nome-file' }, nat.file_originale) : null,
+        el('p', { class: 't-didascalia' }, dettagli),
+        el('div', { class: 'riga-immagine' },
+          i.derivata_da ? el('span') : el('label', { class: 't-didascalia' }, princ, t('registra.principale')),
+          togli));
+    }), el('button', { type: 'button', class: 'aggiungi-immagine pannello', onclick: () => scegli.click() },
+      el('span', { class: 't-sottotitolo' }, '+'), el('span', { class: 't-didascalia' }, t('registra.aggiungi_immagini'))));
+  }
+  const sezImmagini = el('section', { class: 'sezione raccolta-immagini' },
+    el('h3', { class: 't-sottotitolo' }, t('registra.immagini')),
+    el('p', { class: 't-didascalia' }, t('registra.immagini_intro')),
+    ...avvisi.map(msg), griglia, scegli, statoImmagini);
+  sezImmagini.addEventListener('dragover', (e) => { e.preventDefault(); sezImmagini.classList.add('sopra'); });
+  sezImmagini.addEventListener('dragleave', (e) => { if (!sezImmagini.contains(e.relatedTarget)) sezImmagini.classList.remove('sopra'); });
+  sezImmagini.addEventListener('drop', async (e) => {
+    e.preventDefault(); sezImmagini.classList.remove('sopra');
+    await inviaImmagini(uid, e.dataTransfer.files, statoImmagini, dati);
+    disegnaImmagini(); ricostruisciTestata(); costruisciGps();
+  });
+  disegnaImmagini();
+
+  // ------------------------------------------------------------ metadati nativi
   const { oggetto: o, nativi: n } = dati;
-  const [provenienze, gpsLetti] = await Promise.all([api('GET', '/provenienze'), api('GET', `/oggetti/${o.uid}/gps`)]);
   let tipo = o.tipo_confermato ? o.tipo : null;
   const proposto = o.tipo_confermato ? null : (o.tipo_proposto ?? null);
   const etichettaOrigine = (orig) => (orig ? el('span', { class: 't-didascalia' }, t(`registra.origine.${orig}`)) : null);
@@ -374,7 +441,7 @@ async function passoB(dati) {
       errTipo.textContent = '';
       aggiornaBlocchi();
       try {
-        Object.assign(dati, await api('PATCH', `/oggetti/${o.uid}/nativi`, { tipo: k }));
+        aggiorna(dati, await api('PATCH', `/oggetti/${uid}/nativi`, { tipo: k }));
         ricostruisciTestata();
         // per una foto la data di ripresa (EXIF) diventa la datazione proposta
         const dz = dati.nativi.descrizione?.datazione;
@@ -390,8 +457,15 @@ async function passoB(dati) {
   const titolo = el('input', { type: 'text', id: 'titolo', value: o.titolo, required: true, class: 'obbligatorio', maxlength: 120 });
   titolo.addEventListener('input', () => { errTitolo.textContent = titoloValido(titolo.value) ? '' : `⚠ ${t('registra.manca_titolo')}`; });
 
-  // --- provenienza
-  const prov = el('select', { id: 'provenienza' }, Object.entries(provenienze.provenienze).map(([k, v]) => el('option', { value: k, selected: k === n.fonte?.sigla }, `${k} · ${v.nome}`)));
+  // --- link alla scheda originale: se la cartella lo porta si mostra (e si può correggere), altrimenti si chiede
+  const errLink = erroreCampo();
+  const url = n.fonte?.url ?? '';
+  const link = el('input', { type: 'url', id: 'link', value: url, placeholder: 'https://…', hidden: !!url });
+  const mostraLink = url ? el('div', { class: 'link-fonte' },
+    el('a', { href: url, target: '_blank', rel: 'noopener', class: 't-testo' }, url),
+    el('button', { type: 'button', class: 'piccolo', onclick: (e) => { e.currentTarget.parentNode.hidden = true; link.hidden = false; link.focus(); } }, t('registra.modifica'))) : null;
+  const sigla = n.fonte?.sigla;
+  const provenienzaCodice = sigla ? el('p', { class: 't-didascalia' }, `${t('registra.provenienza_codice')}: `, el('span', { class: 't-dato' }, sigla), ` · ${provenienze[sigla]?.nome ?? n.fonte?.nome ?? ''}`) : null;
 
   // --- altri dati (facoltativi), divisi per tipo
   const d = n.descrizione ?? {};
@@ -417,43 +491,33 @@ async function passoB(dati) {
     area('autori', t('registra.autori'), (d.autori ?? []).map((a) => a.nome).join('\n')),
     bloccoA, bloccoF);
 
-  // --- diritti: obbligatori solo per pubblicare
-  const personale = n.fonte?.tipo === 'personale';
-  const valoreMio = t('registra.diritti_mio_valore');
-  const diritti = personale
-    ? el('label', { class: 't-testo' }, el('input', { type: 'checkbox', id: 'diritti', checked: n.fonte?.diritti_immagini === valoreMio }), ' ', t('registra.diritti_mio'))
-    : el('input', { type: 'text', id: 'diritti', value: n.fonte?.diritti_immagini ?? '' });
-
-  // --- GPS (D6): compare solo se almeno un'immagine lo contiene; spento di default
-  const conGps = Object.keys(gpsLetti);
-  const sceltaGps = Object.fromEntries(o.immagini.map((i) => {
-    const salvato = n.immagini.find((x) => x.id === i.id)?.gps;
-    return [i.id, { attivo: !!salvato, precisione: salvato?.precisione ?? 'zona' }];
-  }));
-  const righeGps = conGps.map((id) => {
-    const g = gpsLetti[id], s = sceltaGps[id];
-    const on = el('input', { type: 'checkbox', checked: s.attivo });
-    const prec = el('select', {}, el('option', { value: 'zona', selected: s.precisione === 'zona' }, t('registra.gps_zona')), el('option', { value: 'esatta', selected: s.precisione === 'esatta' }, t('registra.gps_esatta')));
-    on.addEventListener('change', () => (s.attivo = on.checked));
-    prec.addEventListener('change', () => (s.precisione = prec.value));
-    return { id, on, prec, el: el('div', { class: 'gps-riga' }, el('label', {}, on, ' ', el('span', { class: 't-dato' }, id)), prec, el('span', { class: 't-dato secondario' }, `${g.lat.toFixed(5)}, ${g.lon.toFixed(5)}`)) };
-  });
-  const bloccoGps = conGps.length ? el('section', { class: 'pannello gps' },
-    el('h3', { class: 't-sottotitolo' }, t('registra.gps_titolo')),
-    el('p', { class: 't-testo' }, t('registra.gps_domanda')),
-    righeGps.map((r) => r.el),
-    righeGps.length > 1 ? el('button', { type: 'button', onclick: () => { const v = righeGps[0]; for (const r of righeGps) { r.on.checked = v.on.checked; r.prec.value = v.prec.value; sceltaGps[r.id] = { attivo: v.on.checked, precisione: v.prec.value }; } } }, t('registra.gps_tutte')) : null) : null;
-
-  // --- rilevato dai file
-  const rilevato = el('details', { class: 'pannello altri' }, el('summary', { class: 't-didascalia' }, t('registra.rilevato')),
-    el('table', { class: 'tabella-rilevato t-dato' }, n.immagini.map((i) => {
-      const m = o.immagini.find((x) => x.id === i.id)?.master;
-      return el('tr', {},
-        el('th', {}, i.id), el('td', {}, i.file_originale),
-        el('td', {}, `${i.larghezza} × ${i.altezza} px`),
-        el('td', {}, `${t('registra.qualita')} ${i.qualita} · ${t('registra.stampa_max')} ${String(i.stampa_max_cm).replace('.', ',')} cm${m?.ridotto ? ` · ${t('registra.master_ridotto')}` : ''}`),
-        el('td', {}, [i.data_ripresa ? `${t('registra.data_ripresa')} ${i.data_ripresa.replace('T', ' ').slice(0, 16)}` : null, i.fotocamera].filter(Boolean).join(' · ')));
-    })));
+  // --- GPS (D6): compare solo se almeno un'immagine lo contiene; spento di default. Si ricostruisce
+  //     quando cambiano le immagini.
+  const sceltaGps = {};
+  const bloccoGps = el('section', { class: 'pannello gps', hidden: true });
+  async function costruisciGps() {
+    const gpsLetti = await api('GET', `/oggetti/${uid}/gps`).catch(() => ({}));
+    for (const i of dati.oggetto.immagini) {
+      const salvato = dati.nativi.immagini.find((x) => x.id === i.id)?.gps;
+      sceltaGps[i.id] ??= { attivo: !!salvato, precisione: salvato?.precisione ?? 'zona' };
+    }
+    for (const id of Object.keys(sceltaGps)) if (!dati.oggetto.immagini.some((i) => i.id === id)) delete sceltaGps[id];
+    const righe = Object.keys(gpsLetti).filter((id) => sceltaGps[id]).map((id) => {
+      const g = gpsLetti[id], s = sceltaGps[id];
+      const on = el('input', { type: 'checkbox', checked: s.attivo });
+      const prec = el('select', {}, el('option', { value: 'zona', selected: s.precisione === 'zona' }, t('registra.gps_zona')), el('option', { value: 'esatta', selected: s.precisione === 'esatta' }, t('registra.gps_esatta')));
+      on.addEventListener('change', () => (s.attivo = on.checked));
+      prec.addEventListener('change', () => (s.precisione = prec.value));
+      return { id, on, prec, el: el('div', { class: 'gps-riga' }, el('label', {}, on, ' ', el('span', { class: 't-dato' }, id)), prec, el('span', { class: 't-dato secondario' }, `${g.lat.toFixed(5)}, ${g.lon.toFixed(5)}`)) };
+    });
+    bloccoGps.hidden = !righe.length;
+    bloccoGps.replaceChildren(
+      el('h3', { class: 't-sottotitolo' }, t('registra.gps_titolo')),
+      el('p', { class: 't-testo' }, t('registra.gps_domanda')),
+      ...righe.map((r) => r.el),
+      righe.length > 1 ? el('button', { type: 'button', onclick: () => { const v = righe[0]; for (const r of righe) { r.on.checked = v.on.checked; r.prec.value = v.prec.value; sceltaGps[r.id] = { attivo: v.on.checked, precisione: v.prec.value }; } } }, t('registra.gps_tutte')) : null);
+  }
+  costruisciGps();
 
   const errGenerale = erroreCampo();
   const avanti = el('button', { type: 'button', class: 'primario' }, t('registra.avanti'));
@@ -461,52 +525,133 @@ async function passoB(dati) {
   const lista = (s, sep = ',') => s.split(sep).map((x) => x.trim()).filter(Boolean);
 
   async function salva() {
-    errGenerale.textContent = '';
+    errGenerale.textContent = ''; errLink.textContent = '';
     if (!tipo) { errTipo.textContent = `⚠ ${t('registra.manca_tipo')}`; bottoniTipo[0].focus(); return false; }
     if (!titoloValido(titolo.value)) { errTitolo.textContent = `⚠ ${t('registra.manca_titolo')}`; titolo.focus(); return false; }
+    if (link.value.trim() && !/^https?:\/\/\S+\.\S+$/i.test(link.value.trim())) { errLink.textContent = `⚠ ${t('registra.link_non_valido')}`; link.hidden = false; link.focus(); return false; }
+    const nd = dati.nativi.descrizione ?? {};
     const datazione = val('datazione'), anni = datazione.match(/\d{3,4}/g)?.map(Number) ?? [];
     const patch = {
-      tipo, titolo: titolo.value, provenienza: prov.value, passo: 'b',
+      tipo, titolo: titolo.value, link: link.value.trim(), passo: 'b',
       descrizione: {
-        ...(datazione !== (d.datazione?.valore ?? '') ? { datazione: datazione ? { valore: datazione, da: anni[0] ?? null, a: anni.at(-1) ?? null, origine: 'utente' } : null } : {}),
-        ...(val('luogo') !== (d.luogo?.valore ?? '') ? { luogo: val('luogo') ? { valore: val('luogo'), origine: 'utente' } : null } : {}),
-        ...(val('descrizione') !== (d.descrizione?.valore ?? '') ? { descrizione: val('descrizione') ? { valore: val('descrizione'), origine: 'utente' } : null } : {}),
-        ...(val('autori') !== (d.autori ?? []).map((a) => a.nome).join('\n') ? { autori: lista(val('autori'), '\n').map((nome) => ({ nome })) } : {}),
+        ...(datazione !== (nd.datazione?.valore ?? '') ? { datazione: datazione ? { valore: datazione, da: anni[0] ?? null, a: anni.at(-1) ?? null, origine: 'utente' } : null } : {}),
+        ...(val('luogo') !== (nd.luogo?.valore ?? '') ? { luogo: val('luogo') ? { valore: val('luogo'), origine: 'utente' } : null } : {}),
+        ...(val('descrizione') !== (nd.descrizione?.valore ?? '') ? { descrizione: val('descrizione') ? { valore: val('descrizione'), origine: 'utente' } : null } : {}),
+        ...(val('autori') !== (nd.autori ?? []).map((a) => a.nome).join('\n') ? { autori: lista(val('autori'), '\n').map((nome) => ({ nome })) } : {}),
       },
-      fonte: { diritti_immagini: personale ? ($('#diritti').checked ? valoreMio : null) : (val('diritti') || null) },
       gps: Object.entries(sceltaGps).map(([id, s]) => ({ id, ...s })),
     };
     if (tipo === 'ObjA') patch.artefatto = { materiali: lista(val('materiali')), tecniche: lista(val('tecniche')), dimensioni: { ...(n.artefatto?.dimensioni ?? {}), testo: val('dimensioni') || null } };
     if (tipo === 'ObjF') patch.foto = { fotografo: val('fotografo') || null, supporto: val('supporto') || null, tecnica: val('tecnica_foto') || null, luogo_ripresa: val('luogo_ripresa') || null };
     try {
-      Object.assign(dati, await api('PATCH', `/oggetti/${o.uid}/nativi`, patch));
+      aggiorna(dati, await api('PATCH', `/oggetti/${uid}/nativi`, patch));
       return true;
     } catch (e) { errGenerale.textContent = `⚠ ${e.message}`; return false; }
   }
-  avanti.addEventListener('click', async () => { avanti.disabled = true; if (await salva()) vai({ uid: o.uid, passo: 'c' }); avanti.disabled = false; });
-
-  let testata = intestazioneOggetto(dati, 'b');
-  const ricostruisciTestata = () => { const nuova = intestazioneOggetto(dati, 'b'); testata.replaceWith(nuova); testata = nuova; };
+  avanti.addEventListener('click', async () => { avanti.disabled = true; if (await salva()) vai({ uid, passo: 'c' }); avanti.disabled = false; });
 
   pagina.replaceChildren(testata,
+    el('h2', { class: 't-sottotitolo' }, t('registra.passi.b')),
+    el('p', { class: 't-didascalia' }, t('registra.b_intro')),
+    sezImmagini,
     el('div', { class: 'modulo' },
-      el('h2', { class: 't-sottotitolo' }, t('registra.passi.b')),
+      el('h3', { class: 't-sottotitolo' }, t('registra.metadati_nativi')),
       el('div', { class: 'campo' }, el('span', { class: 't-testo t-evidenza' }, `${t('registra.tipo_domanda')} *`), el('div', { class: 'tipi' }, bottoniTipo), errTipo),
       el('div', { class: 'campo' }, el('span', { class: 'etichetta' }, el('label', { for: 'titolo', class: 't-didascalia' }, `${t('registra.campo_titolo')} *`), etichettaOrigine(n.descrizione?.titolo?.origine)), titolo, errTitolo),
-      el('div', { class: 'campo' }, el('span', { class: 't-didascalia' }, `${t('registra.campo_archivista')} *`), el('input', { type: 'text', value: n.registrazione.archivista, readonly: true })),
-      el('div', { class: 'campo' }, el('label', { for: 'provenienza', class: 't-didascalia' }, t('registra.campo_provenienza')), prov),
-      el('div', { class: 'campo' }, el('label', { for: 'diritti', class: 't-didascalia' }, t('registra.diritti')), diritti, el('p', { class: 't-didascalia' }, t('registra.diritti_aiuto'))),
-      bloccoGps, altri, rilevato, errGenerale,
+      el('div', { class: 'campo' }, el('label', { for: 'link', class: 't-didascalia' }, t('registra.campo_link')), mostraLink, link, errLink,
+        el('p', { class: 't-didascalia' }, t('registra.link_aiuto')), provenienzaCodice),
+      bloccoGps, altri, errGenerale,
       el('div', { class: 'navigazione' }, el('a', { href: '/registra/', class: 'pulsante' }, t('registra.indietro')), avanti)));
   aggiornaBlocchi();
   (tipo ? titolo : bottoniTipo[0]).focus();
 }
 
-// ======================================================================== passo c: tassonomie
+// ======================================================================== b. elaborazione grafica
 
-async function passoC(dati, attiva) {
+/** Correzioni a pennello (frazioni dell'inquadratura vecchia) riportate sull'inquadratura nuova. */
+function rimappaCorrezioni(correzioni, da, a) {
+  const Lda = Math.max(da.w, da.h), La = Math.max(a.w, a.h);
+  return (correzioni ?? []).map((c) => ({
+    ...c, r: Number((c.r * Lda / La).toFixed(4)),
+    punti: c.punti.map(([x, y]) => [Number(((da.x + x * da.w - a.x) / a.w).toFixed(4)), Number(((da.y + y * da.h - a.y) / a.h).toFixed(4))]),
+  }));
+}
+
+/** Card "Ritaglio": l'inquadratura dell'immagine di partenza (il master), scelta in una finestra. */
+function schedaRitaglio(dati, voce, { ricettaCorrente, riapri }) {
+  const o = dati.oggetto;
+  const nat = dati.nativi.immagini.find((i) => i.id === voce.id);
+  const scheda = el('section', { class: 'pannello scheda-lavoro ritaglio' },
+    el('h3', { class: 't-sottotitolo' }, t('registra.ritaglio_titolo')),
+    el('p', { class: 't-didascalia' }, t('registra.ritaglio_intro')));
+  const intera = { x: 0, y: 0, w: nat.larghezza, h: nat.altezza };
+  const attuale = voce.inquadratura ?? intera;
+  const stato = erroreCampo();
+  if (voce.derivata_da) {
+    scheda.append(el('div', { class: 'scheda-lavoro-corpo' },
+      el('img', { src: miniatura(o, voce.id), alt: voce.id, class: 'miniatura-lavoro' }),
+      el('p', { class: 't-testo' }, `${t('registra.ritaglio_di')} ${voce.derivata_da}: ${t('registra.ritaglio_dettaglio')}`)));
+    return scheda;
+  }
+  async function applica(rett) {
+    stato.textContent = `${t('registra.salvataggio_breve')}…`;
+    try {
+      const nuovi = await api('PUT', `/oggetti/${o.uid}/immagini/${voce.id}/inquadratura`, { rettangolo: rett });
+      const r = structuredClone(ricettaCorrente());
+      r.sfondo.correzioni = rimappaCorrezioni(r.sfondo.correzioni, attuale, rett ?? intera);
+      aggiorna(dati, nuovi);
+      riapri(r);
+    } catch (e) { stato.textContent = `⚠ ${e.message}`; }
+  }
+
+  const apri = el('button', { type: 'button', class: 'primario' }, t('registra.ritaglia_apri'));
+  apri.addEventListener('click', async () => {
+    const info = el('p', { class: 't-dato', role: 'status' });
+    const applicaBtn = el('button', { type: 'button', class: 'primario' }, t('registra.ritaglio_applica'));
+    const sel = creaSelettore({
+      src: `/api/oggetti/${o.uid}/originale?img=${voce.id}`, W: nat.larghezza, H: nat.altezza, alt: o.titolo, iniziale: attuale,
+      onCambio: (r) => {
+        applicaBtn.disabled = !r || r.w < 16 || r.h < 16;
+        info.textContent = r ? `${r.w} × ${r.h} ${t('ritaglia.px_originale')}` : t('ritaglia.nessuna_selezione');
+      },
+    });
+    const finestra = el('dialog', { class: 'finestra-pennello finestra-ritaglio' },
+      el('header', {}, el('h2', { class: 't-sottotitolo' }, t('registra.ritaglio_titolo')),
+        el('div', { class: 'azioni-scheda' }, el('button', { type: 'button', onclick: () => finestra.close() }, t('app.annulla')), applicaBtn)),
+      el('div', { class: 'corpo-pennello' },
+        el('div', { class: 'posto-maschera' }, sel.nodo),
+        el('div', { class: 'strumenti' },
+          el('p', { class: 't-didascalia' }, t('registra.ritaglio_aiuto')),
+          info,
+          el('button', { type: 'button', onclick: () => sel.imposta(intera) }, t('ritaglia.tutta')),
+          dati.tassonomie[voce.id] ? el('p', { class: 'avviso t-didascalia' }, `⚠ ${t('registra.ritaglio_risalva')}`) : null)));
+    finestra.addEventListener('close', () => finestra.remove());
+    applicaBtn.addEventListener('click', () => {
+      const r = sel.valore();
+      finestra.close();
+      const tutta = r.x === 0 && r.y === 0 && r.w === intera.w && r.h === intera.h;
+      if (['x', 'y', 'w', 'h'].every((k) => r[k] === attuale[k])) return;
+      applica(tutta ? null : r);
+    });
+    document.body.append(finestra);
+    finestra.showModal();
+  });
+
+  scheda.append(el('div', { class: 'scheda-lavoro-corpo' },
+    el('img', { src: miniatura(o, voce.id), alt: voce.id, class: 'miniatura-lavoro' }),
+    el('div', { class: 'controlli' },
+      el('p', { class: 't-testo' }, voce.inquadratura ? t('registra.inquadrata') : t('registra.immagine_intera')),
+      el('p', { class: 't-dato secondario' }, `${attuale.w} × ${attuale.h} ${t('ritaglia.px_originale')}`),
+      stato)),
+  el('div', { class: 'azioni-scheda' }, apri,
+    voce.inquadratura ? el('button', { type: 'button', onclick: () => applica(null) }, t('registra.immagine_intera_usa')) : null));
+  return scheda;
+}
+
+async function passoC(dati, attiva, ricettaInCorso) {
   const { oggetto: o } = dati;
-  const corrente = attiva ?? o.immagini.find((i) => !dati.tassonomie[i.id])?.id ?? o.immagini[0].id;
+  const corrente = (o.immagini.some((i) => i.id === attiva) && attiva) || o.immagini.find((i) => !dati.tassonomie[i.id])?.id || o.immagini[0].id;
+  const voceCorrente = o.immagini.find((i) => i.id === corrente);
   const stato = el('p', { class: 't-didascalia', role: 'status' });
   const barra = el('progress', { max: 1, value: 0, hidden: true });
   const contenitore = el('div', { class: 'editor' });
@@ -530,7 +675,7 @@ async function passoC(dati, attiva) {
 
   const caricaImmagine = async (id) => {
     const voce = o.immagini.find((i) => i.id === id);
-    const r = await fetch(`/file/${o.uid}/${voce.master.file}`);
+    const r = await fetch(`/file/${o.uid}/${voce.master.file}?r=${o.revisione}`);
     if (!r.ok) throw new Error(t('registra.non_si_apre'));
     return createImageBitmap(await r.blob(), { imageOrientation: 'from-image' });
   };
@@ -544,8 +689,12 @@ async function passoC(dati, attiva) {
     delete r.creato_da; delete r.creato_il;
     return r;
   };
-  editorAttivo = await creaEditor(contenitore, { ricetta: dati.tassonomie[corrente] ?? daSorgente(corrente) });
-  const editor = editorAttivo;
+  let editor = null;
+  const ritaglio = schedaRitaglio(dati, voceCorrente, {
+    ricettaCorrente: () => editor.ricetta(),
+    riapri: (r) => { editor.distruggi(); editorAttivo = null; passoC(dati, corrente, r); },
+  });
+  editorAttivo = editor = await creaEditor(contenitore, { ricetta: ricettaInCorso ?? dati.tassonomie[corrente] ?? daSorgente(corrente), schede: [ritaglio] });
   await editor.carica(await caricaImmagine(corrente));
 
   /** Calcola a piena risoluzione con l'editor dato e invia tutto al server. */
@@ -570,10 +719,10 @@ async function passoC(dati, attiva) {
 
   salvaUna.addEventListener('click', () => esegui(async () => {
     const nuovi = await salvaCon(editor, corrente);
-    Object.assign(dati, nuovi);
+    aggiorna(dati, nuovi);
     const prossima = o.immagini.find((i) => !nuovi.tassonomie[i.id])?.id;
     editor.distruggi(); editorAttivo = null;
-    prossima ? passoC(dati, prossima) : passoC(dati, corrente);
+    passoC(dati, prossima ?? corrente);
   }));
 
   // la stessa ricetta (senza correzioni a pennello, che valgono per una sola immagine) per le immagini mancanti
@@ -594,7 +743,7 @@ async function passoC(dati, attiva) {
         nuovi = await salvaCon(ed, i.id);
       } finally { ed.distruggi(); nascosto.remove(); }
     }
-    Object.assign(dati, nuovi);
+    aggiorna(dati, nuovi);
     editor.distruggi(); editorAttivo = null;
     passoC(dati, corrente);
   }));
@@ -602,7 +751,36 @@ async function passoC(dati, attiva) {
   function cambia(id) { editor.distruggi(); editorAttivo = null; passoC(dati, id); }
 }
 
-// ======================================================================== passo d: primi tag
+// ======================================================================== c. catalogazione
+
+/** Scheda riassuntiva: i dati raccolti fin qui e le immagini create, in piccolo. */
+function riepilogo(dati) {
+  const { oggetto: o, nativi: n } = dati;
+  const d = n.descrizione ?? {};
+  const voci = [
+    [t('registra.riep_codice'), el('span', { class: 't-dato' }, o.codice)],
+    [t('registra.campo_titolo'), o.titolo],
+    [t('registra.riep_tipo'), o.tipo_confermato ? t(`registra.tipo_${o.tipo.slice(-1)}`) : null],
+    [t('registra.riep_fonte'), n.fonte?.url ? el('a', { href: n.fonte.url, target: '_blank', rel: 'noopener' }, n.fonte.nome ?? n.fonte.url) : n.fonte?.nome],
+    [t('registra.datazione'), d.datazione?.valore],
+    [t('registra.luogo'), d.luogo?.valore],
+    [t('registra.riep_autori'), (d.autori ?? []).map((a) => a.nome).join(', ')],
+    [t('registra.riep_materiali'), [...(n.artefatto?.materiali ?? []), ...(n.artefatto?.tecniche ?? [])].join(', ')],
+    [t('registra.dimensioni'), n.artefatto?.dimensioni?.testo],
+    [t('registra.fotografo'), n.foto?.fotografo],
+    [t('registra.descrizione'), d.descrizione?.valore ? el('span', { class: 'descrizione-breve' }, d.descrizione.valore) : null],
+  ].filter(([, v]) => v);
+  return el('aside', { class: 'pannello riepilogo' },
+    el('h3', { class: 't-sottotitolo' }, t('registra.riepilogo')),
+    el('dl', { class: 'dati-riepilogo' }, voci.flatMap(([k, v]) => [el('dt', { class: 't-didascalia' }, k), el('dd', { class: 't-testo' }, v)])),
+    el('h4', { class: 't-didascalia t-evidenza' }, t('registra.immagini_create')),
+    el('div', { class: 'immagini-riepilogo' }, o.immagini.map((i) => el('div', { class: 'riga-riepilogo' },
+      el('span', { class: 't-dato' }, i.id),
+      el('div', { class: 'tris' }, QUADRANTI.map((q) => dati.tassonomie[i.id]
+        ? el('img', { src: `/file/${o.uid}/web/${i.id}/${q}.webp?r=${o.revisione}`, alt: `${i.id} ${q}`, title: q, class: 'carta', loading: 'lazy' })
+        : el('span', { class: 'vuota t-didascalia' }, '—')))))),
+    el('button', { type: 'button', class: 'piccolo', onclick: () => vai({ uid: o.uid, passo: 'b' }) }, t('registra.modifica_dati')));
+}
 
 async function passoD(dati) {
   const { oggetto: o } = dati;
@@ -613,7 +791,7 @@ async function passoD(dati) {
   const salvaPresto = () => {
     clearTimeout(timer);
     timer = setTimeout(async () => {
-      try { Object.assign(dati, await api('PUT', `/oggetti/${o.uid}/aggiunti`, { oggetto: agg.oggetto, immagini: agg.immagini, passo: 'd' })); stato.textContent = t('registra.salvato_auto'); }
+      try { aggiorna(dati, await api('PUT', `/oggetti/${o.uid}/aggiunti`, { oggetto: agg.oggetto, immagini: agg.immagini, passo: 'd' })); stato.textContent = t('registra.salvato_auto'); }
       catch (e) { stato.textContent = `⚠ ${e.message}`; }
     }, 500);
   };
@@ -664,10 +842,7 @@ async function passoD(dati) {
     return el('div', { class: 'cursori' }, contenitore, el('div', { class: 'nuovo-campo' }, nuovo, el('button', { type: 'button', onclick: aggiungi }, t('registra.aggiungi_campo'))));
   }
 
-  const copertina = (id) => {
-    const q = o.copertina?.quadrante ?? 'silhouette-piena';
-    return `/file/${o.uid}/web/${id}/${QUADRANTI.includes(q) ? q : 'silhouette-piena'}.webp?r=${o.revisione}`;
-  };
+  const copertina = (id) => `/file/${o.uid}/web/${id}/${quadranteValido(o.copertina?.quadrante ?? 'silhouette-piena')}.webp?r=${o.revisione}`;
 
   const concludi = el('button', { type: 'button', class: 'primario' }, t('registra.concludi'));
   const errore = erroreCampo();
@@ -684,14 +859,17 @@ async function passoD(dati) {
   pagina.replaceChildren(intestazioneOggetto(dati, 'd'),
     el('h2', { class: 't-sottotitolo' }, t('registra.passi.d')),
     el('p', { class: 't-didascalia' }, t('registra.d_intro')),
-    el('section', { class: 'pannello tag-blocco' }, el('h3', { class: 't-sottotitolo' }, t('registra.livello_oggetto')), bloccoTag(agg.oggetto, 'oggetto')),
-    ...o.immagini.map((i) => {
-      agg.immagini[i.id] ??= {};
-      return el('section', { class: 'pannello tag-immagine' },
-        el('figure', {}, el('img', { src: copertina(i.id), alt: i.id, class: 'carta' }), el('figcaption', { class: 't-dato' }, i.id),
-          i.derivata_da ? null : el('a', { href: `/ritaglia/?uid=${o.uid}&img=${i.id}`, class: 't-didascalia' }, t('registra.ritaglia'))),
-        bloccoTag(agg.immagini[i.id], 'immagine'));
-    }),
+    el('div', { class: 'catalogazione' },
+      riepilogo(dati),
+      el('div', { class: 'colonna-tag' },
+        el('section', { class: 'pannello tag-blocco' }, el('h3', { class: 't-sottotitolo' }, t('registra.livello_oggetto')), bloccoTag(agg.oggetto, 'oggetto')),
+        ...o.immagini.map((i) => {
+          agg.immagini[i.id] ??= {};
+          return el('section', { class: 'pannello tag-immagine' },
+            el('figure', {}, el('img', { src: copertina(i.id), alt: i.id, class: 'carta' }), el('figcaption', { class: 't-dato' }, i.id),
+              i.derivata_da ? null : el('a', { href: `/ritaglia/?uid=${o.uid}&img=${i.id}`, class: 't-didascalia' }, t('registra.ritaglia'))),
+            bloccoTag(agg.immagini[i.id], 'immagine'));
+        }))),
     errore,
     el('div', { class: 'navigazione' }, el('button', { type: 'button', onclick: () => vai({ uid: o.uid, passo: 'c' }) }, t('registra.indietro')), el('span', {}, stato, ' ', concludi)));
 }

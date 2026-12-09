@@ -27,13 +27,14 @@ const ricetta = JSON.parse(readFileSync(new URL('../docs/esempi/RO-F-CP-012_gior
 const gpsExif = { IFD0: { Make: 'Prova' }, IFD3: { GPSLatitudeRef: 'N', GPSLatitude: '41/1 54/1 0/1', GPSLongitudeRef: 'E', GPSLongitude: '12/1 29/1 0/1' } };
 const foto = (c) => sharp({ create: { width: 600, height: 400, channels: 3, background: c } }).withExif(gpsExif).jpeg().toBuffer();
 
-async function oggetto(nome, colore, { diritti, termini, tag } = {}) {
+async function oggetto(nome, colore, { fonte, termini, tag } = {}) {
   const { id } = await chiama('POST', '/candidati', { nome });
-  if (termini) await chiama('PUT', `/candidati/file?id=${id}&percorso=candidato.json`, Buffer.from(JSON.stringify({ formato: 'cm-candidato/1', nativi: { fonte: { tipo: 'catalogo', sigla: 'GEM', nome: 'Grand Egyptian Museum', id: nome, avviso_termini: true } } })), 'application/octet-stream');
+  if (termini) fonte = { tipo: 'catalogo', sigla: 'GEM', nome: 'Grand Egyptian Museum', id: nome, url: 'https://gem.eg/oggetto/1', avviso_termini: true };
+  if (fonte) await chiama('PUT', `/candidati/file?id=${id}&percorso=candidato.json`, Buffer.from(JSON.stringify({ formato: 'cm-candidato/1', nativi: { fonte } })), 'application/octet-stream');
   await chiama('PUT', `/candidati/file?id=${id}&percorso=${nome}.jpg`, await foto(colore), 'application/octet-stream');
   const { oggetto: o } = await chiama('POST', '/oggetti', { candidato: id });
-  await chiama('PATCH', `/oggetti/${o.uid}/nativi`, { tipo: 'ObjA', titolo: nome, ...(diritti ? { fonte: { diritti_immagini: diritti } } : {}) });
-  for (const q of ['silhouette-piena', 'silhouette-contorno', 'mezzitoni', 'tratto']) await chiama('PUT', `/oggetti/${o.uid}/tassonomie/img01/file/${q}.png`, await png4(), 'application/octet-stream');
+  await chiama('PATCH', `/oggetti/${o.uid}/nativi`, { tipo: 'ObjA', titolo: nome });
+  for (const q of ['mezzitoni', 'tratto', 'silhouette-piena']) await chiama('PUT', `/oggetti/${o.uid}/tassonomie/img01/file/${q}.png`, await png4(), 'application/octet-stream');
   await chiama('PUT', `/oggetti/${o.uid}/tassonomie/img01`, { ...ricetta, sfondo: { ...ricetta.sfondo, attivo: false } });
   if (tag) await chiama('PUT', `/oggetti/${o.uid}/aggiunti`, { oggetto: { soggetto: tag }, immagini: {} });
   await chiama('POST', `/oggetti/${o.uid}/concludi`);
@@ -41,9 +42,9 @@ async function oggetto(nome, colore, { diritti, termini, tag } = {}) {
 }
 
 await chiama('PUT', '/impostazioni', { archivista: 'Anna Rossi' });
-const pronto = await oggetto('Ventaglio di pizzo', '#c0c0c0', { diritti: 'Proprietà del partecipante, uso consentito per il laboratorio e il sito', tag: ['ventaglio'] });
-const senzaDiritti = await oggetto('Cartolina di Bari', '#a0a0a0');
-const gem = await oggetto('Statuetta di gatto', '#808080', { diritti: 'GEM terms', termini: true });
+const pronto = await oggetto('Ventaglio di pizzo', '#c0c0c0', { tag: ['ventaglio'] }); // materiale personale: niente link da citare
+const senzaLink = await oggetto('Cartolina di Bari', '#a0a0a0', { fonte: { tipo: 'catalogo', sigla: 'ICCD', nome: 'Catalogo Generale dei Beni Culturali (ICCD)' } });
+const gem = await oggetto('Statuetta di gatto', '#808080', { termini: true });
 await chiama('POST', '/viste', { formato: 'cm-vista/1', titolo: 'Ventagli', filtro: { tutti: [{ campo: 'aggiunti.soggetto', uguale: 'ventaglio' }] }, ordina: [], raggruppa: null, quadrante: 'tratto', livello: 'oggetti', layout: { tipo: 'griglia', colonne: 4 } });
 
 const tutti = (dir) => readdirSync(dir).flatMap((n) => { const p = path.join(dir, n); return statSync(p).isDirectory() ? tutti(p) : [p]; });
@@ -51,7 +52,7 @@ const tutti = (dir) => readdirSync(dir).flatMap((n) => { const p = path.join(dir
 test('controllo: pronto, escluso con motivo, termini da confermare', async () => {
   const c = await chiama('GET', '/esporta-sito');
   assert.deepEqual(c.pronti.map((o) => o.uid), [pronto]);
-  assert.deepEqual(c.esclusi.map((o) => [o.uid, o.motivi]), [[senzaDiritti, ['diritti']]]);
+  assert.deepEqual(c.esclusi.map((o) => [o.uid, o.motivi]), [[senzaLink, ['link']]]);
   assert.deepEqual(c.termini.map((o) => o.uid), [gem]);
 });
 
@@ -59,7 +60,7 @@ test('export: niente originali, GPS, registro o percorsi locali; esclusi elencat
   const r = await chiama('POST', '/esporta-sito', {});
   const sito = path.join(radice, 'sito');
   assert.equal(r.pubblicati.length, 1);
-  assert.deepEqual(r.esclusi.map((o) => [o.uid, o.motivi[0]]).sort(), [[gem, 'termini'], [senzaDiritti, 'diritti']].sort());
+  assert.deepEqual(r.esclusi.map((o) => [o.uid, o.motivi[0]]).sort(), [[gem, 'termini'], [senzaLink, 'link']].sort());
   const file = tutti(sito).map((f) => path.relative(sito, f));
   assert.ok(!file.some((f) => /(^|\/)(originali|lavoro|allegati|fonte)\/|^oggetti\/[^/]+\/tassonomie\/|registro\.jsonl|\.jpe?g$|\.png$/.test(f)), file.join('\n'));
   const oggetti = readdirSync(path.join(sito, 'oggetti'));

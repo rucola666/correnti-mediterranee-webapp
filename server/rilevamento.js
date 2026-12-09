@@ -110,6 +110,22 @@ export async function preparaMaster(cartella, rel, id, { formato, larghezza, alt
 }
 
 /**
+ * Master inquadrato: l'originale ritagliato al rettangolo r (pixel dell'originale orientato),
+ * ridotto oltre 4961 px. Scrive sempre lavoro/<id>.png; l'originale resta com'è.
+ */
+export async function preparaMasterInquadrato(cartella, rel, id, r) {
+  const out = `lavoro/${id}.png`;
+  await fs.mkdir(path.join(cartella, 'lavoro'), { recursive: true });
+  const lato = Math.max(r.w, r.h), ridotto = lato > LATO_MASTER;
+  let p = sharp(path.join(cartella, rel)).rotate().extract({ left: r.x, top: r.y, width: r.w, height: r.h });
+  if (ridotto) p = p.resize({ width: LATO_MASTER, height: LATO_MASTER, fit: 'inside', kernel: 'lanczos3', withoutEnlargement: true });
+  const tmp = path.join(cartella, `${out}.tmp`);
+  const info = await p.toColourspace('srgb').png({ compressionLevel: 6 }).toFile(tmp);
+  await fs.rename(tmp, path.join(cartella, out));
+  return { file: out, lato_lungo: Math.max(info.width, info.height), ridotto };
+}
+
+/**
  * Riscrive un PNG prodotto dal browser in scala di grigi (+ trasparenza se presente), senza metadati,
  * e genera l'anteprima web (WebP, lato lungo ≤ 1600 px, mai ingrandita).
  */

@@ -176,6 +176,10 @@ progress { accent-color: var(--nero); }
 .colore-istogramma { color: var(--grigio-50); }
 .colore-soglia { color: var(--stato); }
 .colore-pennello { color: var(--stato); }
+.colore-pennello-sfondo { color: var(--grigio-50); }
+
+/* Raccolta dati: immagini trascinate sopra la sezione */
+.raccolta-immagini.sopra { background: var(--stato-tenue); outline: var(--bordo); }
 
 /* Registrazione: pulsante proposto (bordo tratteggiato), tag (chip) */
 .proposto { border: 2px dashed var(--nero); }

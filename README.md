@@ -1,7 +1,7 @@
 # Archivio visivo Correnti Mediterranee
 
-Webapp locale del laboratorio: registra oggetti, li mostra attraverso le quattro tassonomie visive
-(silhouette piena, silhouette contorno, mezzitoni, tratto), esporta PDF A3, cartelle e sito.
+Webapp locale del laboratorio: registra oggetti, li mostra attraverso le tre tassonomie visive
+(mezzitoni, disegno al tratto, silhouette), esporta PDF A3, cartelle e sito.
 La specifica completa è in [`docs/correnti-archivio-documento-di-sviluppo.md`](docs/correnti-archivio-documento-di-sviluppo.md).
 
 ## Per i partecipanti

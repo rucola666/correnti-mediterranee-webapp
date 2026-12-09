@@ -9,7 +9,9 @@ import * as z from 'zod';
 // ---------- mattoni comuni ----------
 
 export const ORIGINI = ['catalogo', 'exif', 'file', 'utente', 'calcolato'];
-export const QUADRANTI = ['silhouette-piena', 'silhouette-contorno', 'mezzitoni', 'tratto'];
+export const QUADRANTI = ['mezzitoni', 'tratto', 'silhouette-piena'];
+// quadranti di versioni precedenti: si leggono ancora (copertine e viste salvate), non si producono più
+const QUADRANTI_LEGGIBILI = [...QUADRANTI, 'silhouette-contorno'];
 export const TIPI = ['ObjA', 'ObjF'];
 
 const testo = z.string();
@@ -185,7 +187,7 @@ export const oggetto = z.looseObject({
     derivata_da: idImmagine.optional(),
     ritaglio: rettangolo.optional(),
   })),
-  copertina: z.looseObject({ immagine: idImmagine, quadrante: z.enum(QUADRANTI) }).nullable().optional(),
+  copertina: z.looseObject({ immagine: idImmagine, quadrante: z.enum(QUADRANTI_LEGGIBILI) }).nullable().optional(),
 });
 
 // ---------- aggiunti.json (cap. 4) ----------
@@ -265,7 +267,7 @@ export const vista = z.looseObject({
   filtro: condizione.optional(),
   ordina: z.array(z.looseObject({ campo: testo, verso: z.enum(['crescente', 'decrescente']) })).optional(),
   raggruppa: testo.nullable().optional(),
-  quadrante: z.enum(QUADRANTI),
+  quadrante: z.enum(QUADRANTI_LEGGIBILI),
   livello: z.enum(['oggetti', 'immagini']),
   layout: z.looseObject({ tipo: z.enum(['griglia', 'tavola', 'sequenza']), colonne: z.number().int().positive().optional() }),
 });
@@ -324,11 +326,14 @@ export function mancantiPerRegistrare({ immagini = [], tipo: t, titolo, archivis
   return m;
 }
 
-/** Livello "pubblicabile": registrabile + diritti delle immagini dichiarati (D3). */
+/**
+ * Livello "pubblicabile": registrabile + link alla scheda originale, così il sito riporta i lettori
+ * alla fonte. Il materiale personale (foto proprie, di famiglia) non ha una scheda da citare.
+ */
 export function mancantiPerPubblicare(ogg, nat) {
   const m = mancantiPerRegistrare({
     immagini: ogg?.immagini ?? [], tipo: ogg?.tipo, titolo: ogg?.titolo, archivista: nat?.registrazione?.archivista,
   });
-  if (!nat?.fonte?.diritti_immagini?.trim()) m.push('diritti');
+  if (nat?.fonte?.tipo !== 'personale' && !nat?.fonte?.url?.trim()) m.push('link');
   return m;
 }

@@ -12,7 +12,7 @@
 import { creaContesto, esegui, dipingi } from './motori.js';
 import { calcolaMaschera, mascheraInRgba } from './sfondo.js';
 
-const QUADRANTI = ['silhouette-piena', 'silhouette-contorno', 'mezzitoni', 'tratto'];
+const QUADRANTI = ['mezzitoni', 'tratto', 'silhouette-piena'];
 
 /** Sfondo tolto → trasparente nei PNG (predefinito), oppure carta se l'utente lo sceglie. */
 const trasparente = (sf) => !!sf?.attivo && sf.trasparente !== false;

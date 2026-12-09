@@ -29,14 +29,33 @@ details > summary { cursor: pointer; }
 .alternative ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .alternative button { min-height: 28px; padding: 2px 10px; }
 
-.sfondo { display: grid; grid-template-columns: minmax(280px, 1fr) minmax(280px, 1.4fr); gap: 16px; padding: 16px; align-items: start; }
-@media (width < 900px) { .sfondo { grid-template-columns: 1fr; } }
-.sfondo .controlli { display: grid; gap: 10px; align-content: start; }
+.schede-lavoro { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 16px; align-items: stretch; }
+.scheda-lavoro { display: grid; gap: 10px; padding: 16px; align-content: start; }
+.scheda-lavoro-corpo { display: grid; grid-template-columns: minmax(120px, 200px) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (width < 600px) { .scheda-lavoro-corpo { grid-template-columns: 1fr; } }
+.scheda-lavoro .controlli { display: grid; gap: 10px; align-content: start; }
+.scheda-lavoro .cursore { grid-template-columns: 7em minmax(0, 1fr) 3em; }
+.azioni-scheda { display: flex; gap: 8px; flex-wrap: wrap; }
+.miniatura-lavoro { width: 100%; max-height: 200px; object-fit: contain; display: block; }
 .pennello { display: flex; flex-wrap: wrap; gap: 8px; }
 .tela-maschera { position: relative; touch-action: none; }
 .tela-maschera canvas { width: 100%; height: auto; display: block; }
-.tela-maschera canvas.sopra { position: absolute; inset: 0; height: 100%; cursor: crosshair; }
+.tela-maschera canvas.sopra { position: absolute; inset: 0; height: 100%; }
+.finestra-pennello .tela-maschera canvas.sopra { cursor: none; }
 .tela-maschera.spenta { opacity: 0.35; }
+
+/* finestra del pennello: maschera grande, strumenti a lato */
+.finestra-pennello { width: min(1400px, 96vw); max-height: 94vh; padding: 16px 20px 20px; }
+.finestra-pennello > header { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }
+.corpo-pennello { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; }
+@media (width < 900px) { .corpo-pennello { grid-template-columns: 1fr; } }
+.corpo-pennello .posto-maschera { display: grid; justify-items: center; }
+.corpo-pennello .tela-maschera { width: fit-content; max-width: 100%; }
+.corpo-pennello .tela-maschera canvas:first-child { width: auto; max-width: 100%; max-height: calc(94vh - 110px); }
+.strumenti { display: grid; gap: 12px; align-content: start; }
+.strumenti .cursore { grid-template-columns: 7em minmax(0, 1fr) 3em; }
+.riga-tratti { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.riga-tratti .a-destra { margin-left: auto; }
 
 .salva { display: grid; gap: 8px; }
 .salva .azioni { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }

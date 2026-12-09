@@ -2,20 +2,6 @@
   "formato": "cm-motori/1",
   "versione": "tassonomie@1",
   "quadranti": {
-    "silhouette-piena": {
-      "nome": "Silhouette piena",
-      "file": "silhouette-piena.png",
-      "motori": ["fixed"],
-      "predefinito": "fixed",
-      "descrizione": "La sagoma dell'oggetto riempita di inchiostro."
-    },
-    "silhouette-contorno": {
-      "nome": "Silhouette contorno",
-      "file": "silhouette-contorno.png",
-      "motori": ["outline"],
-      "predefinito": "outline",
-      "descrizione": "Solo il bordo della sagoma, come una linea."
-    },
     "mezzitoni": {
       "nome": "Mezzitoni",
       "file": "mezzitoni.png",
@@ -32,9 +18,20 @@
     "tratto": {
       "nome": "Disegno al tratto",
       "file": "tratto.png",
-      "motori": ["canny"],
+      "motori": ["canny", "outline"],
       "predefinito": "canny",
-      "descrizione": "Solo le linee di contorno, come un ricalco."
+      "descrizione": "Solo linee, come un ricalco: i contorni interni o il solo bordo della sagoma.",
+      "guida": [
+        "Disegno al tratto (Canny): tutte le linee di contorno, anche quelle interne.",
+        "Contorno silhouette: solo il bordo esterno della sagoma e delle sue parti."
+      ]
+    },
+    "silhouette-piena": {
+      "nome": "Silhouette",
+      "file": "silhouette-piena.png",
+      "motori": ["fixed"],
+      "predefinito": "fixed",
+      "descrizione": "La sagoma dell'oggetto riempita di inchiostro."
     }
   },
   "motori": {
@@ -51,9 +48,9 @@
       ]
     },
     "outline": {
-      "nome": "Silhouette outline",
+      "nome": "Contorno silhouette",
       "famiglia": "contorno",
-      "quadranti": ["silhouette-contorno"],
+      "quadranti": ["tratto"],
       "istogramma": true,
       "descrizione": "Fa una sagoma (con soglia automatica o manuale) e ne disegna solo il bordo.",
       "quando": "Collega sagoma e contorno: il profilo esterno dell'oggetto e delle sue parti.",
@@ -119,7 +116,7 @@
       ]
     },
     "canny": {
-      "nome": "Canny",
+      "nome": "Linee di contorno (Canny)",
       "famiglia": "contorno",
       "quadranti": ["tratto"],
       "descrizione": "Trova i bordi, li assottiglia a un pixel e tiene solo quelli collegati.",

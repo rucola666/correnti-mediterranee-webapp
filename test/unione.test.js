@@ -32,7 +32,7 @@ after(() => radici.forEach((d) => rmSync(d, { recursive: true, force: true })));
 
 const png4 = (w, h) => sharp({ create: { width: w, height: h, channels: 4, background: { r: 15, g: 18, b: 21, alpha: 1 } } }).png().toBuffer();
 const ricetta = JSON.parse(readFileSync(new URL('../docs/esempi/RO-F-CP-012_giornata-al-mare/tassonomie_img01_ricette.json', import.meta.url)));
-const QUADRANTI = ['silhouette-piena', 'silhouette-contorno', 'mezzitoni', 'tratto'];
+const QUADRANTI = ['mezzitoni', 'tratto', 'silhouette-piena'];
 async function tassonomie(chiama, uid, img, r = ricetta) {
   for (const q of QUADRANTI) await chiama('PUT', `/api/oggetti/${uid}/tassonomie/${img}/file/${q}.png`, await png4(60, 40), 'application/octet-stream');
   return chiama('PUT', `/api/oggetti/${uid}/tassonomie/${img}`, { ...r, sfondo: { ...r.sfondo, attivo: false } });

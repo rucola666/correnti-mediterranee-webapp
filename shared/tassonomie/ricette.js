@@ -4,7 +4,29 @@
 
 import { VERSIONE_MOTORI } from './motori.js';
 
-export const QUADRANTI = ['silhouette-piena', 'silhouette-contorno', 'mezzitoni', 'tratto'];
+// In ordine di presentazione. Il "contorno silhouette" non è più un quadrante a sé: è un motore del tratto.
+export const QUADRANTI = ['mezzitoni', 'tratto', 'silhouette-piena'];
+export const QUADRANTI_DISMESSI = ['silhouette-contorno'];
+
+/** Un quadrante che si può mostrare: i dismessi passano al loro erede. */
+export const quadranteValido = (q) => (QUADRANTI.includes(q) ? q : q === 'silhouette-contorno' ? 'tratto' : 'silhouette-piena');
+
+/**
+ * Ricetta di una versione precedente: il quadrante "silhouette-contorno" diventa una variante
+ * del disegno al tratto (motore outline), così non si perde nulla.
+ */
+export function migraRicetta(ricetta) {
+  const vecchio = ricetta?.quadranti?.['silhouette-contorno'];
+  if (!vecchio) return ricetta;
+  const r = structuredClone(ricetta);
+  delete r.quadranti['silhouette-contorno'];
+  const tr = r.quadranti.tratto;
+  if (tr) {
+    const variante = { motore: vecchio.motore, parametri: { ...vecchio.parametri } };
+    if (!stessaRicettaQuadrante(tr, variante) && !(tr.alternative ?? []).some((a) => stessaRicettaQuadrante(a, variante))) tr.alternative = [...(tr.alternative ?? []), variante];
+  }
+  return r;
+}
 export const COLORI_PREDEFINITI = { inchiostro: '#0F1215', carta: '#FFFFFF' }; // --nero e --bianco (cap. 11.2)
 
 /** Aggancia al passo contando dal minimo (es. finestre 3, 5, 7… restano dispari). */
@@ -59,8 +81,10 @@ export const valoriSfondo = (motori) => Object.fromEntries(motori.sfondo.paramet
 export function applicaPreset(motori, preset, ricetta, chiavePreset) {
   const nuova = ricettaDaPreset(motori, preset, chiavePreset);
   const r = structuredClone(ricetta);
-  for (const q of QUADRANTI) r.quadranti[q] = { ...nuova.quadranti[q], inverti: r.quadranti[q]?.inverti ?? false, alternative: r.quadranti[q]?.alternative };
-  if (!r.quadranti.mezzitoni.alternative?.length) delete r.quadranti.mezzitoni.alternative;
+  for (const q of QUADRANTI) {
+    r.quadranti[q] = { ...nuova.quadranti[q], inverti: r.quadranti[q]?.inverti ?? false, alternative: r.quadranti[q]?.alternative };
+    if (!r.quadranti[q].alternative?.length) delete r.quadranti[q].alternative;
+  }
   r.preset = chiavePreset;
   return r;
 }

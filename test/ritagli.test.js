@@ -22,7 +22,7 @@ async function chiama(m, p, corpo, tipo = 'application/json') {
 }
 const png4 = (w, h) => sharp({ create: { width: w, height: h, channels: 4, background: { r: 15, g: 18, b: 21, alpha: 1 } } }).png().toBuffer();
 const ricetta = JSON.parse(readFileSync(new URL('../docs/esempi/RO-F-CP-012_giornata-al-mare/tassonomie_img01_ricette.json', import.meta.url)));
-const QUADRANTI = ['silhouette-piena', 'silhouette-contorno', 'mezzitoni', 'tratto'];
+const QUADRANTI = ['mezzitoni', 'tratto', 'silhouette-piena'];
 async function tassonomie(uid, img, w, h) {
   for (const q of QUADRANTI) await chiama('PUT', `/api/oggetti/${uid}/tassonomie/${img}/file/${q}.png`, await png4(w, h), 'application/octet-stream');
   return chiama('PUT', `/api/oggetti/${uid}/tassonomie/${img}`, { ...ricetta, sfondo: { ...ricetta.sfondo, attivo: false } });

@@ -13,6 +13,7 @@ import { creaCandidato, scriviFileCandidato, elencaCandidati, analizzaCandidato,
 import {
   registraCandidato, leggiOggetto, elencaOggetti, aggiornaNativi, leggiGps, trovaCartella,
   riceviFileTassonomia, salvaRicetta, aggiornaAggiunti, concludi, percorsoFile, anteprimaOriginale, creaRitaglio,
+  aggiungiImmagine, togliImmagine, impostaPrincipale, impostaInquadratura, miniaturaImmagine,
 } from './oggetti.js';
 
 export { APP_ID };
@@ -60,6 +61,14 @@ export async function creaApp({ archivio = path.join(RADICE_REPO, 'archivio') } 
   // oggetti
   api.get('/oggetti/:uid/originale', async (req, res) => {
     res.type('jpeg').set('Cache-Control', 'no-store').send(await anteprimaOriginale(archivio, req.params.uid, String(req.query.img ?? '')));
+  });
+  // raccolta dati: le immagini si aggiungono e si tolgono durante tutta la registrazione
+  api.put('/oggetti/:uid/immagini/file', binario, async (req, res) => res.json(await aggiungiImmagine(archivio, req.params.uid, String(req.query.nome ?? ''), req.body)));
+  api.delete('/oggetti/:uid/immagini/:img', async (req, res) => res.json(await togliImmagine(archivio, req.params.uid, req.params.img)));
+  api.put('/oggetti/:uid/immagini/:img/principale', async (req, res) => res.json(await impostaPrincipale(archivio, req.params.uid, req.params.img)));
+  api.put('/oggetti/:uid/immagini/:img/inquadratura', async (req, res) => res.json(await impostaInquadratura(archivio, req.params.uid, req.params.img, req.body?.rettangolo ?? null)));
+  api.get('/oggetti/:uid/immagini/:img/miniatura', async (req, res) => {
+    res.type('jpeg').set('Cache-Control', 'no-store').send(await miniaturaImmagine(archivio, req.params.uid, req.params.img));
   });
   api.post('/oggetti/:uid/ritagli', async (req, res) => res.json(await creaRitaglio(archivio, req.params.uid, req.body ?? {})));
   api.post('/unisci', async (req, res) => res.json(await unisciCandidato(archivio, req.body ?? {})));

@@ -74,7 +74,7 @@ test('passo b: conferma del tipo e titolo, il codice segue il tipo', async () =>
 });
 
 test('passo c: le tassonomie diventano PNG grigi, con anteprime web', async () => {
-  for (const q of ['silhouette-piena', 'silhouette-contorno', 'mezzitoni']) {
+  for (const q of ['silhouette-piena', 'mezzitoni']) {
     await chiama('PUT', `/api/oggetti/${uidIccd}/tassonomie/img01/file/${q}.png`, await png4(820, 1280), 'image/png');
   }
   await assert.rejects(chiama('PUT', `/api/oggetti/${uidIccd}/tassonomie/img01`, ricettaStandard), /tratto/);

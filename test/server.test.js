@@ -45,3 +45,23 @@ test('i percorsi non escono dall\'archivio', () => {
   assert.throws(() => dentro(dir, 'a/../../b'), /fuori/);
   assert.equal(dentro(dir, '/registrati/x'), path.join(dir, 'registrati/x'));
 });
+
+test('il nome dell\'archivista vale solo sul computer dove è stato inserito', async () => {
+  const { leggiImpostazioni, aggiornaImpostazioni, percorsiArchivio } = await import('../server/archivio.js');
+  const { mkdtempSync, writeFileSync, rmSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const radice = mkdtempSync(path.join(tmpdir(), 'cm-nome-'));
+  try {
+    // copia arrivata da un altro computer (o di prima del controllo): il nome va richiesto
+    writeFileSync(percorsiArchivio(radice).impostazioni, JSON.stringify({ formato: 'cm-impostazioni/1', archivista: 'Rocco', sigla: 'RO', contatore: 7, computer: 'altro' }));
+    const altrove = await leggiImpostazioni(radice);
+    assert.equal(altrove.archivista, null);
+    assert.equal(altrove.archivista_precedente, 'Rocco');
+    assert.equal(altrove.contatore, 7);
+    await aggiornaImpostazioni(radice, { archivista: 'Giulia Bianchi', sigla: 'GB' });
+    const qui = await leggiImpostazioni(radice);
+    assert.equal(qui.archivista, 'Giulia Bianchi');
+    assert.equal(qui.archivista_precedente, undefined);
+    assert.equal(qui.contatore, 7);
+  } finally { rmSync(radice, { recursive: true, force: true }); }
+});

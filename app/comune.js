@@ -111,6 +111,8 @@ export function chiediNome(imp, { obbligatorio = false } = {}) {
     const modulo = el('form', { method: 'dialog', class: 'modulo-nome' },
       el('h2', { class: 't-sottotitolo' }, t('nome.titolo')),
       el('p', { class: 't-didascalia' }, t('nome.aiuto')),
+      // cartella copiata da un altro computer: il nome che c'era non vale qui
+      imp.archivista_precedente ? el('p', { class: 't-didascalia' }, t('nome.altro_computer').replace('{nome}', imp.archivista_precedente)) : null,
       el('label', { for: 'nome-archivista', class: 't-didascalia' }, `${t('nome.campo')} *`), campo,
       el('label', { for: 'sigla-archivista', class: 't-didascalia' }, t('nome.sigla')), sigla,
       el('p', { class: 't-didascalia' }, t('nome.sigla_aiuto')),

@@ -1,6 +1,8 @@
 // Inizializzazione e impostazioni dell'archivio dell'utente (archivio/).
 import { promises as fs, readFileSync } from 'node:fs';
 import path from 'node:path';
+import os from 'node:os';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { leggiJson, scriviJson, errore } from './fs-sicuro.js';
 import { impostazioni as schemaImpostazioni, campi as schemaCampi, SIGLA_RE } from '../shared/schema/schema.js';
@@ -92,8 +94,22 @@ async function esiste(f) {
   try { await fs.access(f); return true; } catch { return false; }
 }
 
+/**
+ * Il computer su cui gira l'app (utente + cartella home, in impronta). Il nome dell'archivista vale
+ * solo sul computer dove è stato inserito: se la cartella viene copiata a un'altra persona, al primo
+ * avvio l'app chiede di nuovo il nome, così nessuno registra oggetti con il nome di un altro.
+ */
+export function idComputer() {
+  let utente = '';
+  try { utente = os.userInfo().username; } catch { /* alcuni sistemi non lo danno */ }
+  return createHash('sha256').update(`${utente}\n${os.homedir()}`).digest('hex').slice(0, 16);
+}
+
 export async function leggiImpostazioni(radice) {
-  return schemaImpostazioni.parse(await leggiJson(percorsiArchivio(radice).impostazioni, IMPOSTAZIONI_VUOTE));
+  const imp = schemaImpostazioni.parse(await leggiJson(percorsiArchivio(radice).impostazioni, IMPOSTAZIONI_VUOTE));
+  // nome inserito su un altro computer (o prima di questo controllo): va chiesto di nuovo
+  if (imp.archivista && imp.computer !== idComputer()) return { ...imp, archivista: null, sigla: null, archivista_precedente: imp.archivista };
+  return imp;
 }
 
 /** Aggiorna nome e sigla dell'archivista. Il contatore non si tocca mai da qui. */
@@ -102,8 +118,8 @@ export async function aggiornaImpostazioni(radice, { archivista, sigla }) {
   if (nome.length < 2) throw errore(400, 'Il nome deve avere almeno 2 caratteri');
   const s = (sigla ?? siglaArchivista(nome) ?? '').toUpperCase();
   if (!SIGLA_RE.test(s)) throw errore(400, 'La sigla deve essere di due lettere');
-  const imp = await leggiImpostazioni(radice);
-  const nuove = { ...imp, archivista: nome, sigla: s };
+  const { archivista_precedente, ...imp } = await leggiImpostazioni(radice);
+  const nuove = { ...imp, archivista: nome, sigla: s, computer: idComputer() };
   schemaImpostazioni.parse(nuove);
   await scriviJson(percorsiArchivio(radice).impostazioni, nuove);
   return nuove;

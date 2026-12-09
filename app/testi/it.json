@@ -38,7 +38,8 @@
     "sigla_aiuto": "Calcolata dal nome. Puoi correggerla, ma resta di due lettere.",
     "conferma": "Conferma",
     "errore_corto": "Scrivi almeno 2 caratteri",
-    "errore_sigla": "La sigla deve essere di due lettere"
+    "errore_sigla": "La sigla deve essere di due lettere",
+    "altro_computer": "Questa copia dell'archivio arriva da un altro computer, dove l'archivista era «{nome}». Su questo computer inserisci il tuo nome: sarà quello con cui registri e modifichi gli oggetti."
   },
   "tassonomie": {
     "titolo": "Laboratorio tassonomie",

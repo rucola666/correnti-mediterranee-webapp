@@ -181,11 +181,13 @@ export async function creaEditor(contenitore, opz = {}) {
   /** D10: in ogni quadrante la regolazione attuale è la principale; quelle salvate come varianti restano nella ricetta. */
   function alternative(q) {
     const r = ricetta.quadranti[q], lista = r.alternative ?? [];
-    const nome = (a) => `${motori.motori[a.motore].nome} · ${Object.entries(a.parametri).map(([k, v]) => `${k} ${v}`).join(', ')}`;
+    const nome = (a) => `${motori.motori[a.motore].nome} · ${Object.entries(a.parametri).map(([k, v]) => `${k} ${v}`).join(', ')}${a.inverti ? ` · ${t('tassonomie.invertito')}` : ''}`;
+    // anche l'inversione fa parte della variante
+    const attuale = () => ({ motore: r.motore, parametri: { ...r.parametri }, ...(r.inverti ? { inverti: true } : {}) });
     const aggiorna = () => { if (!r.alternative?.length) delete r.alternative; costruisciQuadrante(q); calcola(q); };
     return el('div', { class: 'alternative' },
       el('button', { type: 'button', class: 'primario', onclick: () => {
-        const nuova = { motore: r.motore, parametri: { ...r.parametri } };
+        const nuova = attuale();
         if (!lista.some((a) => stessaRicettaQuadrante(a, nuova))) r.alternative = [...lista, nuova];
         aggiorna();
       } }, t('tassonomie.alternativa')),
@@ -193,8 +195,8 @@ export async function creaEditor(contenitore, opz = {}) {
       lista.length
         ? el('ul', {}, lista.map((a, i) => el('li', {}, el('span', { class: 't-dato' }, nome(a)), el('span', {},
           el('button', { type: 'button', onclick: () => {
-            const vecchia = { motore: r.motore, parametri: { ...r.parametri } };
-            r.motore = a.motore; r.parametri = { ...a.parametri }; lista[i] = vecchia; r.alternative = lista; ricetta.preset = null;
+            const vecchia = attuale();
+            r.motore = a.motore; r.parametri = { ...a.parametri }; r.inverti = !!a.inverti; lista[i] = vecchia; r.alternative = lista; ricetta.preset = null;
             aggiorna();
           } }, t('tassonomie.usa')), ' ',
           el('button', { type: 'button', onclick: () => { lista.splice(i, 1); r.alternative = lista; aggiorna(); } }, t('tassonomie.rimuovi'))))))

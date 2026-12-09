@@ -92,7 +92,8 @@
     "cancella_tratti_testo": "Tutti i tratti di pennello di questa immagine verranno tolti. Non si può annullare.",
     "velo_sfondo": "Velo sullo sfondo",
     "velo_aiuto": "Quanto si scurisce lo sfondo sopra la foto: abbassalo per vedere meglio i dettagli.",
-    "immagine": "Immagine"
+    "immagine": "Immagine",
+    "invertito": "invertito"
   },
   "stile": {
     "titolo": "Stile",

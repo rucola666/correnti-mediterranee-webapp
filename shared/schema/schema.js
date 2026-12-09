@@ -223,7 +223,7 @@ const quadranteRicetta = z.looseObject({
   parametri: z.record(testo, z.number()),
   inverti: z.boolean().optional(),
   file: testo.optional(),
-  alternative: z.array(z.looseObject({ motore: testo, parametri: z.record(testo, z.number()) })).optional(),
+  alternative: z.array(z.looseObject({ motore: testo, parametri: z.record(testo, z.number()), inverti: z.boolean().optional() })).optional(),
 });
 
 export const ricette = z.looseObject({

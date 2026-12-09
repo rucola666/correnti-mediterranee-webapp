@@ -98,8 +98,7 @@ export async function apriSchedaModifica(dialogo, { uid, immagine, quadrante, ca
 
   // ------------------------------------------------ colonna delle immagini
   const grande = el('div', { class: 'grande' });
-  const colonne = el('div', { class: 'colonne-varianti' });
-  const miniature = el('div', { class: 'miniature' });
+  const tabella = el('div', { class: 'tabella-varianti', role: 'table', 'aria-label': t('archivio.elaborazioni') });
 
   function disegnaGrande() {
     const tass = o().immagini.find((i) => i.id === img);
@@ -108,78 +107,87 @@ export async function apriSchedaModifica(dialogo, { uid, immagine, quadrante, ca
     grande.dataset.immagine = tass?.id ?? '';
   }
 
-  /** Sposta una variante nella lista del quadrante (in sospeso fino a Salva). */
-  function sposta(q, da, a) {
-    const voci = [...ordini[img][q]];
+  /** Sposta una variante nella lista di un'immagine e quadrante (in sospeso fino a Salva). */
+  function sposta(i, q, da, a) {
+    const voci = [...ordini[i][q]];
     if (a < 0 || a >= voci.length || da === a) return;
     const [x] = voci.splice(da, 1);
     voci.splice(a, 0, x);
-    ordini[img][q] = voci;
-    disegnaColonne(); segna();
+    ordini[i][q] = voci;
+    disegnaTabella(); segna();
   }
 
-  function disegnaColonne() {
-    const ord = ordini[img];
+  /** Sceglie cosa si vede in grande; se cambia immagine, cambiano anche i suoi tag. */
+  function scegli(i, q, chiave) {
+    const altra = i !== img;
+    img = i; scelta = { q, chiave };
+    disegnaGrande(); disegnaTabella();
+    if (altra) disegnaDati();
+  }
+
+  /** Una cella della tabella: le varianti di un'immagine per un quadrante, poi "Modifica". */
+  function cella(i, q) {
+    const voci = ordini[i]?.[q] ?? [];
+    let trascinata = null;
+    const togliLinee = () => elenco.querySelectorAll('.linea-sopra, .linea-sotto').forEach((x) => x.classList.remove('linea-sopra', 'linea-sotto'));
+    const elenco = el('ol', { class: 'varianti' }, voci.map((chiave, n) => {
+      const piccolo = (testo, etichetta, onclick, attivo = true) => el('button', { type: 'button', class: 'piccolo', title: etichetta, 'aria-label': etichetta, disabled: !attivo, onclick }, testo);
+      const immagine = immagineVista(urlVariante(i, q, chiave), descriviVariante(i, q, chiave));
+      immagine.draggable = false;
+      const li = el('li', { class: 'variante', draggable: voci.length > 1 ? 'true' : 'false' },
+        el('button', { type: 'button', class: 'scegli', draggable: 'false', 'aria-pressed': String(img === i && scelta.q === q && scelta.chiave === chiave), title: descriviVariante(i, q, chiave), onclick: () => scegli(i, q, chiave) },
+          immagine,
+          el('span', { class: 't-didascalia' }, n === 0 ? `★ ${t('archivio.predefinita')}` : `${n + 1}. ${descriviVariante(i, q, chiave)}`)),
+        voci.length > 1 ? el('div', { class: 'azioni-variante' },
+          el('span', { class: 'maniglia t-didascalia', title: t('archivio.trascina'), 'aria-hidden': 'true' }, '⠿'),
+          piccolo('↑', t('archivio.su'), () => sposta(i, q, n, n - 1), n > 0),
+          piccolo('↓', t('archivio.giu'), () => sposta(i, q, n, n + 1), n < voci.length - 1),
+          n > 0 ? piccolo('★', t('archivio.rendi_predefinita'), () => sposta(i, q, n, 0)) : null,
+          piccolo('×', t('archivio.togli_variante'), () => {
+            ordini[i][q] = voci.filter((k) => k !== chiave);
+            if (img === i && scelta.q === q && scelta.chiave === chiave) scelta = { q, chiave: ordini[i][q][0] };
+            disegnaTabella(); disegnaGrande(); segna();
+          })) : null);
+      // trascinamento: una linea arancione mostra dove cadrà la variante
+      li.addEventListener('dragstart', (e) => { trascinata = n; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', chiave); li.classList.add('trascinata'); });
+      li.addEventListener('dragend', () => { li.classList.remove('trascinata'); togliLinee(); trascinata = null; });
+      li.addEventListener('dragover', (e) => {
+        if (trascinata == null) return;
+        e.preventDefault();
+        const sotto = e.clientY > li.getBoundingClientRect().top + li.offsetHeight / 2;
+        togliLinee();
+        li.classList.add(sotto ? 'linea-sotto' : 'linea-sopra');
+      });
+      li.addEventListener('drop', (e) => {
+        e.preventDefault();
+        if (trascinata == null) return;
+        let a = n + (li.classList.contains('linea-sotto') ? 1 : 0);
+        if (trascinata < a) a -= 1;
+        const da = trascinata; trascinata = null; togliLinee();
+        sposta(i, q, da, a);
+      });
+      return li;
+    }));
+    const modifica = el('button', { type: 'button', class: 'modifica', onclick: () => { if (img !== i) scegli(i, q, voci[0] ?? 'principale'); apriElaborazione(q); } }, t('archivio.modifica'));
+    modifiche.push(modifica);
+    return el('div', { class: 'cella', role: 'cell' },
+      voci.length ? elenco : el('p', { class: 't-didascalia' }, t('archivio.senza_tassonomie')),
+      modifica);
+  }
+
+  /** Tabella delle elaborazioni grafiche: una riga per immagine, una colonna per quadrante. */
+  function disegnaTabella() {
     modifiche.length = 0;
-    colonne.replaceChildren(...QUADRANTI.map((q) => {
-      const voci = ord?.[q] ?? [];
-      let trascinata = null;
-      const togliLinee = () => elenco.querySelectorAll('.linea-sopra, .linea-sotto').forEach((x) => x.classList.remove('linea-sopra', 'linea-sotto'));
-      const elenco = el('ol', { class: 'varianti' }, voci.map((chiave, n) => {
-        const piccolo = (testo, etichetta, onclick, attivo = true) => el('button', { type: 'button', class: 'piccolo', title: etichetta, 'aria-label': etichetta, disabled: !attivo, onclick }, testo);
-        const immagine = immagineVista(urlVariante(img, q, chiave), descriviVariante(img, q, chiave));
-        immagine.draggable = false;
-        const li = el('li', { class: 'variante', draggable: voci.length > 1 ? 'true' : 'false' },
-          el('button', { type: 'button', class: 'scegli', draggable: 'false', 'aria-pressed': String(scelta.q === q && scelta.chiave === chiave), title: descriviVariante(img, q, chiave), onclick: () => { scelta = { q, chiave }; disegnaColonne(); disegnaGrande(); } },
-            immagine,
-            el('span', { class: 't-didascalia' }, n === 0 ? `★ ${t('archivio.predefinita')}` : `${n + 1}. ${descriviVariante(img, q, chiave)}`)),
-          voci.length > 1 ? el('div', { class: 'azioni-variante' },
-            voci.length > 1 ? el('span', { class: 'maniglia t-didascalia', title: t('archivio.trascina'), 'aria-hidden': 'true' }, '⠿') : null,
-            piccolo('↑', t('archivio.su'), () => sposta(q, n, n - 1), n > 0),
-            piccolo('↓', t('archivio.giu'), () => sposta(q, n, n + 1), n < voci.length - 1),
-            n > 0 ? piccolo('★', t('archivio.rendi_predefinita'), () => sposta(q, n, 0)) : null,
-            piccolo('×', t('archivio.togli_variante'), () => {
-              ord[q] = voci.filter((k) => k !== chiave);
-              if (scelta.q === q && scelta.chiave === chiave) scelta = { q, chiave: ord[q][0] };
-              disegnaColonne(); disegnaGrande(); segna();
-            })) : null);
-        // trascinamento: una linea arancione mostra dove cadrà la variante
-        li.addEventListener('dragstart', (e) => { trascinata = n; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', chiave); li.classList.add('trascinata'); });
-        li.addEventListener('dragend', () => { li.classList.remove('trascinata'); togliLinee(); trascinata = null; });
-        li.addEventListener('dragover', (e) => {
-          if (trascinata == null) return;
-          e.preventDefault();
-          const sotto = e.clientY > li.getBoundingClientRect().top + li.offsetHeight / 2;
-          togliLinee();
-          li.classList.add(sotto ? 'linea-sotto' : 'linea-sopra');
-        });
-        li.addEventListener('drop', (e) => {
-          e.preventDefault();
-          if (trascinata == null) return;
-          const sotto = li.classList.contains('linea-sotto');
-          let a = n + (sotto ? 1 : 0);
-          if (trascinata < a) a -= 1;
-          const da = trascinata; trascinata = null; togliLinee();
-          sposta(q, da, a);
-        });
-        return li;
-      }));
-      const modifica = el('button', { type: 'button', onclick: () => apriElaborazione(q) }, t('archivio.modifica'));
-      modifiche.push(modifica);
-      return el('section', { class: 'colonna-variante' },
-        el('button', { type: 'button', class: 'quadrante-testa', 'aria-pressed': String(scelta.q === q), onclick: () => { scelta = { q, chiave: voci[0] ?? 'principale' }; disegnaColonne(); disegnaGrande(); } }, nomeQ(q)),
-        voci.length ? elenco : null,
-        modifica);
-    }));    segna();
-  }
-
-  function disegnaMiniature() {
-    miniature.hidden = o().immagini.length < 2;
-    miniature.replaceChildren(...o().immagini.map((i) => el('button', {
-      type: 'button', 'aria-pressed': String(i.id === img), 'aria-label': i.id,
-      onclick: () => { img = i.id; scelta = { q: scelta.q, chiave: ordini[img]?.[scelta.q]?.[0] ?? 'principale' }; disegnaTutto(); },
-    }, dati.tassonomie?.[i.id] ? immagineVista(urlVariante(i.id, scelta.q, ordini[i.id]?.[scelta.q]?.[0] ?? 'principale'), i.id) : el('div', { class: 'segnaposto t-didascalia' }, '—'),
-    el('span', { class: 't-dato' }, i.id))));
+    tabella.replaceChildren(
+      el('div', { class: 'riga-tabella testa', role: 'row' },
+        el('span', { role: 'columnheader' }),
+        ...QUADRANTI.map((q) => el('div', { role: 'columnheader' }, el('button', { type: 'button', class: 'quadrante-testa', 'aria-pressed': String(scelta.q === q),
+          onclick: () => scegli(img, q, ordini[img]?.[q]?.[0] ?? 'principale') }, nomeQ(q))))),
+      ...o().immagini.map((i) => el('div', { class: 'riga-tabella', role: 'row' },
+        el('div', { role: 'rowheader' }, el('button', { type: 'button', class: 'immagine-testa', 'aria-pressed': String(i.id === img),
+          onclick: () => scegli(i.id, scelta.q, ordini[i.id]?.[scelta.q]?.[0] ?? 'principale') }, i.id)),
+        ...QUADRANTI.map((q) => cella(i.id, q)))));
+    segna();
   }
 
   // ------------------------------------------------ colonna dei dati
@@ -226,7 +234,7 @@ export async function apriSchedaModifica(dialogo, { uid, immagine, quadrante, ca
         bloccoTag(campi, tagImmagine, 'immagine', segna)));
   }
 
-  function disegnaTutto() { disegnaGrande(); disegnaColonne(); disegnaMiniature(); disegnaDati(); segna(); }
+  function disegnaTutto() { disegnaGrande(); disegnaTabella(); disegnaDati(); segna(); }
 
   // ------------------------------------------------ salvataggio
   function patchNativi() {
@@ -335,7 +343,7 @@ export async function apriSchedaModifica(dialogo, { uid, immagine, quadrante, ca
       el('div', {}, codiceP, titoloH),
       el('button', { type: 'button', onclick: chiudiScheda, 'aria-label': t('archivio.chiudi') }, '×')),
     el('div', { class: 'corpo-scheda' },
-      el('div', { class: 'immagini-scheda' }, grande, colonne, miniature),
+      el('div', { class: 'immagini-scheda' }, grande, tabella),
       datiBox),
     el('footer', { class: 'piede-scheda' },
       el('a', { class: 'pulsante', href: `/api/oggetti/${uid}/zip`, download: '', title: t('archivio.scarica_zip_aiuto') }, t('archivio.scarica_zip')),

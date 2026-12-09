@@ -399,7 +399,8 @@
     "su": "Sposta su",
     "giu": "Sposta giù",
     "rendi_predefinita": "Rendi predefinita",
-    "trascina": "Trascina per cambiare l'ordine"
+    "trascina": "Trascina per cambiare l'ordine",
+    "elaborazioni": "Elaborazioni grafiche per immagine"
   },
   "ritaglia": {
     "titolo": "Ritaglia un dettaglio",

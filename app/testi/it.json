@@ -182,8 +182,6 @@
     "fotocamera": "Fotocamera",
     "master_ridotto": "master ridotto a 4961 px",
     "c_intro": "Ritaglia l'immagine e togli lo sfondo se serve, poi regola i quadranti e salva. Da qui in poi l'oggetto si vede solo attraverso le tassonomie.",
-    "salva_immagine": "Salva questa immagine",
-    "salva_tutte": "Usa questa ricetta per le immagini mancanti",
     "salvata": "salvata",
     "da_fare": "da fare",
     "salvataggio": "Calcolo a piena risoluzione e salvataggio",
@@ -268,7 +266,8 @@
     "riep_autori": "Autori",
     "riep_materiali": "Materiali e tecniche",
     "immagini_create": "Immagini create",
-    "modifica_dati": "Modifica i dati"
+    "modifica_dati": "Modifica i dati",
+    "modificata": "da salvare"
   },
   "archivio": {
     "titolo": "Archivio",

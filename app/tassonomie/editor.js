@@ -149,7 +149,6 @@ export async function creaEditor(contenitore, opz = {}) {
       u.box.append(el('header', {}, el('h3', { class: 't-sottotitolo' }, dq.nome), u.ms), u.tela, u.ist, u.corpo);
       box.quadranti.append(u.box);
     }
-    u.ist.hidden = !dm.istogramma;
 
     const principali = dm.parametri.filter((p) => p.principale), avanzati = dm.parametri.filter((p) => !p.principale);
     const sposta = (k) => (v) => { r.parametri[k] = v; ricetta.preset = null; calcola(q); };
@@ -176,16 +175,16 @@ export async function creaEditor(contenitore, opz = {}) {
       el('label', { class: 'riga-opzioni' }, el('span', { class: 't-didascalia' }, inv, ' ', t('tassonomie.inverti'))),
       dq.guida ? el('details', {}, el('summary', { class: 't-didascalia' }, t('tassonomie.guida')),
         el('ul', { class: 't-didascalia' }, dq.guida.map((g) => el('li', {}, g)))) : null,
-      dq.motori.length > 1 ? alternative(q) : null));
+      alternative(q)));
   }
 
-  /** D10: una variante principale per quadrante (mezzitoni, tratto); le altre restano come alternative nella ricetta. */
+  /** D10: in ogni quadrante la regolazione attuale è la principale; quelle salvate come varianti restano nella ricetta. */
   function alternative(q) {
     const r = ricetta.quadranti[q], lista = r.alternative ?? [];
     const nome = (a) => `${motori.motori[a.motore].nome} · ${Object.entries(a.parametri).map(([k, v]) => `${k} ${v}`).join(', ')}`;
     const aggiorna = () => { if (!r.alternative?.length) delete r.alternative; costruisciQuadrante(q); calcola(q); };
     return el('div', { class: 'alternative' },
-      el('button', { type: 'button', onclick: () => {
+      el('button', { type: 'button', class: 'primario', onclick: () => {
         const nuova = { motore: r.motore, parametri: { ...r.parametri } };
         if (!lista.some((a) => stessaRicettaQuadrante(a, nuova))) r.alternative = [...lista, nuova];
         aggiorna();

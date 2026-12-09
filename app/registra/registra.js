@@ -638,29 +638,30 @@ function contenutoRitaglio(dati, voce, { ricettaCorrente, riapri }) {
   return scheda;
 }
 
+/** Ricette in lavorazione, non ancora salvate: restano mentre si passa da un'immagine all'altra. */
+const bozze = new Map(); // `${uid}/${id}` → ricetta
+const sostanza = (r) => r && JSON.stringify([r.sfondo?.attivo && r.sfondo, r.globali, r.quadranti]);
+
 async function passoC(dati, attiva, ricettaInCorso) {
   const { oggetto: o } = dati;
   const corrente = (o.immagini.some((i) => i.id === attiva) && attiva) || o.immagini.find((i) => !dati.tassonomie[i.id])?.id || o.immagini[0].id;
   const voceCorrente = o.immagini.find((i) => i.id === corrente);
+  const chiave = (id) => `${o.uid}/${id}`;
   const stato = el('p', { class: 't-didascalia', role: 'status' });
   const barra = el('progress', { max: 1, value: 0, hidden: true });
   const contenitore = el('div', { class: 'editor' });
-  const avanti = el('button', { type: 'button', class: 'primario', disabled: dati.controllo.senza_tassonomie.length > 0 }, t('registra.avanti'));
-  avanti.addEventListener('click', () => vai({ uid: o.uid, passo: 'd' }));
+  const avanti = el('button', { type: 'button', class: 'primario' }, t('registra.avanti'));
 
   // stesso aspetto del menu a schede
   const schede = el('nav', { class: 'schede-nav schede-immagini', 'aria-label': t('registra.immagini') }, o.immagini.map((i) => el('a', {
     href: `?uid=${o.uid}&passo=c`, 'aria-current': i.id === corrente ? 'page' : null, onclick: (e) => { e.preventDefault(); if (i.id !== corrente) cambia(i.id); },
-  }, el('span', { class: 't-dato' }, i.id), ' ', el('span', { class: 't-didascalia' }, dati.tassonomie[i.id] ? t('registra.salvata') : t('registra.da_fare')))));
-
-  const salvaUna = el('button', { type: 'button', class: 'primario' }, t('registra.salva_immagine'));
-  const salvaTutte = el('button', { type: 'button' }, t('registra.salva_tutte'));
-  salvaTutte.hidden = o.immagini.filter((i) => !dati.tassonomie[i.id] && i.id !== corrente).length === 0;
+  }, el('span', { class: 't-dato' }, i.id), ' ', el('span', { class: 't-didascalia' },
+    bozze.has(chiave(i.id)) ? t('registra.modificata') : dati.tassonomie[i.id] ? t('registra.salvata') : t('registra.da_fare')))));
 
   pagina.replaceChildren(intestazioneOggetto(dati, 'c'),
     schede, contenitore,
-    el('div', { class: 'azioni-c' }, salvaUna, salvaTutte, barra, stato),
-    el('div', { class: 'navigazione' }, el('button', { type: 'button', onclick: () => vai({ uid: o.uid, passo: 'b' }) }, t('registra.indietro')), avanti));
+    el('div', { class: 'navigazione' }, el('button', { type: 'button', onclick: () => vai({ uid: o.uid, passo: 'b' }) }, t('registra.indietro')),
+      el('span', { class: 'azioni-c' }, barra, stato, avanti)));
 
   const caricaImmagine = async (id) => {
     const voce = o.immagini.find((i) => i.id === id);
@@ -670,27 +671,29 @@ async function passoC(dati, attiva, ricettaInCorso) {
   };
 
   // un ritaglio parte dalla ricetta della sua immagine intera (senza le correzioni a pennello, che valgono solo lì)
-  const daSorgente = (id) => {
-    const v = o.immagini.find((i) => i.id === id), base = v?.derivata_da && dati.tassonomie[v.derivata_da];
-    if (!base) return undefined;
+  const senzaPennello = (base) => {
     const r = structuredClone(base);
     if (r.sfondo) r.sfondo.correzioni = [];
     delete r.creato_da; delete r.creato_il;
     return r;
   };
+  const daSorgente = (id) => {
+    const v = o.immagini.find((i) => i.id === id), base = v?.derivata_da && (bozze.get(chiave(v.derivata_da)) ?? dati.tassonomie[v.derivata_da]);
+    return base ? senzaPennello(base) : undefined;
+  };
   let editor = null;
   const ritaglio = contenutoRitaglio(dati, voceCorrente, {
     ricettaCorrente: () => editor.ricetta(),
-    riapri: (r) => { editor.distruggi(); editorAttivo = null; passoC(dati, corrente, r); },
+    riapri: (r) => { bozze.delete(chiave(corrente)); editor.distruggi(); editorAttivo = null; passoC(dati, corrente, r); },
   });
-  editorAttivo = editor = await creaEditor(contenitore, { ricetta: ricettaInCorso ?? dati.tassonomie[corrente] ?? daSorgente(corrente), immagine: ritaglio });
+  editorAttivo = editor = await creaEditor(contenitore, { ricetta: ricettaInCorso ?? bozze.get(chiave(corrente)) ?? dati.tassonomie[corrente] ?? daSorgente(corrente), immagine: ritaglio });
   await editor.carica(await caricaImmagine(corrente));
 
   /** Calcola a piena risoluzione con l'editor dato e invia tutto al server. */
   async function salvaCon(ed, id) {
     const v = o.immagini.find((i) => i.id === id);
     Object.assign(ed.ricetta(), { immagine: id, sorgente_sha256: v.sha256 ?? null, master: { ...ed.ricetta().master, lato_lungo: v.master.lato_lungo, ridotto: v.master.ridotto } });
-    const { file } = await ed.pieno((v) => (barra.value = v));
+    const { file } = await ed.pieno((x) => (barra.value = x));
     for (const [nome, blob] of Object.entries(file)) {
       const r = await fetch(`/api/oggetti/${o.uid}/tassonomie/${id}/file/${nome}`, { method: 'PUT', headers: { 'Content-Type': 'application/octet-stream' }, body: blob });
       if (!r.ok) throw new Error((await r.json().catch(() => ({}))).errore ?? `Errore ${r.status}`);
@@ -698,46 +701,49 @@ async function passoC(dati, attiva, ricettaInCorso) {
     return api('PUT', `/oggetti/${o.uid}/tassonomie/${id}`, ed.ricetta());
   }
 
-  async function esegui(fn) {
-    salvaUna.disabled = salvaTutte.disabled = avanti.disabled = true;
-    barra.hidden = false; barra.value = 0;
-    stato.textContent = `${t('registra.salvataggio')}…`;
-    try { await fn(); } catch (e) { stato.replaceChildren(msg(e.message)); salvaUna.disabled = salvaTutte.disabled = false; barra.hidden = true; return; }
-    barra.hidden = true;
+  /** Un'immagine che non è sullo schermo si calcola con un editor nascosto. */
+  async function salvaNascosta(id, ricetta) {
+    const nascosto = el('div', { hidden: true });
+    document.body.append(nascosto);
+    const ed = await creaEditor(nascosto, { ricetta });
+    try { await ed.carica(await caricaImmagine(id)); return await salvaCon(ed, id); }
+    finally { ed.distruggi(); nascosto.remove(); }
   }
 
-  salvaUna.addEventListener('click', () => esegui(async () => {
-    const nuovi = await salvaCon(editor, corrente);
-    aggiorna(dati, nuovi);
-    const prossima = o.immagini.find((i) => !nuovi.tassonomie[i.id])?.id;
-    editor.distruggi(); editorAttivo = null;
-    passoC(dati, prossima ?? corrente);
-  }));
-
-  // la stessa ricetta (senza correzioni a pennello, che valgono per una sola immagine) per le immagini mancanti
-  salvaTutte.addEventListener('click', () => esegui(async () => {
-    let nuovi = await salvaCon(editor, corrente);
-    const base = structuredClone(editor.ricetta());
-    for (const i of o.immagini) {
-      if (nuovi.tassonomie[i.id] || i.id === corrente) continue;
-      stato.textContent = `${t('registra.salvataggio')}: ${i.id}…`;
-      const ricetta = structuredClone(base);
-      ricetta.sfondo.correzioni = [];
-      delete ricetta.creato_da; delete ricetta.creato_il;
-      const nascosto = el('div', { hidden: true });
-      document.body.append(nascosto);
-      const ed = await creaEditor(nascosto, { ricetta });
-      try {
-        await ed.carica(await caricaImmagine(i.id));
-        nuovi = await salvaCon(ed, i.id);
-      } finally { ed.distruggi(); nascosto.remove(); }
+  /**
+   * Avanti salva tutto: l'immagine sullo schermo con le regolazioni attuali (se cambiate), le altre
+   * immagini lasciate a metà, e quelle mai salvate con la stessa ricetta (senza pennello).
+   */
+  avanti.addEventListener('click', async () => {
+    avanti.disabled = true; barra.hidden = false; barra.value = 0;
+    try {
+      const attuale = editor.ricetta();
+      if (sostanza(attuale) !== sostanza(dati.tassonomie[corrente]) || !dati.tassonomie[corrente]) {
+        stato.textContent = `${t('registra.salvataggio')}: ${corrente}…`;
+        aggiorna(dati, await salvaCon(editor, corrente));
+      }
+      bozze.delete(chiave(corrente));
+      for (const i of o.immagini) {
+        if (i.id === corrente) continue;
+        const bozza = bozze.get(chiave(i.id));
+        if (!bozza && dati.tassonomie[i.id]) continue;
+        stato.textContent = `${t('registra.salvataggio')}: ${i.id}…`;
+        barra.value = 0;
+        aggiorna(dati, await salvaNascosta(i.id, bozza ?? daSorgente(i.id) ?? senzaPennello(attuale)));
+        bozze.delete(chiave(i.id));
+      }
+      editor.distruggi(); editorAttivo = null;
+      vai({ uid: o.uid, passo: 'd' });
+    } catch (e) {
+      stato.replaceChildren(msg(e.message)); barra.hidden = true; avanti.disabled = false;
     }
-    aggiorna(dati, nuovi);
-    editor.distruggi(); editorAttivo = null;
-    passoC(dati, corrente);
-  }));
+  });
 
-  function cambia(id) { editor.distruggi(); editorAttivo = null; passoC(dati, id); }
+  function cambia(id) {
+    const r = editor.ricetta();
+    if (sostanza(r) !== sostanza(dati.tassonomie[corrente])) bozze.set(chiave(corrente), structuredClone(r));
+    editor.distruggi(); editorAttivo = null; passoC(dati, id);
+  }
 }
 
 // ======================================================================== c. catalogazione

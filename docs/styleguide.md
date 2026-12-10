@@ -72,3 +72,25 @@ della pagina.
 - **Archivio** (`app/archivio/archivio.css`): filtri in barre orizzontali (cerca + filtri; come guardarli; indice
   delle voci a pillole; filtri attivi; viste salvate), poi la griglia a celle con filetti. La logica dei filtri è
   invariata.
+
+## Tavola (03 Visualizzazione)
+
+- Pagine A4 (fronte e retro alternati, si aggiungono una alla volta), forate per il faldone (ISO 838, due fori a 80 mm). Margine di 27 mm dalla parte dei fori,
+  12 mm dalle altre: sul retro il margine largo e i fori passano a destra, così stampando fronte-retro coincidono.
+- Griglia di 6 colonne con 4 mm fra le colonne. Le colonne si vedono solo nell'editor (si possono nascondere); i segni di registro agli incroci,
+  se accesi, si stampano. Le immagini si dimensionano solo in colonne (1–6) e tengono sempre le proporzioni.
+- Solo nero su bianco. Inter per titolo (22 pt), nomi e didascalie (6,5 pt); JetBrains Mono in piccolo (5,5–6,5 pt) solo
+  per codici, numeri di rimando [01], tag, conteggi e righe di servizio.
+- Didascalie in stile APA 7, in italiano, generate dai dati (`app/visualizzazione/didascalie.js`), non modificabili:
+  stanno in fondo a ogni pagina, richiamate dal numero [01] sotto l'immagine.
+- Le immagini sono sempre elaborazioni grafiche (le tre tassonomie dell'archivio o una regolazione dal vivo con gli stessi
+  motori), mai fotografie.
+- Classi in `stile.css`, sezione "Tavola"; impaginazione in `app/visualizzazione/visualizzazione.css`.
+
+## Costellazione (03 Visualizzazione, solo a schermo)
+
+- Vista interattiva dei legami tra i record: tag ricorrenti (in almeno due record, la stessa parola in campi diversi
+  conta una volta) come pillole, record come immagini elaborate tinte d'arancio, fili arancio. Stessi criteri di scelta
+  della tavola (Cerca + Tag a sinistra). Non si stampa e non si scarica.
+- Passando sopra un nodo ciò che non gli è legato passa al grigio scuro; clic per fissarlo e leggerne i dati a destra.
+- Si accende o si spegne in `app/visualizzazione/impostazioni.json` (`"costellazione": true / false`).

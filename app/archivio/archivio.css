@@ -50,23 +50,20 @@
 .quadrante-testa { width: 100%; }
 .varianti { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .variante { position: relative; }
-.variante[draggable="true"] { cursor: grab; }
-.variante.trascinata { opacity: 0.4; }
 .variante .scegli { display: grid; gap: 2px; width: 100%; padding: 3px; text-align: left; }
 .variante .scegli img, .variante .segnaposto { width: 100%; aspect-ratio: 4 / 3; object-fit: contain; display: grid; place-items: center; text-align: center; }
 .azioni-variante { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; margin-top: 3px; }
 .azioni-variante .piccolo { min-height: 26px; min-width: 28px; padding: 0 6px; }
-.maniglia { cursor: grab; padding: 0 4px; user-select: none; }
 .modulo-scheda textarea { min-height: 5em; }
 /* "Dati" e "Catalogazione": tendine aperte all'inizio; "Scheda A4" in alto a destra, all'altezza di "Dati" */
 .dati-scheda { position: relative; }
-.dati-scheda > .apri-a4 { position: absolute; top: 0; right: 0; }
-.tendina > summary { list-style: none; display: flex; align-items: center; gap: 8px; min-height: 38px; }
+.tendina > summary { list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; cursor: pointer; }
 .tendina > summary::-webkit-details-marker { display: none; }
-.tendina > summary::before { content: "+"; display: inline-block; width: 1em; }
-.tendina[open] > summary::before { content: "−"; }
-.dati-scheda > .tendina:first-of-type > summary { padding-right: 9em; }
-.corpo-tendina { display: grid; gap: 10px; padding-top: 8px; }
+.tendina-titolo { display: grid; gap: 2px; }
+.tendina-segno::before { content: "+"; display: grid; place-items: center; width: 30px; height: 30px; }
+.tendina[open] .tendina-segno::before { content: "−"; }
+.corpo-tendina { display: grid; gap: 10px; padding: 4px 0 18px; }
+.azioni-piede { display: flex; gap: 8px; flex-wrap: wrap; }
 .piede-scheda { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding-top: 12px; border-top: var(--bordo-sottile); }
 .salva-scheda { display: flex; align-items: center; gap: 12px; }
 .finestra-elaborazione { width: min(1500px, 97vw); max-height: 96vh; padding: 16px 20px 20px; }
@@ -82,7 +79,7 @@
 .miniature { display: flex; gap: 6px; flex-wrap: wrap; }
 .miniature button { display: grid; gap: 2px; padding: 3px; width: 84px; }
 .miniature img, .miniature .segnaposto { width: 100%; aspect-ratio: 1; object-fit: contain; }
-.dati-scheda { display: grid; gap: 18px; align-content: start; }
+.dati-scheda { display: grid; gap: 0; align-content: start; }
 .dati-scheda dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 6px 0 0; }
 .dati-scheda dd { margin: 0; }
 .barra-risultati { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }

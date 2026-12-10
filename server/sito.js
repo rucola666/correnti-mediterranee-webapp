@@ -11,6 +11,7 @@ import { RADICE_REPO, percorsiArchivio } from './archivio.js';
 import { leggiJson, scriviJson, errore } from './fs-sicuro.js';
 import { indiceCartelle, elencaViste } from './indice.js';
 import { mancantiPerPubblicare, QUADRANTI } from '../shared/schema/schema.js';
+import { Zip, ZipDeflate, ZipPassThrough } from 'fflate';
 
 const MARCA = '.cm-sito';
 
@@ -141,4 +142,30 @@ export async function costruisciSito(radice, { dest = path.join(radice, 'sito'),
     dest, pubblicati,
     esclusi: [...c.esclusi, ...nonConfermati.map((x) => ({ ...x, motivi: ['termini'] }))],
   };
+}
+
+/**
+ * Il sito già costruito (archivio/sito) in uno zip, pronto per GitHub Pages: index.html e .nojekyll alla radice,
+ * percorsi relativi, nessun server necessario. Le immagini (già compresse) si copiano senza ricomprimerle.
+ */
+export async function zipSito(radice, scrivi, { dest = path.join(radice, 'sito') } = {}) {
+  if (!(await esiste(path.join(dest, MARCA)))) throw errore(404, 'Il sito non è ancora stato esportato');
+  let fine, sbaglio;
+  const finito = new Promise((ok, no) => { fine = ok; sbaglio = no; });
+  const zip = new Zip((err, dati, ultimo) => { if (err) return sbaglio(err); scrivi(dati); if (ultimo) fine(); });
+  try {
+    const giro = async (dir, rel) => {
+      for (const n of (await fs.readdir(dir)).sort()) {
+        if (n === MARCA) continue;
+        const p = path.join(dir, n), r = rel ? `${rel}/${n}` : n;
+        if ((await fs.stat(p)).isDirectory()) { await giro(p, r); continue; }
+        const voce = /\.(webp|png|jpe?g|woff2|zip)$/i.test(n) ? new ZipPassThrough(r) : new ZipDeflate(r, { level: 6 });
+        zip.add(voce);
+        voce.push(new Uint8Array(await fs.readFile(p)), true);
+      }
+    };
+    await giro(dest, '');
+    zip.end();
+  } catch (e) { zip.terminate(); throw e; }
+  await finito;
 }

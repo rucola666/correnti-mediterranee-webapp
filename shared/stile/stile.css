@@ -341,3 +341,87 @@ button[aria-pressed="true"]:is(:has(img), :has(canvas)):hover:not(:disabled) {
 /* pulsanti del modulo: arancio solo per le elaborazioni; gli altri, se scelti, sono neri pieni con testo chiaro */
 .pillola-nera[aria-pressed="true"], .pillola-nera[aria-pressed="true"]:hover:not(:disabled) { background: var(--nero); border-color: var(--nero); color: var(--carta); }
 @media print { html:has(body.stampa-foglio), body.stampa-foglio { background: var(--bianco); } }
+
+/* ---------- Tavola (03 Visualizzazione): fogli A4 fronte e retro da stampare e forare.
+   Solo nero su bianco. Inter per titolo, nomi e didascalie; JetBrains Mono in piccolo, solo per
+   codici, numeri di rimando, indice dei tag, testi liberi e righe di servizio. Corpi in punti.
+   Impaginazione in app/visualizzazione/visualizzazione.css ---------- */
+.v-editor { border-top: var(--bordo); }
+.v-sinistra { border-right: var(--bordo); }
+.v-destra { border-left: var(--bordo); }
+.v-blocco + .v-blocco, .v-gruppo + .v-gruppo, .v-pannello-testa { border-top: 1px solid var(--nero); }
+.v-blocco:first-child, .v-pannello-testa:first-child { border-top: 0; }
+.v-centro { background: var(--grigio-scuro); }
+/* le etichette dei fogli stanno dentro lo zoom della colonna centrale: il corpo si divide per lo zoom */
+.v-etichetta-foglio, .v-etichetta-pagina { color: var(--carta); font: 400 calc(11px / var(--zoom, 1))/1.2 var(--font-macchina); text-transform: uppercase; }
+.v-togli-foglio, .v-aggiungi-foglio { color: var(--carta); border-color: var(--carta); font-size: calc(13px / var(--zoom, 1)); }
+.v-aggiungi-foglio { border-style: dashed; }
+.v-n { font: 400 11px/1 var(--font-macchina); color: var(--grigio-scuro); }
+.v-tag .pillola:not(.ricorrente):not([aria-pressed="true"]) { border-style: dashed; border-color: var(--grigio-scuro); color: var(--grigio-scuro); }
+.v-vista { border: 1px solid var(--nero); border-radius: var(--raggio); }
+.v-vista:hover, .v-miniatura:hover { border-color: var(--stato); }
+.v-miniatura-figura { background: var(--bianco); }
+.v-miniatura { border: 1px solid var(--nero); border-radius: var(--raggio); font-weight: var(--testo-peso); }
+.v-miniatura.usata .t-dato::after { content: " ●"; color: var(--stato); }
+.v-rimuovi { color: var(--nero); }
+body.v-trascina .tv-pagina { outline: 1px dashed var(--carta); outline-offset: 2mm; }
+
+.tv-pagina { background: var(--bianco); color: var(--nero); font-family: var(--font-testo); print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+.tv-pagina.sopra, body.v-trascina .tv-pagina.sopra { outline: 2px solid var(--stato); outline-offset: 2mm; }
+.tv-guide i { border-left: 1px solid var(--carta); border-right: 1px solid var(--carta); }
+.tv-segni i { background: var(--nero); }
+.tv-fori i { border: 0.25mm dashed var(--nero); }
+.tv-meta { font: 400 6pt/1.2 var(--font-macchina); text-transform: uppercase; }
+.tv-titolo { font: 520 22pt/1.02 var(--font-testo); }
+.tv-vuoto { color: var(--grigio-scuro); }
+.tv-el:hover, .tv-el.scelto { outline: 1px solid var(--stato); outline-offset: 1mm; }
+.tv-el.scelto { outline-width: 2px; }
+.tv-codice { font: 400 6pt/1 var(--font-macchina); text-transform: uppercase; border-top: 0.25mm solid var(--nero); padding-top: 0.9mm; }
+.tv-numero { font: 400 6.5pt/1.25 var(--font-macchina); }
+.tv-nome { font: 560 7pt/1.2 var(--font-testo); }
+.tv-tag { font: 400 5.5pt/1.3 var(--font-macchina); }
+.tv-didascalia, .tv-legenda li { font: 440 6.5pt/1.3 var(--font-testo); }
+.tv-did em { font-style: italic; }
+.tv-legenda { border-top: 0.25mm solid var(--nero); }
+.tv-testo { white-space: pre-wrap; overflow-wrap: anywhere; }
+.tv-testo-mono { font: 400 7pt/1.4 var(--font-macchina); text-transform: uppercase; }
+.tv-testo-inter { font: 440 8.5pt/1.35 var(--font-testo); }
+.tv-testo-titolo { font: 520 16pt/1.05 var(--font-testo); }
+.tv-errore { font: 400 6.5pt/1.3 var(--font-macchina); color: var(--grigio-scuro); border: 0.25mm dashed var(--grigio-scuro); }
+.tv-figura.in-calcolo { outline: 0.25mm dashed var(--grigio-scuro); }
+.tv-inverti { filter: invert(1); }
+.tv-indice-campo { font: 700 6pt/1.2 var(--font-testo); text-transform: uppercase; border-bottom: 0.25mm solid var(--nero); }
+.tv-indice-riga { font: 400 6.5pt/1.35 var(--font-macchina); }
+.tv-indice-puntini { border-bottom: 0.2mm dotted var(--nero); }
+.tv-indice-barra i { background: var(--nero); }
+@media print { html:has(body.stampa-tavola), body.stampa-tavola { background: var(--bianco); } }
+
+/* Scheda dell'oggetto in Archivio: "Dati" e "Catalogazione" sono due righe a filetto che si aprono;
+   il segno + / − in un cerchio a destra, arancio sotto il puntatore */
+.tendina { border-top: 1px solid var(--nero); }
+.tendina:last-child { border-bottom: 1px solid var(--nero); }
+.tendina-segno::before { border: 1px solid var(--nero); border-radius: 999px; font-size: 18px; line-height: 1; }
+.tendina > summary:hover .tendina-segno::before { border-color: var(--stato); color: var(--stato); }
+.tendina > summary:hover h3 { color: var(--stato); }
+/* Correggi la maschera: tre gruppi a filetto nella colonna di destra */
+.gruppo-pennello + .gruppo-pennello { border-top: 1px solid var(--nero); }
+/* Costellazione (solo a schermo): tutto in arancio pieno su carta, come una tavola di rubricatura.
+   Passando sopra un nodo, ciò che non gli è legato passa al grigio scuro (niente trasparenze). */
+.cs-cornice { border: 1.5px solid var(--stato); border-radius: var(--raggio-grande); color: var(--stato); }
+.cs-testa { border-bottom: 1px solid var(--stato); }
+input.cs-titolo, input.cs-titolo:focus-visible { font: var(--display-peso) clamp(40px, 5vw, 76px)/1 var(--font-testo); color: var(--stato); background: transparent; border: 0; outline: none; }
+.cs-meta dd { color: var(--stato); font: var(--testo-peso) var(--testo-corpo)/1.35 var(--font-testo); }
+.cs-trattamento { border: 1px solid var(--stato); border-radius: 999px; color: var(--stato); font-size: var(--didascalia-corpo); }
+.cs-fili line { stroke: var(--stato); stroke-width: 1; }
+.cs-fili line.acceso { stroke-width: 2; }
+.cs-tag { background: var(--carta); border: 1.5px solid var(--stato); border-radius: 999px; color: var(--stato); font: 520 16px/1.2 var(--font-testo); }
+.cs-n { font: 400 10px/1 var(--font-macchina); }
+.cs-record, .cs-record:hover:not(:disabled) { background: transparent; }
+.cs-codice { font: 400 11px/1 var(--font-macchina); color: var(--stato); background: var(--carta); }
+.cs-filtra .cs-tag:not(.acceso):not([aria-pressed="true"]) { border-color: var(--grigio-scuro); color: var(--grigio-scuro); }
+.cs-filtra .cs-record:not(.acceso) img { filter: grayscale(1) brightness(0.65); }
+.cs-filtra .cs-record:not(.acceso) .cs-codice { color: var(--grigio-scuro); }
+.cs-filtra .cs-fili line:not(.acceso) { stroke: var(--grigio-scuro); }
+.cs-vuota { color: var(--stato); }
+input.cs-titolo::placeholder { color: var(--stato); }
+.cs-anteprima { background: var(--bianco); }

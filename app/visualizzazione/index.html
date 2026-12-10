@@ -6,17 +6,10 @@
 <title>Visualizzazione · Correnti Mediterranee</title>
 <link rel="stylesheet" href="/shared/stile/stile.css">
 <link rel="stylesheet" href="/base.css">
+<link rel="stylesheet" href="/visualizzazione/visualizzazione.css">
 </head>
 <body class="t-testo">
-<main class="pagina">
-  <div class="intro">
-    <h1 class="t-titolo" data-t="visualizzazione.titolo"></h1>
-    <p class="t-testo" data-t="visualizzazione.intro"></p>
-  </div>
-</main>
-<script type="module">
-  import { intestazione } from '/comune.js';
-  await intestazione();
-</script>
+<main class="pagina" id="pagina"></main>
+<script type="module" src="/visualizzazione/visualizzazione.js"></script>
 </body>
 </html>

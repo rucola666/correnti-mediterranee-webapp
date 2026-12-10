@@ -59,8 +59,12 @@ details > summary { cursor: pointer; }
 .corpo-pennello .tela-maschera canvas:first-child { width: auto; max-width: 100%; max-height: calc(94vh - 110px); }
 .strumenti { display: grid; gap: 12px; align-content: start; }
 .strumenti .cursore { grid-template-columns: 7em minmax(0, 1fr) 3em; }
-.riga-tratti { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.riga-tratti .a-destra { margin-left: auto; }
+.riga-tratti { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.strumenti-pennello { gap: 0; }
+.gruppo-pennello { display: grid; gap: 10px; padding: 14px 0; }
+.gruppo-pennello:first-child { padding-top: 0; }
+.gruppo-pennello .segmenti > button { flex: 1 1 0; min-width: 0; padding: 6px 8px; }
+.gruppo-pennello .cursore { grid-template-columns: 6em minmax(0, 1fr) 2.5em; }
 
 .salva { display: grid; gap: 8px; }
 .salva .azioni { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }

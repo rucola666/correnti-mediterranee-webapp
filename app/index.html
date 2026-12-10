@@ -34,10 +34,28 @@
       <span class="passo-freccia" aria-hidden="true">→</span>
     </a>
   </nav>
+  <section class="esporta-sito filetto-sopra">
+    <div class="esporta-testo"><h2 class="t-sottotitolo" data-t="home.esporta_titolo"></h2><p class="t-didascalia" data-t="home.esporta_testo"></p></div>
+    <div class="esporta-azioni"><p class="t-didascalia" id="esito-sito" role="status"></p><button type="button" class="primario" id="esporta-sito" data-t="home.esporta"></button></div>
+  </section>
 </main>
 <script type="module">
-  import { intestazione } from '/comune.js';
+  import { intestazione, api, t, el } from '/comune.js';
   await intestazione();
+  // Esporta il sito: costruisce il sito statico e lo scarica in uno zip pronto per GitHub Pages
+  const bottone = document.getElementById('esporta-sito'), esito = document.getElementById('esito-sito');
+  bottone.addEventListener('click', async () => {
+    bottone.disabled = true; esito.textContent = t('home.esporta_in_corso');
+    try {
+      const r = await api('POST', '/esporta-sito', { conferma_termini: [] });
+      const a = el('a', { href: '/api/esporta-sito/zip', download: '' });
+      document.body.append(a); a.click(); a.remove();
+      esito.replaceChildren(t('home.esporta_fatto').replace('{n}', r.pubblicati.length),
+        r.esclusi.length ? ' · ' : '', r.esclusi.length ? el('a', { href: '/esporta/' }, t('home.esporta_esclusi').replace('{n}', r.esclusi.length)) : '',
+        ' · ', el('a', { href: '/sito-anteprima/', target: '_blank' }, t('home.esporta_anteprima')));
+    } catch (e) { esito.textContent = `⚠ ${e.message}`; }
+    bottone.disabled = false;
+  });
 </script>
 </body>
 </html>

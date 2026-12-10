@@ -131,18 +131,14 @@ export async function apriSchedaModifica(dialogo, { uid, immagine, quadrante, ca
   /** Una cella della tabella: le varianti di un'immagine per un quadrante. */
   function cella(i, q) {
     const voci = ordini[i]?.[q] ?? [];
-    let trascinata = null;
-    const togliLinee = () => elenco.querySelectorAll('.linea-sopra, .linea-sotto').forEach((x) => x.classList.remove('linea-sopra', 'linea-sotto'));
+    // l'ordine si cambia solo con le frecce (e con ★, che porta in cima): niente trascinamento
     const elenco = el('ol', { class: 'varianti' }, voci.map((chiave, n) => {
       const piccolo = (testo, etichetta, onclick, attivo = true) => el('button', { type: 'button', class: 'piccolo', title: etichetta, 'aria-label': etichetta, disabled: !attivo, onclick }, testo);
-      const immagine = immagineVista(urlVariante(i, q, chiave), descriviVariante(i, q, chiave));
-      immagine.draggable = false;
-      const li = el('li', { class: 'variante', draggable: voci.length > 1 ? 'true' : 'false' },
-        el('button', { type: 'button', class: 'scegli', draggable: 'false', 'aria-pressed': String(img === i && scelta.q === q && scelta.chiave === chiave), title: descriviVariante(i, q, chiave), onclick: () => scegli(i, q, chiave) },
-          immagine,
+      return el('li', { class: 'variante' },
+        el('button', { type: 'button', class: 'scegli', 'aria-pressed': String(img === i && scelta.q === q && scelta.chiave === chiave), title: descriviVariante(i, q, chiave), onclick: () => scegli(i, q, chiave) },
+          immagineVista(urlVariante(i, q, chiave), descriviVariante(i, q, chiave)),
           el('span', { class: 't-didascalia' }, n === 0 ? `★ ${t('archivio.predefinita')}` : `${n + 1}. ${descriviVariante(i, q, chiave)}`)),
         voci.length > 1 ? el('div', { class: 'azioni-variante' },
-          el('span', { class: 'maniglia t-didascalia', title: t('archivio.trascina'), 'aria-hidden': 'true' }, '⠿'),
           piccolo('↑', t('archivio.su'), () => sposta(i, q, n, n - 1), n > 0),
           piccolo('↓', t('archivio.giu'), () => sposta(i, q, n, n + 1), n < voci.length - 1),
           n > 0 ? piccolo('★', t('archivio.rendi_predefinita'), () => sposta(i, q, n, 0)) : null,
@@ -151,25 +147,6 @@ export async function apriSchedaModifica(dialogo, { uid, immagine, quadrante, ca
             if (img === i && scelta.q === q && scelta.chiave === chiave) scelta = { q, chiave: ordini[i][q][0] };
             disegnaTabella(); disegnaGrande(); segna();
           })) : null);
-      // trascinamento: una linea arancione mostra dove cadrà la variante
-      li.addEventListener('dragstart', (e) => { trascinata = n; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', chiave); li.classList.add('trascinata'); });
-      li.addEventListener('dragend', () => { li.classList.remove('trascinata'); togliLinee(); trascinata = null; });
-      li.addEventListener('dragover', (e) => {
-        if (trascinata == null) return;
-        e.preventDefault();
-        const sotto = e.clientY > li.getBoundingClientRect().top + li.offsetHeight / 2;
-        togliLinee();
-        li.classList.add(sotto ? 'linea-sotto' : 'linea-sopra');
-      });
-      li.addEventListener('drop', (e) => {
-        e.preventDefault();
-        if (trascinata == null) return;
-        let a = n + (li.classList.contains('linea-sotto') ? 1 : 0);
-        if (trascinata < a) a -= 1;
-        const da = trascinata; trascinata = null; togliLinee();
-        sposta(i, q, da, a);
-      });
-      return li;
     }));
     return el('div', { class: 'cella', role: 'cell' },
       voci.length ? elenco : el('p', { class: 't-didascalia' }, t('archivio.senza_tassonomie')));
@@ -194,7 +171,8 @@ export async function apriSchedaModifica(dialogo, { uid, immagine, quadrante, ca
 
   // ------------------------------------------------ colonna dei dati
   const datiBox = el('div', { class: 'dati-scheda' });
-  const aperte = { dati: true, catalogazione: true };
+  // all'apertura le due tendine sono chiuse: si apre quella che serve
+  const aperte = { dati: false, catalogazione: false };
   const bottoneA4 = el('button', { type: 'button', class: 'apri-a4', title: t('foglio.apri_aiuto'), onclick: async () => {
     if (cambiato()) { stato.textContent = `⚠ ${t('archivio.prima_salva')}`; return; }
     const { apriFoglioA4 } = await import('./foglio.js');
@@ -223,12 +201,13 @@ export async function apriSchedaModifica(dialogo, { uid, immagine, quadrante, ca
     const tagImmagine = (agg.immagini[img] ??= {});
     // "Dati" e "Catalogazione" si chiudono e si riaprono; restano come li si è lasciati finché la scheda è aperta
     const tendina = (chiave, titolo, classe, ...figli) => {
-      const d = el('details', { class: `tendina ${classe}`, open: aperte[chiave] }, el('summary', {}, el('h3', { class: 't-sottotitolo' }, titolo)), el('div', { class: 'corpo-tendina' }, ...figli));
+      const d = el('details', { class: `tendina ${classe}`, open: aperte[chiave] },
+        el('summary', {}, el('span', { class: 'tendina-titolo' }, el('h3', { class: 't-sottotitolo' }, titolo), el('span', { class: 't-didascalia' }, t(`archivio.tendina_${chiave}`))), el('span', { class: 'tendina-segno', 'aria-hidden': 'true' })),
+        el('div', { class: 'corpo-tendina' }, ...figli));
       d.addEventListener('toggle', () => { aperte[chiave] = d.open; });
       return d;
     };
     datiBox.replaceChildren(
-      bottoneA4,
       tendina('dati', t('archivio.scheda_catalogo'), 'modulo-scheda',
         el('p', { class: 't-didascalia' }, t(`archivio.tipo_${tipo}`)),
         campoTesto('titolo', t('registra.campo_titolo')),
@@ -373,6 +352,16 @@ export async function apriSchedaModifica(dialogo, { uid, immagine, quadrante, ca
     dialogo.close();
     finestra.remove();
   };
+  // eliminare un record registrato: chiede conferma, poi la cartella va in archivio/eliminati/
+  async function eliminaRecord() {
+    const ok = await conferma({ titolo: t('archivio.elimina_titolo').replace('{codice}', o().codice), testo: t('archivio.elimina_testo'), si: t('archivio.elimina') });
+    if (!ok) return;
+    try {
+      await api('DELETE', `/oggetti/${uid}`);
+      dialogo.close(); finestra.remove();
+      onSalvato?.();
+    } catch (e) { stato.textContent = `⚠ ${e.message}`; }
+  }
   dialogo.oncancel = (e) => { e.preventDefault(); chiudiScheda(); };
   dialogo.onclick = (e) => { if (e.target === dialogo) chiudiScheda(); };
 
@@ -385,7 +374,9 @@ export async function apriSchedaModifica(dialogo, { uid, immagine, quadrante, ca
       datiBox),
     el('footer', { class: 'piede-scheda' },
       el('span', { class: 'azioni-piede' },
-        el('a', { class: 'pulsante', href: `/api/oggetti/${uid}/zip`, download: '', title: t('archivio.scarica_zip_aiuto') }, t('archivio.scarica_zip'))),
+        bottoneA4,
+        el('a', { class: 'pulsante', href: `/api/oggetti/${uid}/zip`, download: '', title: t('archivio.scarica_zip_aiuto') }, t('archivio.scarica_zip')),
+        el('button', { type: 'button', class: 'elimina-record', onclick: eliminaRecord }, t('archivio.elimina'))),
       el('span', { class: 'salva-scheda' }, stato, salva))));
   disegnaTutto();
   dialogo.showModal();

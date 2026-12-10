@@ -7,13 +7,13 @@ import { RADICE_REPO, APP_ID, preparaArchivio, leggiImpostazioni, aggiornaImpost
 import { leggiJson, dentro, errore } from './fs-sicuro.js';
 import { siglaArchivista } from '../shared/schema/codice.js';
 import { unisciCandidato, zipOggetto, zipArchivio, riceviZip } from './unione.js';
-import { controlloSito, costruisciSito } from './sito.js';
+import { controlloSito, costruisciSito, zipSito } from './sito.js';
 import { indiceArchivio, elencaViste, salvaVista, eliminaVista } from './indice.js';
 import { creaCandidato, scriviFileCandidato, elencaCandidati, analizzaCandidato, cartellaCandidato } from './candidati.js';
 import {
   registraCandidato, ordinaVarianti, usoCampo, cancellaCampo, leggiOggetto, elencaOggetti, aggiornaNativi, leggiGps, trovaCartella,
   riceviFileTassonomia, salvaRicetta, aggiornaAggiunti, concludi, percorsoFile, anteprimaOriginale, creaRitaglio,
-  aggiungiImmagine, togliImmagine, impostaPrincipale, impostaInquadratura, miniaturaImmagine,
+  aggiungiImmagine, togliImmagine, impostaPrincipale, impostaInquadratura, miniaturaImmagine, eliminaOggetto,
 } from './oggetti.js';
 
 export { APP_ID };
@@ -92,6 +92,8 @@ export async function creaApp({ archivio = path.join(RADICE_REPO, 'archivio') } 
   api.get('/oggetti', async (_req, res) => res.json(await elencaOggetti(archivio)));
   api.post('/oggetti', async (req, res) => res.json(await registraCandidato(archivio, req.body ?? {})));
   api.get('/oggetti/:uid', async (req, res) => res.json(await leggiOggetto(archivio, req.params.uid)));
+  // un record si può eliminare anche dopo la registrazione: la cartella va in archivio/eliminati/
+  api.delete('/oggetti/:uid', async (req, res) => res.json(await eliminaOggetto(archivio, req.params.uid)));
   api.get('/oggetti/:uid/gps', async (req, res) => {
     const dir = await trovaCartella(archivio, req.params.uid);
     res.json(await leggiGps(dir, await leggiJson(path.join(dir, 'oggetto.json'))));
@@ -106,6 +108,12 @@ export async function creaApp({ archivio = path.join(RADICE_REPO, 'archivio') } 
 
   // sito statico (tappa 7)
   api.get('/esporta-sito', async (_req, res) => res.json(await controlloSito(archivio)));
+  // il sito esportato in uno zip da caricare su GitHub Pages
+  api.get('/esporta-sito/zip', async (_req, res) => {
+    res.type('application/zip').attachment(`sito-correnti-mediterranee-${new Date().toISOString().slice(0, 10)}.zip`);
+    await zipSito(archivio, (pezzo) => res.write(Buffer.from(pezzo)));
+    res.end();
+  });
   api.post('/esporta-sito', async (req, res) => {
     const r = await costruisciSito(archivio, { confermaTermini: req.body?.conferma_termini ?? [] });
     res.json({ ...r, dest: path.resolve(r.dest) });

@@ -126,7 +126,7 @@ function disegnaControlli() {
       etichetta(t('archivio.tipo'), scelta([['', t('archivio.tutti')], ['ObjA', t('archivio.tipo_ObjA')], ['ObjF', t('archivio.tipo_ObjF')]], ui.tipo, (v) => { ui.tipo = v; aggiorna(); }))),
     el('section', { class: 'barra barra-vista', 'aria-label': t('archivio.come') },
       etichetta(t('archivio.livello'), pulsanti([['oggetti', t('archivio.livello_oggetti')], ['immagini', t('archivio.livello_immagini')]], vista.livello, (v) => { vista.livello = v; aggiorna(); })),
-      etichetta(t('archivio.quadrante'), pulsanti(QUADRANTI.map((q) => [q, nomeQuadrante(q)]), vista.quadrante, (v) => { vista.quadrante = v; aggiorna(); }, { class: 'quadranti' })),
+      etichetta(t('archivio.quadrante'), pulsanti(QUADRANTI.map((q) => [q, nomeQuadrante(q)]), vista.quadrante, (v) => { vista.quadrante = v; aggiorna(); }, { class: 'scelta-quadrante' })),
       etichetta(t('archivio.colonne'), colonne, 'stretto'),
       el('div', { class: 'campo' }, el('span', { class: 't-etichetta' }, t('archivio.ordina')),
         el('div', { class: 'ordine' },
@@ -214,7 +214,7 @@ async function apriScheda(o, idImmagine) {
     // si ritaglia sempre dall'immagine intera: da un ritaglio si riparte dalla sua sorgente
     ritaglia.href = `/ritaglia/?uid=${o.uid}&img=${img.derivata_da ?? img.id}`;
   };
-  const quadranti = pulsanti(QUADRANTI.map((x) => [x, nomeQuadrante(x)]), q, (v) => { q = v; disegnaGrande(); }, { class: 'pulsanti quadranti' });
+  const quadranti = pulsanti(QUADRANTI.map((x) => [x, nomeQuadrante(x)]), q, (v) => { q = v; disegnaGrande(); }, { class: 'pulsanti scelta-quadrante' });
   const miniature = el('div', { class: 'miniature' }, o.immagini.map((i) => el('button', {
     type: 'button', 'aria-pressed': String(i.id === img.id), 'aria-label': i.id,
     onclick: (ev) => { img = i; miniature.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b === ev.currentTarget))); disegnaGrande(); },

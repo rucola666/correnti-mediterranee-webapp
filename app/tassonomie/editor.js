@@ -233,10 +233,14 @@ export async function creaEditor(contenitore, opz = {}) {
     // --- pennello: solo nella finestra; "oggetto" aggiunge alla sagoma, "sfondo" toglie,
     //     "riempi" toglie con un clic lo sfondo chiuso attorno al punto (es. dentro i manici di un vaso)
     let modo = 'riempi', dimensione = 24, inFinestra = false;
+    // una riga sola di spiegazione, quella dello strumento scelto
+    const aiutoModo = el('p', { class: 't-didascalia' }, t('tassonomie.aiuto_riempi'));
+    const AIUTI = { riempi: 'aiuto_riempi', aggiungi: 'aiuto_oggetto', togli: 'aiuto_sfondo' };
     const bottoni = [['pennello_riempi', 'riempi'], ['pennello_aggiungi', 'aggiungi'], ['pennello_togli', 'togli']].map(([k, m]) =>
       el('button', { type: 'button', 'aria-pressed': String(modo === m), onclick: (e) => {
         modo = m; bottoni.forEach((b) => b.setAttribute('aria-pressed', String(b === e.currentTarget)));
         dimensioneBox.hidden = m === 'riempi';
+        aiutoModo.textContent = t(`tassonomie.${AIUTI[m]}`);
         disegnaSopra();
       } }, t(`tassonomie.${k}`)));
 
@@ -309,7 +313,7 @@ export async function creaEditor(contenitore, opz = {}) {
     const dimensioneBox = el('div', { hidden: modo === 'riempi' }, cursore({ nome: t('tassonomie.pennello_dimensione'), min: 2, max: 120, passo: 1 }, dimensione, (v) => { dimensione = v; disegnaSopra(); }, { aiuto: false }));
 
     // --- finestra del pennello
-    const cancella = el('button', { type: 'button', class: 'a-destra', onclick: async () => {
+    const cancella = el('button', { type: 'button', onclick: async () => {
       if (!(sf.correzioni ?? []).length) return;
       const ok = await conferma({ titolo: t('tassonomie.cancella_tratti_titolo'), testo: t('tassonomie.cancella_tratti_testo'), si: t('tassonomie.cancella_tratti') });
       if (ok) { sf.correzioni = []; disegnaSopra(); inviaContesto(); }
@@ -322,14 +326,21 @@ export async function creaEditor(contenitore, opz = {}) {
       el('header', {}, el('h2', { class: 't-sottotitolo' }, t('tassonomie.pennello_titolo')), fatto),
       el('div', { class: 'corpo-pennello' },
         postoFinestra,
-        el('div', { class: 'strumenti' },
-          el('p', { class: 't-didascalia' }, t('tassonomie.pennello_aiuto')),
-          el('div', { class: 'segmenti' }, bottoni),
-          dimensioneBox,
-          cursore({ nome: t('tassonomie.velo_sfondo'), min: 0, max: 100, passo: 5, aiuto: t('tassonomie.velo_aiuto') }, velo, (v) => { velo = v; vista(true); }),
-          el('div', { class: 'riga-tratti' },
-            el('button', { type: 'button', onclick: () => { sf.correzioni = (sf.correzioni ?? []).slice(0, -1); disegnaSopra(); inviaContesto(); } }, t('tassonomie.annulla_tratto')),
-            cancella))));
+        // colonna di destra: tre gruppi in ordine d'uso, ognuno con la sua etichetta
+        el('div', { class: 'strumenti strumenti-pennello' },
+          el('section', { class: 'gruppo-pennello' },
+            el('h3', { class: 't-etichetta' }, t('tassonomie.strumento')),
+            el('div', { class: 'segmenti' }, bottoni),
+            aiutoModo,
+            dimensioneBox),
+          el('section', { class: 'gruppo-pennello' },
+            el('h3', { class: 't-etichetta' }, t('tassonomie.velo_sfondo')),
+            cursore({ nome: t('tassonomie.velo_intensita'), min: 0, max: 100, passo: 5, aiuto: t('tassonomie.velo_aiuto') }, velo, (v) => { velo = v; vista(true); })),
+          el('section', { class: 'gruppo-pennello' },
+            el('h3', { class: 't-etichetta' }, t('tassonomie.correzioni')),
+            el('div', { class: 'riga-tratti' },
+              el('button', { type: 'button', onclick: () => { sf.correzioni = (sf.correzioni ?? []).slice(0, -1); disegnaSopra(); inviaContesto(); } }, t('tassonomie.annulla_tratto')),
+              cancella)))));
     fatto.addEventListener('click', () => finestra.close());
     finestra.addEventListener('close', () => { vista(false); inFinestra = false; ultimo = null; postoCard.append(tele); disegnaSopra(); });
     const apri = el('button', { type: 'button', disabled: !sf.attivo, onclick: () => {

@@ -853,3 +853,24 @@ export async function miniaturaImmagine(radice, uid, id) {
     .resize({ width: 400, height: 400, fit: 'inside', withoutEnlargement: true })
     .flatten({ background: '#ffffff' }).jpeg({ quality: 80 }).toBuffer();
 }
+
+// ---------- eliminazione di un record ----------
+
+/**
+ * Elimina un record (registrato o in registrazione): la sua cartella esce da registrati/ e va in
+ * archivio/eliminati/, con la data nel nome. Dall'archivio, dalle viste e dal sito sparisce;
+ * i file restano lì e, se serve, si recupera rimettendo la cartella in registrati/.
+ */
+export async function eliminaOggetto(radice, uid) {
+  return inFila(uid, async () => {
+    const dir = await trovaCartella(radice, uid);
+    const imp = await leggiImpostazioni(radice);
+    const oggetto = await leggiJson(path.join(dir, 'oggetto.json'));
+    await registro(dir, { da: imp.archivista, azione: 'elimina', rev: oggetto.revisione });
+    const cestino = path.join(radice, 'eliminati');
+    await fs.mkdir(cestino, { recursive: true });
+    const quando = adesso().replace(/[:.]/g, '-');
+    await fs.rename(dir, path.join(cestino, `${path.basename(dir)}__${quando}`));
+    return { ok: true, codice: oggetto.codice };
+  });
+}

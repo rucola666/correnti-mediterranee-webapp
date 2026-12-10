@@ -47,8 +47,9 @@ test('solo i sei stili tipografici della styleguide', () => {
   assert.deepEqual([...classi].sort(), ['didascalia', 'display', 'etichetta', 'sottotitolo', 'testo', 'titolo']);
 });
 
-test("l'arancio di stato compare solo nei token --stato", () => {
+// L'arancio è pieno, mai in trasparenza: un solo token.
+test("l'arancio di stato compare solo nel token --stato", () => {
   const css = readFileSync(STILE, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   const arancio = css.split('\n').filter((r) => /#FF5A00|255 90 0/i.test(r));
-  assert.deepEqual(arancio.map((r) => r.trim().split(':')[0]), ['--stato', '--stato-tenue']);
+  assert.deepEqual(arancio.map((r) => r.trim().split(':')[0]), ['--stato']);
 });

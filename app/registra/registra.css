@@ -1,10 +1,22 @@
 /* Registrazione: solo layout. Font e colori stanno in shared/stile/stile.css. */
 .intro { display: grid; gap: 6px; max-width: 75ch; }
-.zona-rilascio { display: grid; place-items: center; gap: 12px; min-height: 150px; padding: 24px; text-align: center; }
+.zona-rilascio { display: grid; place-items: center; gap: 12px; min-height: 120px; padding: 24px; text-align: center; border-width: 1px; }
 .zona-rilascio .azioni { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
-.elenco { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.elenco { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; }
 .scheda { display: grid; gap: 8px; padding: 12px; align-content: start; }
 .scheda img { width: 100%; aspect-ratio: 4 / 3; object-fit: contain; display: block; }
+/* scheda dell'elenco: figura, testo, avanzamento, azione; tutta cliccabile */
+.scheda-elenco { position: relative; grid-template-rows: auto auto 1fr auto; gap: 0; padding: 0; overflow: hidden; align-content: stretch; }
+.scheda-figura { position: relative; aspect-ratio: 4 / 3; display: grid; place-items: center; overflow: hidden; }
+.scheda-figura img { position: absolute; inset: 10%; width: 80%; height: 80%; aspect-ratio: auto; object-fit: contain; mix-blend-mode: multiply; }
+.scheda-testo { display: grid; gap: 4px; padding: 12px 14px 0; align-content: start; }
+.scheda-titolo { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.scheda-stato { display: grid; gap: 6px; padding: 12px 14px 0; align-self: end; }
+.avanzamento { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; }
+.avanzamento i { height: 4px; }
+.scheda-elenco .vai { justify-self: start; padding: 10px 14px 14px; }
+.scheda-elenco .vai::after { content: ""; position: absolute; inset: 0; }
+.sezione h2 .conta { margin-left: 6px; }
 .sezione { display: grid; gap: 12px; }
 
 .testata-oggetto { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
@@ -26,18 +38,24 @@
 .link-fonte button { min-height: 28px; padding: 2px 10px; }
 
 /* catalogazione: scheda riassuntiva a sinistra, campi a destra */
-.catalogazione { display: grid; grid-template-columns: minmax(240px, 320px) minmax(0, 1fr); gap: 24px; align-items: start; }
-@media (width < 900px) { .catalogazione { grid-template-columns: 1fr; } }
-.colonna-tag { display: grid; gap: 16px; }
-.riepilogo { display: grid; gap: 12px; padding: 16px; position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow: auto; }
-.dati-riepilogo { display: grid; gap: 2px; margin: 0; }
-.dati-riepilogo dt { margin-top: 6px; }
+.catalogazione { display: grid; grid-template-columns: minmax(220px, 300px) minmax(0, 1fr); gap: 32px; align-items: start; }
+.colonna-tag { display: grid; gap: 16px; min-width: 0; }
+.riepilogo { display: grid; gap: 10px; align-content: start; padding: 20px 22px; position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow: auto; }
+/* stretto: una colonna sola e il riepilogo scorre con la pagina (prima restava fermo e copriva i tag) */
+@media (width < 900px) {
+  .catalogazione { grid-template-columns: minmax(0, 1fr); }
+  .riepilogo { position: static; max-height: none; overflow: visible; }
+}
+.dati-riepilogo { display: grid; gap: 0; margin: 0; }
+.dati-riepilogo dt { margin-top: 0; padding-top: 10px; }
+.dati-riepilogo dd { padding: 2px 0 10px; }
+.titolo-immagini { margin: 14px 0 0; }
 .dati-riepilogo dd { margin: 0; overflow-wrap: anywhere; }
 .descrizione-breve { display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
 .immagini-riepilogo { display: grid; gap: 8px; }
 .uscita { display: block; margin-top: 2px; }
-.riga-riepilogo { display: grid; grid-template-columns: 7em 1fr; gap: 8px; align-items: center; }
-.tris { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.riga-riepilogo { display: grid; grid-template-columns: 4.5em minmax(0, 156px); gap: 8px; align-items: center; }
+.tris { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; max-width: 156px; }
 .tris img, .tris .vuota { width: 100%; aspect-ratio: 1; object-fit: contain; display: grid; place-items: center; }
 .riepilogo > button { justify-self: start; min-height: 28px; padding: 2px 10px; }
 
@@ -59,9 +77,10 @@
 .schede-immagini a { padding: 9px 16px 8px; margin-right: -1.5px; }
 .azioni-c { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
 
-.tag-blocco { display: grid; gap: 12px; padding: 16px; }
-.tag-immagine { display: grid; grid-template-columns: 160px 1fr; gap: 16px; padding: 12px; align-items: start; }
-.tag-immagine img { width: 100%; display: block; }
+.tag-blocco { display: grid; gap: 8px; padding: 20px 24px; container-type: inline-size; min-width: 0; }
+.testa-tag-immagine { display: flex; align-items: center; gap: 16px; }
+.miniatura-tag { width: 72px; height: 72px; object-fit: contain; padding: 4px; flex: none; }
+.testa-tag-immagine > div { display: grid; gap: 2px; }
 .fatto { display: grid; gap: 12px; max-width: 60ch; }
 .fatto img { max-height: 50vh; width: auto; max-width: 100%; }
 .fatto .azioni { display: flex; gap: 8px; }
@@ -73,3 +92,55 @@
 .opzione-conflitto { display: flex; gap: 0.5rem; align-items: baseline; }
 .opzione-conflitto > span { display: grid; gap: 0.125rem; }
 .opzione-altro { display: grid; grid-template-columns: auto 1fr; gap: 0.5rem; align-items: center; }
+
+/* ---------- raccolta dati: due colonne ---------- */
+/* a sinistra le immagini, in colonne da 5 schede larghe come prima; a destra la scheda compilativa */
+/* la scheda ha sempre almeno 420px; le immagini prendono il resto e, se non bastano, scorrono di lato */
+.area-registrazione { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(420px, 1fr); gap: 28px; align-items: start; }
+.area-registrazione .raccolta-immagini { min-width: 0; }
+
+/* le immagini riempiono la colonna sinistra riga per riga, fino a 5 affiancate */
+.area-registrazione .griglia-immagini { grid-template-columns: repeat(auto-fill, minmax(max(200px, calc((100% - 48px) / 5)), 1fr)); gap: 12px; align-items: start; }
+.immagine-candidata { border-width: 1px; }
+.aggiungi-immagine { min-height: 140px; border-width: 1px; }
+.nome-file { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.colonna-compilativa { display: grid; gap: 16px; position: sticky; top: 16px; }
+/* scheda compilativa: un solo ritmo. Margini interni 24px, righe alte uguali (12px sopra e sotto),
+   etichette in una colonna da 7.5em, due gruppi (obbligatori, facoltativi) con lo stesso titoletto */
+.scheda-compilativa { display: grid; padding: 20px 24px 20px; container-type: inline-size; }
+.testa-scheda { margin: 0 0 16px; }
+.titolo-gruppo { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 0; padding: 10px 0 6px; }
+.facoltativi { margin-top: 24px; }
+.riga-campo { display: grid; grid-template-columns: 7.5em minmax(0, 1fr); gap: 16px; align-items: center; min-height: 52px; padding: 8px 0; }
+/* scheda stretta: etichetta sopra il valore */
+@container (width < 480px) { .riga-campo { grid-template-columns: minmax(0, 1fr); gap: 4px; } }
+.valore-campo { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; min-width: 0; }
+.valore-campo > input, .valore-campo > textarea, .valore-campo > .link-fonte { flex: 1 1 100%; width: 100%; }
+.valore-campo > .messaggio-campo { flex-basis: 100%; }
+.scheda-compilativa textarea { resize: vertical; }
+.scelte { display: flex; flex-wrap: wrap; gap: 6px; }
+.pillola-scelta { min-height: 32px; padding: 3px 16px; }
+.gruppo-righe { display: contents; }
+.altri-dati > summary { display: flex; align-items: center; min-height: 52px; padding: 8px 0; }
+.altri-dati[open] > summary { margin-bottom: 0; }
+.scheda-compilativa .navigazione { margin-top: 20px; }
+/* link della fonte su una riga sola, accorciato con i puntini; il pulsante Modifica resta accanto */
+.valore-campo > .link-fonte { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; }
+.link-fonte a { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.link-fonte button { flex: none; }
+
+/* finestra stretta: la scheda sotto le immagini, che tornano in griglia */
+@media (width < 760px) {
+  .area-registrazione { grid-template-columns: minmax(0, 1fr); }
+  .colonna-compilativa { position: static; }
+}
+
+/* elaborazione grafica: aria tra i due riquadri in alto e i motori sotto */
+.editor { display: grid; gap: 24px; }
+.etichetta-obbligatoria { display: inline-flex; align-items: center; gap: 8px; }
+.altri-dati > summary { list-style: none; gap: 8px; }
+.altri-dati > summary::-webkit-details-marker { display: none; }
+.altri-dati > summary::before { content: "+"; display: inline-block; width: 1em; }
+.altri-dati[open] > summary::before { content: "−"; }
+.miniatura-tag.vuota { display: block; }

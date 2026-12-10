@@ -25,9 +25,9 @@ function cursore(def, valore, onInput, { aiuto = true } = {}) {
   const out = el('output', { class: 't-dato', for: id }, String(valore));
   const r = el('input', { type: 'range', id, min: def.min, max: def.max, step: def.passo, value: valore });
   r.addEventListener('input', () => { out.textContent = r.value; onInput(Number(r.value)); });
-  return el('div', { class: 'cursore' },
-    el('label', { for: id, class: 't-didascalia' }, def.nome), r, out,
-    aiuto && def.aiuto ? el('p', { class: 't-didascalia aiuto' }, def.aiuto) : null);
+  // la spiegazione non è più scritta sotto: compare passando sopra il cursore
+  return el('div', { class: 'cursore', title: aiuto && def.aiuto ? def.aiuto : null },
+    el('label', { for: id, class: 't-didascalia' }, def.nome), r, out);
 }
 
 /**
@@ -162,17 +162,17 @@ export async function creaEditor(contenitore, opz = {}) {
         r.motore = s.value; r.parametri = normalizzaParametri(motori, s.value, {}); ricetta.preset = null;
         costruisciQuadrante(q); calcola(q);
       });
-      scelta = el('label', { class: 'riga-opzioni' }, el('span', { class: 't-didascalia' }, t('tassonomie.motore')), s);
+      scelta = s;
     }
+    // in alto: Inverti a sinistra, il motore a destra (al posto della scritta "Motore")
+    const interruttore = el('label', { class: 'interruttore' }, inv, el('span', {}, t('tassonomie.inverti')));
 
     u.corpo.replaceChildren(el('div', { class: 'cursori' },
-      scelta,
-      el('p', { class: 't-testo' }, dm.descrizione),
-      el('p', { class: 't-didascalia' }, dm.quando),
+      el('div', { class: 'riga-opzioni' }, interruttore, scelta),
+      el('p', { class: 't-didascalia descrizione-motore', title: dm.quando ?? null }, dm.descrizione),
       principali.map((p) => cursore(p, r.parametri[p.k], sposta(p.k))),
       avanzati.length ? el('details', {}, el('summary', { class: 't-didascalia' }, t('tassonomie.avanzate')),
         el('div', { class: 'cursori' }, avanzati.map((p) => cursore(p, r.parametri[p.k], sposta(p.k))))) : null,
-      el('label', { class: 'riga-opzioni' }, el('span', { class: 't-didascalia' }, inv, ' ', t('tassonomie.inverti'))),
       dq.guida ? el('details', {}, el('summary', { class: 't-didascalia' }, t('tassonomie.guida')),
         el('ul', { class: 't-didascalia' }, dq.guida.map((g) => el('li', {}, g)))) : null,
       alternative(q)));
@@ -186,12 +186,12 @@ export async function creaEditor(contenitore, opz = {}) {
     const attuale = () => ({ motore: r.motore, parametri: { ...r.parametri }, ...(r.inverti ? { inverti: true } : {}) });
     const aggiorna = () => { if (!r.alternative?.length) delete r.alternative; costruisciQuadrante(q); calcola(q); };
     return el('div', { class: 'alternative' },
-      el('button', { type: 'button', class: 'primario', onclick: () => {
+      el('button', { type: 'button', class: 'primario salva-variante', onclick: () => {
         const nuova = attuale();
         if (!lista.some((a) => stessaRicettaQuadrante(a, nuova))) r.alternative = [...lista, { id: prossimoIdVariante(r), ...nuova }];
         aggiorna();
       } }, t('tassonomie.alternativa')),
-      el('span', { class: 't-didascalia' }, `${t('tassonomie.alternative')}:`),
+      el('p', { class: 'varianti-salvate' }, `${t('tassonomie.alternative')}: `, lista.length ? String(lista.length) : t('tassonomie.nessuna_alternativa')),
       lista.length
         ? el('ul', {}, lista.map((a, i) => el('li', {}, el('span', { class: 't-dato' }, nome(a)), el('span', {},
           el('button', { type: 'button', onclick: () => {
@@ -200,7 +200,7 @@ export async function creaEditor(contenitore, opz = {}) {
             aggiorna();
           } }, t('tassonomie.usa')), ' ',
           el('button', { type: 'button', onclick: () => { lista.splice(i, 1); r.alternative = lista; aggiorna(); } }, t('tassonomie.rimuovi'))))))
-        : el('span', { class: 't-didascalia' }, t('tassonomie.nessuna_alternativa')));
+        : null);
   }
 
   function disegnaIstogramma(q) {
@@ -339,19 +339,20 @@ export async function creaEditor(contenitore, opz = {}) {
     attivo.addEventListener('change', () => { sf.attivo = attivo.checked; tele.classList.toggle('spenta', !sf.attivo); apri.disabled = !sf.attivo; inviaContesto(); });
 
     function sposta(k) { return (v) => { sf[k] = v; inviaContesto(); }; }
+    // a sinistra la maschera a tutta altezza; a destra titolo, interruttori, tolleranza e il pulsante
     box.sfondo.replaceChildren(
-      el('h3', { class: 't-sottotitolo' }, d.nome),
-      el('p', { class: 't-didascalia' }, d.descrizione),
-      el('div', { class: 'scheda-lavoro-corpo' },
+      el('div', { class: 'sfondo-layout' },
         postoCard,
-        el('div', { class: 'controlli' },
-          el('label', {}, attivo, ' ', t('tassonomie.sfondo_attiva')),
-          el('label', {}, trasp, ' ', t('tassonomie.sfondo_trasparente')),
+        el('div', { class: 'sfondo-controlli' },
+          el('h3', { class: 't-sottotitolo' }, d.nome),
+          el('p', { class: 't-didascalia' }, d.descrizione),
+          el('div', { class: 'interruttori' },
+            el('label', { class: 'interruttore' }, attivo, el('span', {}, t('tassonomie.sfondo_attiva'))),
+            el('label', { class: 'interruttore', title: t('tassonomie.sfondo_trasparente_aiuto') }, trasp, el('span', {}, t('tassonomie.sfondo_trasparente')))),
           d.parametri.filter((p) => p.principale).map((p) => cursore(p, sf[p.k], sposta(p.k), { aiuto: false })),
           el('details', {}, el('summary', { class: 't-didascalia' }, t('tassonomie.avanzate')),
-            el('p', { class: 't-didascalia' }, t('tassonomie.sfondo_trasparente_aiuto')),
-            el('div', { class: 'cursori' }, d.parametri.filter((p) => !p.principale).map((p) => cursore(p, sf[p.k], sposta(p.k))))))),
-      el('div', { class: 'azioni-scheda' }, apri));
+            el('div', { class: 'cursori' }, d.parametri.filter((p) => !p.principale).map((p) => cursore(p, sf[p.k], sposta(p.k))))),
+          el('div', { class: 'azioni-scheda' }, apri))));
     distruggiSfondo = () => finestra.remove();
   }
   let distruggiSfondo = () => {};

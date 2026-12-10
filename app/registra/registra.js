@@ -59,30 +59,49 @@ async function elenco() {
       el('button', { type: 'button', onclick: () => inImmagini.click() }, t('registra.scegli_immagini'))),
     inCartella, inImmagini, stato);
 
-  const scheda = (c) => c.tipo_cartella === 'registrata' ? el('article', { class: 'scheda pannello' },
-    c.copertina ? el('img', { src: `/api/candidati/miniatura?id=${encodeURIComponent(c.id)}&file=${encodeURIComponent(c.copertina)}`, alt: '', loading: 'lazy' }) : null,
-    el('span', { class: 't-dato' }, c.oggetto.codice),
-    el('span', { class: 't-testo t-evidenza' }, c.oggetto.titolo),
-    el('span', { class: 't-didascalia' }, `${t('registra.registrata_altrove')} · ${c.oggetto.modificato_da ?? ''}`),
-    el('button', { type: 'button', class: 'primario', onclick: () => vai({ unisci: c.id }) }, t('registra.confronta'))) : el('article', { class: 'scheda pannello' },
-    el('img', { src: `/api/candidati/miniatura?id=${encodeURIComponent(c.id)}&file=${encodeURIComponent(c.principale)}`, alt: '', loading: 'lazy' }),
-    el('span', { class: 't-testo t-evidenza' }, c.proposta.titolo || c.id),
-    el('span', { class: 't-didascalia' }, `${c.immagini.length} ${t(c.immagini.length === 1 ? 'registra.immagini_1' : 'registra.immagini_n')} · ${c.proposta.provenienza}`),
-    el('button', { type: 'button', class: 'primario', onclick: () => vai({ candidato: c.id }) }, t('registra.registra')));
-  const sospeso = (o) => el('article', { class: 'scheda pannello' },
-    o.copertina ? el('img', { src: o.copertina, alt: '', loading: 'lazy' }) : null,
-    el('span', { class: 't-dato' }, o.codice),
-    el('span', { class: 't-testo t-evidenza' }, o.titolo),
-    el('span', { class: 't-didascalia' }, t(`registra.passi.${passoMostrato(o.passo)}`)),
-    el('button', { type: 'button', onclick: () => vai({ uid: o.uid }) }, t('registra.riprendi')));
+  // Scheda dell'elenco: figura 4:3 (o segnaposto), codice e titolo, avanzamento, azione.
+  // Tutta la scheda è cliccabile: il pulsante si allarga sull'intera scheda (registra.css).
+  const figura = (src) => src
+    ? el('div', { class: 'scheda-figura' }, el('img', { src, alt: '', loading: 'lazy' }))
+    : el('div', { class: 'scheda-figura vuota' }, el('span', { class: 't-didascalia' }, t('registra.nessuna_immagine')));
+  const avanzamento = (passo) => {
+    const n = PASSI.indexOf(passoMostrato(passo)) + 1;
+    return el('div', { class: 'avanzamento', 'aria-hidden': 'true' }, PASSI.map((_, i) => el('i', { class: i < n ? 'fatto' : null })));
+  };
+  const schedaOggetto = ({ src, codice, titolo, nota, passo, azione, onclick }) => el('article', { class: 'scheda scheda-elenco' },
+    figura(src),
+    el('div', { class: 'scheda-testo' },
+      codice ? el('span', { class: 't-dato' }, codice) : null,
+      el('span', { class: 't-testo t-evidenza scheda-titolo' }, titolo)),
+    el('div', { class: 'scheda-stato' }, passo ? avanzamento(passo) : null, el('span', { class: 't-didascalia' }, nota)),
+    el('button', { type: 'button', class: 'vai', onclick }, `→ ${azione}`));
 
+  const scheda = (c) => c.tipo_cartella === 'registrata' ? schedaOggetto({
+    src: c.copertina ? `/api/candidati/miniatura?id=${encodeURIComponent(c.id)}&file=${encodeURIComponent(c.copertina)}` : null,
+    codice: c.oggetto.codice, titolo: c.oggetto.titolo,
+    nota: `${t('registra.registrata_altrove')} · ${c.oggetto.modificato_da ?? ''}`,
+    azione: t('registra.confronta'), onclick: () => vai({ unisci: c.id }),
+  }) : schedaOggetto({
+    src: `/api/candidati/miniatura?id=${encodeURIComponent(c.id)}&file=${encodeURIComponent(c.principale)}`,
+    titolo: c.proposta.titolo || c.id,
+    nota: `${c.immagini.length} ${t(c.immagini.length === 1 ? 'registra.immagini_1' : 'registra.immagini_n')} · ${c.proposta.provenienza}`,
+    azione: t('registra.registra'), onclick: () => vai({ candidato: c.id }),
+  });
+  const sospeso = (o) => schedaOggetto({
+    src: o.copertina, codice: o.codice, titolo: o.titolo, passo: o.passo,
+    nota: t(`registra.passi.${passoMostrato(o.passo)}`),
+    azione: t('registra.riprendi'), onclick: () => vai({ uid: o.uid }),
+  });
+  const titoloSezione = (chiave, n) => el('h2', { class: 't-sottotitolo' }, t(chiave), n ? el('sup', { class: 'conta' }, String(n)) : null);
+
+  // "In arrivo" prima: sono gli oggetti nuovi, il primo passo del percorso
   pagina.replaceChildren(
     el('div', { class: 'intro' }, el('h1', { class: 't-titolo' }, t('registra.titolo')), el('p', { class: 't-didascalia' }, t('registra.intro'))),
     zona,
-    el('section', { class: 'sezione' }, el('h2', { class: 't-sottotitolo' }, t('registra.da_completare')),
-      sospesi.length ? el('div', { class: 'elenco' }, sospesi.map(sospeso)) : el('p', { class: 't-didascalia' }, t('registra.nessuna_da_completare'))),
-    el('section', { class: 'sezione' }, el('h2', { class: 't-sottotitolo' }, t('registra.in_arrivo')),
-      candidati.length ? el('div', { class: 'elenco' }, candidati.map(scheda)) : el('p', { class: 't-didascalia' }, t('registra.nessun_candidato'))));
+    el('section', { class: 'sezione' }, titoloSezione('registra.in_arrivo', candidati.length),
+      candidati.length ? el('div', { class: 'elenco' }, candidati.map(scheda)) : el('p', { class: 't-didascalia' }, t('registra.nessun_candidato'))),
+    el('section', { class: 'sezione' }, titoloSezione('registra.da_completare', sospesi.length),
+      sospesi.length ? el('div', { class: 'elenco' }, sospesi.map(sospeso)) : el('p', { class: 't-didascalia' }, t('registra.nessuna_da_completare'))));
 
   zona.addEventListener('dragover', (e) => { e.preventDefault(); zona.classList.add('sopra'); });
   zona.addEventListener('dragleave', () => zona.classList.remove('sopra'));
@@ -432,32 +451,47 @@ async function passoB(dati) {
   const { oggetto: o, nativi: n } = dati;
   let tipo = o.tipo_confermato ? o.tipo : null;
   const proposto = o.tipo_confermato ? null : (o.tipo_proposto ?? null);
-  const etichettaOrigine = (orig) => (orig ? el('span', { class: 't-didascalia' }, t(`registra.origine.${orig}`)) : null);
+  // pillola che dice da dove viene un valore (dal nome del file, dalla fonte…)
+  const etichettaOrigine = (orig) => (orig ? el('span', { class: 'pillola-info t-didascalia' }, t(`registra.origine.${orig}`)) : null);
+  // una riga della scheda compilativa: etichetta a sinistra, valore a destra
+  const riga = (etichetta, ...valore) => el('div', { class: 'riga-campo' }, etichetta, el('div', { class: 'valore-campo' }, ...valore));
+  // riga obbligatoria: pallino che si riempie quando il dato c'è
+  const rigaObbligatoria = (id, nome, ...valore) => el('div', { class: 'riga-campo', 'data-obbligatorio': id },
+    el('label', { for: id === 'tipo' ? null : id, class: 't-etichetta etichetta-obbligatoria' }, el('span', { class: 'segno', 'aria-hidden': 'true' }), nome),
+    el('div', { class: 'valore-campo' }, ...valore));
+  const contoObbligatori = el('span', { class: 't-etichetta conto-obbligatori' });
+  const aggiornaObbligatori = () => {
+    const fatti = { tipo: !!tipo, titolo: titoloValido($('#titolo')?.value ?? o.titolo ?? '') };
+    for (const [k, v] of Object.entries(fatti)) $(`[data-obbligatorio="${k}"]`)?.classList.toggle('compilata', v);
+    const n = Object.values(fatti).filter(Boolean).length;
+    contoObbligatori.textContent = `${n} ${t('registra.di')} 2`;
+    contoObbligatori.classList.toggle('completi', n === 2);
+  };
+  const etichetta = (id, testo) => el('label', { for: id, class: 't-etichetta' }, testo);
 
   // --- tipo: due pulsanti grandi, mai accettato in silenzio
   const errTipo = erroreCampo();
   const bottoniTipo = ['ObjA', 'ObjF'].map((k) => el('button', {
-    type: 'button', 'aria-pressed': String(tipo === k), class: k === proposto ? 'proposto' : null,
+    type: 'button', 'aria-pressed': String(tipo === k), class: `pillola-scelta${k === proposto ? ' proposto' : ''}`,
+    title: `${t(`registra.tipo_${k.slice(-1)}_esempio`)}${k === proposto ? ` (${t('registra.tipo_proposto')})` : ''}`,
     onclick: async () => {
       tipo = k; bottoniTipo.forEach((b, i) => b.setAttribute('aria-pressed', String(['ObjA', 'ObjF'][i] === k)));
-      errTipo.textContent = '';
+      errTipo.textContent = ''; aggiornaObbligatori();
       aggiornaBlocchi();
       try {
         aggiorna(dati, await api('PATCH', `/oggetti/${uid}/nativi`, { tipo: k }));
         ricostruisciTestata();
         // per una foto la data di ripresa (EXIF) diventa la datazione proposta
         const dz = dati.nativi.descrizione?.datazione;
-        if (dz && !$('#datazione').value) { $('#datazione').value = dz.valore; Object.assign(d, { datazione: dz }); origineDatazione.replaceChildren(t(`registra.origine.${dz.origine}`)); }
+        if (dz && !$('#datazione').value) { $('#datazione').value = dz.valore; Object.assign(d, { datazione: dz }); origineDatazione.replaceChildren(t(`registra.origine.${dz.origine}`)); origineDatazione.hidden = false; }
       } catch (e) { errTipo.textContent = `⚠ ${e.message}`; }
     },
-  }, el('span', { class: 't-sottotitolo' }, t(`registra.tipo_${k.slice(-1)}`)),
-    el('span', { class: 't-didascalia' }, t(`registra.tipo_${k.slice(-1)}_esempio`)),
-    k === proposto ? el('span', { class: 't-didascalia t-evidenza' }, t('registra.tipo_proposto')) : null));
+  }, t(`registra.tipo_${k.slice(-1)}`)));
 
   // --- titolo
   const errTitolo = erroreCampo();
-  const titolo = el('input', { type: 'text', id: 'titolo', value: o.titolo, required: true, class: 'obbligatorio', maxlength: 120 });
-  titolo.addEventListener('input', () => { errTitolo.textContent = titoloValido(titolo.value) ? '' : `⚠ ${t('registra.manca_titolo')}`; });
+  const titolo = el('input', { type: 'text', id: 'titolo', value: o.titolo, required: true, maxlength: 120 });
+  titolo.addEventListener('input', () => { errTitolo.textContent = titoloValido(titolo.value) ? '' : `⚠ ${t('registra.manca_titolo')}`; aggiornaObbligatori(); });
 
   // --- link alla scheda originale: se la cartella lo porta si mostra (e si può correggere), altrimenti si chiede
   const errLink = erroreCampo();
@@ -467,30 +501,35 @@ async function passoB(dati) {
     el('a', { href: url, target: '_blank', rel: 'noopener', class: 't-testo' }, url),
     el('button', { type: 'button', class: 'piccolo', onclick: (e) => { e.currentTarget.parentNode.hidden = true; link.hidden = false; link.focus(); } }, t('registra.modifica'))) : null;
   const sigla = n.fonte?.sigla;
-  const provenienzaCodice = sigla ? el('p', { class: 't-didascalia' }, `${t('registra.provenienza_codice')}: `, el('span', { class: 't-dato' }, sigla), ` · ${provenienze[sigla]?.nome ?? n.fonte?.nome ?? ''}`) : null;
+  const provenienzaCodice = sigla ? el('span', { class: 'pillola-info t-didascalia', title: t('registra.provenienza_codice') }, el('span', { class: 't-dato' }, sigla), ` · ${provenienze[sigla]?.nome ?? n.fonte?.nome ?? ''}`) : null;
 
   // --- altri dati (facoltativi), divisi per tipo
   const d = n.descrizione ?? {};
-  const testo = (id, etichetta, valore, attr = {}) => el('div', { class: 'campo' }, el('label', { for: id, class: 't-didascalia' }, etichetta), el('input', { type: 'text', id, value: valore ?? '', ...attr }));
-  const area = (id, etichetta, valore) => el('div', { class: 'campo' }, el('label', { for: id, class: 't-didascalia' }, etichetta), el('textarea', { id }, valore ?? ''));
-  const bloccoA = el('div', { class: 'altri' },
+  // "Materiali (separati da virgola)": l'etichetta resta corta, l'indicazione tra parentesi va nel campo
+  const dividi = (nome) => { const m = nome.match(/^(.*?)\s*\((.*)\)\s*$/); return m ? [m[1], m[2]] : [nome, null]; };
+  const testo = (id, nome, valore, attr = {}) => { const [e, aiuto] = dividi(nome); return riga(etichetta(id, e), el('input', { type: 'text', id, value: valore ?? '', placeholder: aiuto, ...attr })); };
+  const area = (id, nome, valore) => { const [e, aiuto] = dividi(nome); return riga(etichetta(id, e), el('textarea', { id, rows: 2, placeholder: aiuto }, valore ?? '')); };
+  const bloccoA = el('div', { class: 'gruppo-righe' },
     testo('materiali', t('registra.materiali'), (n.artefatto?.materiali ?? []).join(', ')),
     testo('tecniche', t('registra.tecniche'), (n.artefatto?.tecniche ?? []).join(', ')),
     testo('dimensioni', t('registra.dimensioni'), n.artefatto?.dimensioni?.testo));
-  const bloccoF = el('div', { class: 'altri' },
+  const bloccoF = el('div', { class: 'gruppo-righe' },
     testo('fotografo', t('registra.fotografo'), n.foto?.fotografo),
     testo('supporto', t('registra.supporto'), n.foto?.supporto),
     testo('tecnica_foto', t('registra.tecnica_foto'), n.foto?.tecnica),
     testo('luogo_ripresa', t('registra.luogo_ripresa'), n.foto?.luogo_ripresa));
   const aggiornaBlocchi = () => { bloccoA.hidden = tipo !== 'ObjA'; bloccoF.hidden = tipo !== 'ObjF'; };
-  const origineDatazione = el('span', { class: 't-didascalia' }, d.datazione?.origine ? t(`registra.origine.${d.datazione.origine}`) : '');
-  const altri = el('details', { class: 'pannello altri' },
-    el('summary', { class: 't-testo t-evidenza' }, t('registra.altri_dati')),
-    el('div', { class: 'campo' }, el('span', { class: 'etichetta' }, el('label', { for: 'datazione', class: 't-didascalia' }, t('registra.datazione')), origineDatazione),
-      el('input', { type: 'text', id: 'datazione', value: d.datazione?.valore ?? '' })),
-    ...CAMPI_LUOGO.map((k) => el('div', { class: 'campo' },
-      el('span', { class: 'etichetta' }, el('label', { for: k, class: 't-didascalia' }, t(`registra.${k}`)), el('span', { class: 't-didascalia' }, origineLuogo(d[k]))),
-      el('input', { type: 'text', id: k, value: d[k]?.valore ?? '' }))),
+  const origineDatazione = el('span', { class: 'pillola-info t-didascalia', hidden: !d.datazione?.origine }, d.datazione?.origine ? t(`registra.origine.${d.datazione.origine}`) : '');
+  // luoghi e cultura: l'origine si mostra come per la datazione, perché "provenienza: da verificare" è un'informazione
+  const rigaLuogo = (k) => {
+    const origine = origineLuogo(d[k]);
+    return riga(etichetta(k, t(`registra.${k}`)), el('input', { type: 'text', id: k, value: d[k]?.valore ?? '' }),
+      el('span', { class: 'pillola-info t-didascalia', hidden: !origine }, origine));
+  };
+  const altri = el('details', { class: 'altri-dati' },
+    el('summary', { class: 't-testo t-evidenza' }, t('registra.altri_dati_breve')),
+    riga(etichetta('datazione', t('registra.datazione')), el('input', { type: 'text', id: 'datazione', value: d.datazione?.valore ?? '' })),
+    ...CAMPI_LUOGO.map(rigaLuogo),
     d.luogo?.valore ? el('p', { class: 't-didascalia' }, t('registra.luogo_da_assegnare').replace('{luogo}', d.luogo.valore)) : null,
     area('descrizione', t('registra.descrizione'), d.descrizione?.valore),
     area('autori', t('registra.autori'), (d.autori ?? []).map((a) => a.nome).join('\n')),
@@ -555,17 +594,26 @@ async function passoB(dati) {
   }
   avanti.addEventListener('click', async () => { avanti.disabled = true; if (await salva()) vai({ uid, passo: 'c' }); avanti.disabled = false; });
 
+  // Due colonne: a sinistra le immagini (colonne da 5 schede), a destra la scheda compilativa
   pagina.replaceChildren(testata,
-    sezImmagini,
-    el('div', { class: 'modulo' },
-      el('h3', { class: 't-sottotitolo' }, t('registra.metadati_nativi')),
-      el('div', { class: 'campo' }, el('span', { class: 't-testo t-evidenza' }, `${t('registra.tipo_domanda')} *`), el('div', { class: 'tipi' }, bottoniTipo), errTipo),
-      el('div', { class: 'campo' }, el('span', { class: 'etichetta' }, el('label', { for: 'titolo', class: 't-didascalia' }, `${t('registra.campo_titolo')} *`), etichettaOrigine(n.descrizione?.titolo?.origine)), titolo, errTitolo),
-      el('div', { class: 'campo' }, el('label', { for: 'link', class: 't-didascalia' }, t('registra.campo_link')), mostraLink, link, errLink,
-        el('p', { class: 't-didascalia' }, t('registra.link_aiuto')), provenienzaCodice),
-      bloccoGps, altri, errGenerale,
-      el('div', { class: 'navigazione' }, el('a', { href: '/registra/', class: 'pulsante' }, t('registra.indietro')), avanti)));
+    el('div', { class: 'area-registrazione' },
+      sezImmagini,
+      el('div', { class: 'colonna-compilativa' },
+        el('section', { class: 'scheda-compilativa' },
+          el('h2', { class: 't-sottotitolo testa-scheda' }, t('registra.metadati_nativi')),
+          el('div', { class: 'obbligatori' },
+            el('p', { class: 'titolo-gruppo' }, el('span', { class: 't-etichetta' }, t('registra.obbligatori')), contoObbligatori),
+            rigaObbligatoria('tipo', t('registra.campo_tipo'), el('div', { class: 'scelte', title: t('registra.tipo_domanda') }, bottoniTipo), errTipo),
+            rigaObbligatoria('titolo', t('registra.campo_titolo'), titolo, errTitolo)),
+          el('div', { class: 'facoltativi' },
+            el('p', { class: 'titolo-gruppo' }, el('span', { class: 't-etichetta' }, t('registra.facoltativi'))),
+            riga(el('label', { for: 'link', class: 't-etichetta', title: t('registra.link_aiuto') }, t('registra.campo_link_breve')), mostraLink, link, errLink),
+            altri),
+          errGenerale,
+          el('div', { class: 'navigazione' }, el('a', { href: '/registra/', class: 'pulsante' }, t('registra.indietro')), avanti)),
+        bloccoGps)));
   aggiornaBlocchi();
+  aggiornaObbligatori();
   (tipo ? titolo : bottoniTipo[0]).focus();
 }
 
@@ -756,10 +804,10 @@ function riepilogo(dati) {
     [t('registra.fotografo'), n.foto?.fotografo],
     [t('registra.descrizione'), d.descrizione?.valore ? el('span', { class: 'descrizione-breve' }, d.descrizione.valore) : null],
   ].filter(([, v]) => v);
-  return el('aside', { class: 'pannello riepilogo' },
+  return el('aside', { class: 'riepilogo' },
     el('h3', { class: 't-sottotitolo' }, t('registra.riepilogo')),
-    el('dl', { class: 'dati-riepilogo' }, voci.flatMap(([k, v]) => [el('dt', { class: 't-didascalia' }, k), el('dd', { class: 't-testo' }, v)])),
-    el('h4', { class: 't-didascalia t-evidenza' }, t('registra.immagini_create')),
+    el('dl', { class: 'dati-riepilogo' }, voci.flatMap(([k, v]) => [el('dt', { class: 't-etichetta' }, k), el('dd', { class: 't-testo' }, v)])),
+    el('h4', { class: 't-etichetta titolo-immagini' }, t('registra.immagini_create')),
     el('div', { class: 'immagini-riepilogo' }, o.immagini.map((i) => el('div', { class: 'riga-riepilogo' },
       el('span', { class: 't-dato' }, i.id, i.uscita ? el('span', { class: 't-didascalia uscita' }, `${i.uscita.larghezza} × ${i.uscita.altezza} px`, el('br'), `${t('registra.stampa_max')} ${String(i.uscita.stampa_max_cm).replace('.', ',')} cm`) : null),
       el('div', { class: 'tris' }, QUADRANTI.map((q) => dati.tassonomie[i.id]
@@ -812,18 +860,22 @@ async function passoD(dati) {
     } catch (e) { errore.textContent = `⚠ ${e.message}`; concludi.disabled = false; }
   });
 
+  // A sinistra i dati raccolti (solo lettura); a destra i tag, un blocco per tutto l'oggetto e uno per immagine
   pagina.replaceChildren(intestazioneOggetto(dati, 'd'),
-    el('h2', { class: 't-sottotitolo' }, t('registra.passi.d')),
-    el('p', { class: 't-didascalia' }, t('registra.d_intro')),
     el('div', { class: 'catalogazione' },
       riepilogo(dati),
       el('div', { class: 'colonna-tag' },
-        el('section', { class: 'pannello tag-blocco' }, el('h3', { class: 't-sottotitolo' }, t('registra.livello_oggetto')), bloccoTag(agg.oggetto, 'oggetto')),
+        el('p', { class: 't-didascalia' }, t('registra.d_intro')),
+        el('section', { class: 'tag-blocco scheda-tag' },
+          el('h3', { class: 't-sottotitolo' }, t('registra.livello_oggetto')),
+          bloccoTag(agg.oggetto, 'oggetto')),
         ...o.immagini.map((i) => {
           agg.immagini[i.id] ??= {};
-          return el('section', { class: 'pannello tag-immagine' },
-            el('figure', {}, el('img', { src: copertina(i.id), alt: i.id, class: 'carta' }), el('figcaption', { class: 't-dato' }, i.id),
-              i.derivata_da ? null : el('a', { href: `/ritaglia/?uid=${o.uid}&img=${i.id}`, class: 't-didascalia' }, t('registra.ritaglia'))),
+          return el('section', { class: 'tag-blocco scheda-tag' },
+            el('header', { class: 'testa-tag-immagine' },
+              dati.tassonomie[i.id] ? el('img', { src: copertina(i.id), alt: i.id, class: 'carta miniatura-tag' }) : el('span', { class: 'miniatura-tag vuota', 'aria-hidden': 'true' }),
+              el('div', {}, el('h3', { class: 't-sottotitolo' }, i.id),
+                i.derivata_da ? null : el('a', { href: `/ritaglia/?uid=${o.uid}&img=${i.id}`, class: 't-didascalia' }, t('registra.ritaglia')))),
             bloccoTag(agg.immagini[i.id], 'immagine'));
         }))),
     errore,

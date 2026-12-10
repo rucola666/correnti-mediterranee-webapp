@@ -24,11 +24,22 @@
     "stile_aiuto": "I sei stili tipografici, la palette e gli stati, per verificare le modifiche a stile.css.",
     "prossimamente": "In arrivo nella prossima tappa",
     "registra_aiuto": "Da una cartella, da immagini sciolte o da un candidato in arrivo: tre passi, pochi minuti.",
-    "archivio_aiuto": "Guarda gli oggetti attraverso le tassonomie: cerca, filtra, raggruppa e salva le viste.",
+    "archivio_aiuto": "Guarda gli oggetti attraverso le tassonomie, correggi i dati ed esporta la scheda A4 di ogni oggetto.",
     "esporta": "Esporta il sito",
     "esporta_aiuto": "Il sito statico in sola consultazione, da aprire nel browser o pubblicare su GitHub Pages.",
     "info": "Info",
-    "info_aiuto": "Il progetto, il percorso del laboratorio e come sono trattate le immagini."
+    "info_aiuto": "Il progetto, il percorso del laboratorio e come sono trattate le immagini.",
+    "frase_1": "Dal reperto al dato, dal dato all'immagine: il Mediterraneo come ",
+    "frase_accento": "spazio di scambio",
+    "frase_2": " che continua ancora oggi.",
+    "giorno_1": "Giorno 1",
+    "giorno_2": "Giorno 2",
+    "giorno_1_testo": "Costruzione dell'archivio: raccolta, schedatura, database.",
+    "giorno_2_testo": "Dal database al sito: immagini, viste, artefatti stampabili.",
+    "stile_breve": "Stili tipografici, palette e stati",
+    "info_breve": "Il progetto e il percorso del laboratorio",
+    "visualizzazione": "Visualizzazione",
+    "visualizzazione_aiuto": "Le viste dell'archivio e gli artefatti da stampare."
   },
   "nome": {
     "titolo": "Come ti chiami?",
@@ -274,7 +285,12 @@
     "riep_materiali": "Materiali e tecniche",
     "immagini_create": "Immagini create",
     "modifica_dati": "Modifica i dati",
-    "modificata": "da salvare"
+    "modificata": "da salvare",
+    "nessuna_immagine": "nessuna immagine",
+    "campo_tipo": "Tipo",
+    "campo_link_breve": "Fonte",
+    "facoltativi": "Facoltativi",
+    "altri_dati_breve": "Altri dati"
   },
   "archivio": {
     "titolo": "Archivio",
@@ -493,7 +509,8 @@
     "esporta": "Esporta",
     "tassonomie": "Laboratorio tassonomie",
     "stile": "Stile",
-    "info": "Info"
+    "info": "Info",
+    "visualizzazione": "Visualizzazione"
   },
   "info": {
     "titolo": "Info",
@@ -519,6 +536,56 @@
     "cancellato": "Campo «{campo}» cancellato da tutto il catalogo",
     "cancella_uso_1": "Oggi lo usa 1 oggetto.",
     "cancella_uso_0": "Oggi non lo usa nessun oggetto.",
-    "togli_campo": "Togli questo campo nuovo"
+    "togli_campo": "Togli questo campo nuovo",
+    "scrivi": "scrivi e premi Invio"
+  },
+  "visualizzazione": {
+    "titolo": "Visualizzazione",
+    "intro": "Questa sezione è in costruzione: qui arriveranno le viste dell'archivio e gli artefatti da stampare."
+  },
+  "foglio": {
+    "apri": "Scheda A4",
+    "apri_aiuto": "Prepara il foglio A4 di questo oggetto da stampare, forare e mettere nel faldone",
+    "titolo": "Scheda A4",
+    "aiuto": "Scegli l'immagine e i dati da riportare: l'anteprima cambia mentre scegli. Il foglio si stampa in bianco e nero; il riquadro delle note resta vuoto, per scrivere a mano.",
+    "stampa": "Stampa o salva PDF",
+    "anteprima": "Anteprima della scheda A4",
+    "dati": "Dati da riportare",
+    "testi": "Testi",
+    "tag": "Tag",
+    "soggetti_fonte": "Soggetti della fonte",
+    "fonte": "Fonte",
+    "fonte_propria": "Materiale proprio",
+    "note": "Note",
+    "scheda_di_catalogo": "Scheda di catalogo",
+    "catalogato_il": "Catalogato il",
+    "tipo": "Tipo",
+    "tipologia": "Tipologia",
+    "periodo": "Periodo",
+    "cultura": "Cultura",
+    "autori": "Autori",
+    "materiali": "Materiali",
+    "tecniche": "Tecniche",
+    "provenienza": "Provenienza",
+    "inventario": "Inventario",
+    "collezione": "Collezione",
+    "notizie": "Notizie storiche",
+    "bibliografia": "Bibliografia",
+    "immagine_principale": "Immagine principale",
+    "sempre_mezzitoni": "Nel foglio va sempre in mezzitoni. Le fotografie non si stampano.",
+    "senza_elaborazioni": "Questa immagine non ha ancora le elaborazioni grafiche",
+    "altre_elaborazioni": "Altre elaborazioni",
+    "tratto": "Disegno al tratto",
+    "silhouette": "Silhouette",
+    "altre_immagini": "Le altre immagini (silhouette)",
+    "sec": "sec.",
+    "tipo_ObjA": "Artefatto",
+    "tipo_ObjF": "Foto",
+    "rubrica": "Rubrica",
+    "rubrica_aiuto": "Un'unghia nera sul bordo destro del foglio: cade più in alto o più in basso secondo la voce, così nel faldone i fogli si ritrovano a colpo d'occhio.",
+    "rubrica_secolo": "Secolo",
+    "rubrica_tipo": "Tipo",
+    "rubrica_fonte": "Fonte",
+    "rubrica_luogo": "Luogo"
   }
 }

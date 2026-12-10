@@ -9,8 +9,9 @@
 
    Linguaggio visivo dalla bozza grafica (draft00): registro d'archivio,
    carta grigia, tutto disegnato a filo con un solo inchiostro scuro.
-   L'arancio fluo NON è un colore di contenuto: segna solo lo STATO di un
-   elemento (selezionato, attivo, sotto il puntatore, spuntato).
+   L'arancio fluo segna lo STATO di un elemento (selezionato, attivo, sotto il
+   puntatore, spuntato) e, come accento, il PERCORSO: i passi numerati della
+   home, l'avanzamento delle registrazioni, i conteggi. Mai per i contenuti.
    ===================================================================== */
 
 /* ---------- Font (§11.1): inclusi nella repo, mai da internet ---------- */
@@ -21,6 +22,10 @@
   font-display: swap;
   src: url("font/InterVariable.woff2") format("woff2");
 }
+/* JetBrains Mono: la "macchina da scrivere" dei dati nella scheda A4 (stessi file del PDF) */
+@font-face { font-family: "JetBrainsMono"; font-style: normal; font-weight: 400; font-display: swap; src: url("font/jetbrains-mono-latin-400-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "JetBrainsMono"; font-style: normal; font-weight: 400; font-display: swap; src: url("font/jetbrains-mono-latin-ext-400-normal.woff2") format("woff2"); unicode-range: U+0100-02AF, U+0304, U+0308, U+0329, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "JetBrainsMono"; font-style: normal; font-weight: 400; font-display: swap; src: url("font/jetbrains-mono-greek-400-normal.woff2") format("woff2"); unicode-range: U+0370-03FF; }
 @font-face {
   font-family: "InterVariable";
   font-style: italic;
@@ -32,27 +37,35 @@
 :root {
   /* Font: una sola famiglia; i numeri d'inventario usano le cifre tabellari */
   --font-testo: "InterVariable", system-ui, sans-serif;
+  --font-macchina: "JetBrainsMono", ui-monospace, monospace; /* solo per i dati della scheda A4 */
 
   /* Colori: carta grigia, inchiostro quasi nero, grigi neutri */
-  --carta: #D2D2D2;          /* fondo di tutte le pagine (più chiaro del #B7B7B7 della bozza) */
-  --carta-chiara: #E0E0E0;   /* riga o cella sotto il puntatore, fondi leggeri */
+  --carta: #DCDCDC;          /* fondo di tutte le pagine (più chiaro del #B7B7B7 della bozza) */
+  /* Palette ridotta a quattro colori: carta (grigio chiaro), grigio scuro, nero, arancio.
+     I vecchi nomi restano come alias, così il resto del codice non cambia. */
+  --grigio-scuro: #5C5C5C;   /* l'unico grigio per i testi: etichette, didascalie, disattivati */
+  --carta-chiara: var(--carta);
   --nero: #151515;           /* inchiostro: testo, filetti, pulsanti pieni */
-  --grigio-90: #262626;  --grigio-70: #4A4A4A;  --grigio-50: #767676;
-  --grigio-30: #A2A2A2;  --grigio-15: #BDBDBD;  --grigio-05: #C8C8C8;
+  --grigio-90: var(--nero);  --grigio-70: var(--grigio-scuro);  --grigio-50: var(--grigio-scuro);
+  --grigio-30: var(--grigio-scuro);  --grigio-15: var(--carta);  --grigio-05: var(--carta);
   --bianco: #FFFFFF;         /* solo dove serve il bianco vero: scacchiera, riquadro di ritaglio */
 
   /* Stato: l'unico colore. Selezionato / attivo / spuntato = pieno; sotto il puntatore = tenue */
   --stato: #FF5A00;
-  --stato-tenue: rgb(255 90 0 / 0.32);
+  /* niente arancio in trasparenza: "sotto il puntatore" = filetto o testo arancio, mai un velo */
 
-  /* Stili tipografici: corpo, interlinea, peso, spaziatura (vedi docs/styleguide.md) */
-  --display-corpo: clamp(34px, 6vw, 76px); --display-interlinea: 0.92;  --display-peso: 500; --display-spaziatura: -0.035em;
-  --titolo-corpo: 30px;       --titolo-interlinea: 1.05;       --titolo-peso: 500; --titolo-spaziatura: -0.02em;
-  --sottotitolo-corpo: 20px;  --sottotitolo-interlinea: 1.2;   --sottotitolo-peso: 500; --sottotitolo-spaziatura: -0.01em;
-  --testo-corpo: 15px;        --testo-interlinea: 1.4;         --testo-peso: 400; --testo-spaziatura: 0;
-  --etichetta-corpo: 11px;    --etichetta-interlinea: 1.3;     --etichetta-peso: 500; --etichetta-spaziatura: 0.08em;
-  --didascalia-corpo: 13px;   --didascalia-interlinea: 1.3;    --didascalia-peso: 400; --didascalia-spaziatura: 0;
-  --peso-evidenza: 500;       /* "grassetto" dentro uno stile: variante, non stile nuovo */
+  /* Stili tipografici: corpo, interlinea, peso, spaziatura (vedi docs/styleguide.md).
+     Spaziatura delle lettere: sempre 0, quella disegnata nel font. Non si altera. */
+  --display-corpo: clamp(34px, 6vw, 76px); --display-interlinea: 0.92;  --display-peso: 500; --display-spaziatura: 0;
+  --titolo-corpo: 30px;       --titolo-interlinea: 1.05;       --titolo-peso: 520; --titolo-spaziatura: 0;
+  --sottotitolo-corpo: 20px;  --sottotitolo-interlinea: 1.2;   --sottotitolo-peso: 560; --sottotitolo-spaziatura: 0;
+  --testo-corpo: 15px;        --testo-interlinea: 1.4;         --testo-peso: 440; --testo-spaziatura: 0;
+  --etichetta-corpo: 13px;    --etichetta-interlinea: 1.3;     --etichetta-peso: 650; --etichetta-spaziatura: 0;
+  --didascalia-corpo: 13px;   --didascalia-interlinea: 1.3;    --didascalia-peso: 460; --didascalia-spaziatura: 0;
+  --peso-evidenza: 580;       /* "grassetto" dentro uno stile: variante, non stile nuovo */
+  /* Pesi: Inter è variabile, quindi si usano pesi intermedi. Sulla carta grigia il 400 risulta
+     sottile: il testo sta a 440, i corpi piccoli salgono (didascalia 460, etichetta 650) per
+     reggere il corpo ridotto, i titoli grandi restano più leggeri (titolo 520, display 500). */
 
   /* PDF A3 (§11.3): corpi in punti. Il PDF ha font propri (shared/stile/font/pdf). */
   --pdf-titolo-pt: 24; --pdf-sottotitolo-pt: 14; --pdf-testo-pt: 10; --pdf-didascalia-pt: 8; --pdf-dato-pt: 8;
@@ -74,7 +87,7 @@
 .t-etichetta   { font: var(--etichetta-peso) var(--etichetta-corpo)/var(--etichetta-interlinea) var(--font-testo); letter-spacing: var(--etichetta-spaziatura); text-transform: uppercase; }
 .t-didascalia  { font: var(--didascalia-peso) var(--didascalia-corpo)/var(--didascalia-interlinea) var(--font-testo); letter-spacing: var(--didascalia-spaziatura); color: var(--grigio-70); }
 /* Varianti (non sono stili nuovi) */
-.t-dato        { font-size: var(--didascalia-corpo); line-height: var(--didascalia-interlinea); font-variant-numeric: tabular-nums; letter-spacing: 0.02em; } /* = didascalia, cifre tabellari */
+.t-dato        { font-size: var(--didascalia-corpo); line-height: var(--didascalia-interlinea); font-variant-numeric: tabular-nums; } /* = didascalia, cifre tabellari */
 .t-evidenza    { font-weight: var(--peso-evidenza); }
 
 /* ---------- Base ---------- */
@@ -101,8 +114,8 @@ code { font-family: inherit; }
   text-decoration: none; border: var(--bordo); border-bottom: 0; border-radius: var(--raggio) var(--raggio) 0 0;
   font-weight: var(--peso-evidenza); font-size: 14px;
 }
-.schede-nav a:hover { background: var(--stato-tenue); }
-.schede-nav a[aria-current="page"] { background: var(--stato); color: var(--nero); }
+.schede-nav a:hover { color: var(--stato); }
+.schede-nav a[aria-current="page"] { background: var(--stato); color: var(--carta); border-color: transparent; } /* scheda attiva: niente filetto, testo nel grigio della carta */
 
 /* ---------- Controlli: ereditano lo stile Testo ---------- */
 button, input, select, textarea { font: inherit; color: inherit; letter-spacing: inherit; }
@@ -112,12 +125,14 @@ button, .pulsante {
   min-height: 36px; padding: 6px 12px; cursor: pointer; font-weight: var(--peso-evidenza); font-size: 14px;
   text-decoration: none;
 }
-button:hover:not(:disabled), .pulsante:hover { background: var(--stato-tenue); }
+button:hover:not(:disabled), .pulsante:hover { border-color: var(--stato); color: var(--stato); }
 button.primario, .pulsante.primario { background: var(--nero); color: var(--carta); border-color: var(--nero); }
 button.primario:hover:not(:disabled), .pulsante.primario:hover { background: var(--grigio-70); border-color: var(--grigio-70); }
 button:disabled { color: var(--grigio-50); border-color: var(--grigio-30); background: transparent; cursor: not-allowed; }
 button[aria-pressed="true"], .pulsante[aria-current="true"],
-button[aria-pressed="true"]:hover:not(:disabled) { background: var(--stato); color: var(--nero); border-color: var(--nero); }
+button[aria-pressed="true"]:hover:not(:disabled) { background: var(--stato); color: var(--carta); border-color: var(--stato); }
+/* Regola: su un fondo arancio pieno il testo non è mai nero, è nel grigio della carta */
+:is(button[aria-pressed="true"], .pulsante[aria-current="true"], .schede-nav a[aria-current="page"]) * { color: inherit; }
 input[type="text"], input[type="number"], input[type="search"], select, textarea {
   background: transparent; border: var(--bordo); border-radius: var(--raggio);
   min-height: 38px; padding: 6px 10px;
@@ -130,7 +145,7 @@ select {
 }
 select option { color: var(--nero); background: var(--bianco); }
 ::placeholder { color: var(--grigio-50); }
-input[type="range"] { accent-color: var(--nero); }
+input[type="range"] { accent-color: var(--nero); cursor: pointer; }
 input[type="checkbox"], input[type="radio"] { accent-color: var(--stato); width: 16px; height: 16px; }
 input[type="color"] { background: transparent; border: var(--bordo); border-radius: var(--raggio); }
 .obbligatorio { border-color: var(--nero); }
@@ -146,7 +161,7 @@ button.pillola { border-width: 1px; border-radius: 999px; font-weight: var(--tes
 /* ---------- Superfici ---------- */
 .pannello { background: transparent; border: var(--bordo); border-radius: var(--raggio-grande); }
 a.pannello { text-decoration: none; }
-a.pannello:hover { background: var(--stato-tenue); }
+a.pannello:hover { border-color: var(--stato); }
 .superficie-scura { background: var(--grigio-90); color: var(--carta); }
 .separatore { border-top: var(--bordo-sottile); }
 .carta { background: transparent; }
@@ -161,13 +176,13 @@ img.carta { mix-blend-mode: multiply; }
 .icona { color: var(--grigio-50); }
 
 /* Velo delle finestre modali (bozza: grigio velato) */
-.velo { background: rgb(120 120 120 / 0.7); }
-dialog::backdrop { background: rgb(120 120 120 / 0.7); }
+.velo { background: color-mix(in srgb, var(--grigio-scuro) 75%, transparent); }
+dialog::backdrop { background: color-mix(in srgb, var(--grigio-scuro) 75%, transparent); }
 dialog { border: var(--bordo); border-radius: var(--raggio-grande); color: var(--nero); background: var(--carta); }
 
 /* Zona di rilascio dei file e indicatore di trascinamento */
 .zona-rilascio { border: var(--linea) dashed var(--nero); border-radius: var(--raggio-grande); background: transparent; color: var(--grigio-70); }
-.zona-rilascio.sopra, body.trascina .zona-rilascio { border-color: var(--nero); border-style: solid; background: var(--stato-tenue); color: var(--nero); }
+.zona-rilascio.sopra, body.trascina .zona-rilascio { border-color: var(--nero); border-style: solid; border-color: var(--stato); background: transparent; color: var(--nero); }
 
 /* Barra di avanzamento */
 progress { accent-color: var(--nero); }
@@ -179,23 +194,152 @@ progress { accent-color: var(--nero); }
 .colore-pennello-sfondo { color: var(--grigio-50); }
 
 /* Raccolta dati: immagini trascinate sopra la sezione */
-.raccolta-immagini.sopra { background: var(--stato-tenue); outline: var(--bordo); }
+.raccolta-immagini.sopra { outline: var(--linea) solid var(--stato); }
 
 /* Registrazione: pulsante proposto (bordo tratteggiato), tag (chip) */
 .proposto { border: 2px dashed var(--nero); }
 .chip { background: transparent; border: 1px solid var(--nero); border-radius: 999px; }
-.chips { background: transparent; border: var(--bordo); border-radius: var(--raggio); }
+.chips { background: transparent; border: 0; }
+.chips input[type="text"] { border: 0; border-radius: 0; background: transparent; }
+.chips input[type="text"]:focus-visible { outline: none; box-shadow: 0 1px 0 var(--stato); }
+.tag-campo + .tag-campo { border-top: 1px solid var(--stato); }
+.tag-campo:focus-within .t-etichetta { color: var(--stato); }
+.etichetta-campo .t-etichetta { color: var(--nero); }
+.nuovo-campo input[type="text"], .nuovo-campo button { border-width: 1px; border-radius: 999px; }
+.cancella-campo { border-width: 1px; border-radius: 999px; color: var(--grigio-70); }
+/* Catalogazione: i blocchi di tag con la stessa cornice arancio della scheda compilativa */
+.scheda-tag { border: 1px solid var(--stato); border-radius: var(--raggio-grande); }
+.miniatura-tag { border: 1px solid var(--nero); border-radius: var(--raggio); }
+.miniatura-tag.vuota { border-style: dashed; border-color: var(--grigio-50); }
+.tris .vuota { color: var(--grigio-50); }
 
 /* Archivio: da dove viene una corrispondenza. Catalogo = contorno, noi = pieno scuro */
 .marca-catalogo { background: transparent; color: var(--nero); border: 1px solid var(--nero); border-radius: 999px; }
 .marca-noi { background: var(--grigio-90); color: var(--carta); border: 1px solid var(--grigio-90); border-radius: 999px; }
 .segnaposto { background: var(--grigio-05); color: var(--grigio-70); border: 1px dashed var(--grigio-50); }
 button.elemento { background: none; border: 1px solid transparent; font-weight: var(--testo-peso); font-size: var(--testo-corpo); }
-button.elemento:hover { background: var(--carta-chiara); border-color: transparent; }
+button.elemento:hover { border-color: var(--stato); }
 
 /* Ritaglio: riquadro di selezione sopra l'originale (bordo bianco e nero, si vede su ogni immagine) */
-.riquadro { border: 2px solid var(--bianco); outline: 1px solid var(--nero); box-shadow: 0 0 0 9999px rgb(21 21 21 / 0.45); }
+.riquadro { border: 2px solid var(--bianco); outline: 1px solid var(--nero); box-shadow: 0 0 0 9999px color-mix(in srgb, var(--nero) 45%, transparent); }
 .maniglia { background: var(--stato); border: 1px solid var(--nero); }
 /* scheda dell'archivio: dove cadrà la variante trascinata */
 .variante.linea-sopra { box-shadow: 0 -3px 0 var(--stato); }
 .variante.linea-sotto { box-shadow: 0 3px 0 var(--stato); }
+
+/* ---------- Accento del percorso (home, registrazione) ---------- */
+.accento { color: var(--stato); }
+.conta { color: var(--stato); font-size: var(--didascalia-corpo); font-weight: var(--peso-evidenza); letter-spacing: 0; }
+
+/* Home: i passi del percorso. Filetto e numero in arancio, sotto il puntatore tenue */
+.passo { border: 1px solid var(--stato); border-radius: var(--raggio-grande); color: var(--nero); }
+a.passo:hover { box-shadow: inset 0 0 0 1px var(--stato); }
+.passo-numero { color: var(--stato); }
+.passo-freccia { font-size: var(--sottotitolo-corpo); line-height: 1; }
+.filetto-sopra { border-top: 1px solid var(--nero); }
+.strumenti a:hover .t-evidenza { color: var(--stato); }
+
+/* Registrazione: schede dell'elenco con filetto sottile, avanzamento a segmenti */
+.scheda-elenco { border: 1px solid var(--nero); border-radius: var(--raggio-grande); background: transparent; }
+.scheda-elenco:hover { border-color: var(--stato); }
+.scheda-figura { border-bottom: 1px solid var(--nero); }
+.scheda-elenco:hover .scheda-figura { border-bottom-color: var(--stato); }
+.scheda-figura.vuota { color: var(--grigio-scuro); }
+.avanzamento i { background: var(--grigio-scuro); border-radius: 2px; }
+.avanzamento i.fatto { background: var(--stato); }
+.scheda-elenco .vai { border: 0; background: none; color: var(--nero); min-height: 0; border-radius: 0; }
+.scheda-elenco .vai:hover:not(:disabled), .scheda-elenco:hover .vai { background: none; color: var(--stato); }
+
+/* Registrazione, raccolta dati: la scheda compilativa. Cornice arancio, righe separate da filetti tenui,
+   si scrive "sulla riga". Gli obbligatori (tipo, titolo) stanno in alto: etichetta nera, campo sottolineato,
+   un pallino arancio vuoto che si riempie quando il dato c'è. I facoltativi sotto, in grigio. */
+.scheda-compilativa { border: 1px solid var(--stato); border-radius: var(--raggio-grande); background: transparent; color: var(--nero); }
+.riga-campo, .altri-dati > summary { border-top: 1px solid var(--stato); }
+.riga-campo .t-etichetta { color: var(--grigio-70); }
+.obbligatori .riga-campo .t-etichetta { color: var(--nero); }
+.riga-campo:focus-within .t-etichetta { color: var(--stato); }
+.segno { width: 9px; height: 9px; border: 1.5px solid var(--stato); border-radius: 50%; }
+.riga-campo.compilata .segno { background: var(--stato); }
+.conto-obbligatori { color: var(--stato); }
+.conto-obbligatori.completi { color: var(--grigio-70); }
+.titolo-gruppo { border-bottom: 1px solid var(--nero); }
+.titolo-gruppo .t-etichetta { color: var(--nero); }
+.titolo-gruppo + .riga-campo { border-top: 0; }
+.scheda-compilativa :is(input[type="text"], input[type="url"], textarea) {
+  border: 0; border-radius: 0; background: transparent; color: var(--nero); min-height: 0; padding: 2px 0; font-size: var(--testo-corpo); font-weight: 500;
+}
+
+.scheda-compilativa :is(input, textarea):focus-visible { outline: none; box-shadow: 0 1px 0 var(--stato); }
+.link-fonte a { color: var(--nero); }
+.pillola-scelta { border: 1px solid var(--nero); border-radius: 999px; font-weight: var(--peso-evidenza); font-size: var(--testo-corpo); }
+.pillola-scelta.proposto { border-style: dashed; }
+.altri-dati > summary { cursor: pointer; }
+
+/* Motori (elaborazione grafica e laboratorio). Salva variante resta il pulsante primario nero;
+   Inverti = interruttore a pillola in alto: spento solo filetto, acceso pieno nero.
+   Varianti salvate: una riga piccola. */
+.interruttore { border: 1px solid var(--nero); border-radius: 999px; font-size: var(--didascalia-corpo); font-weight: var(--peso-evidenza); color: var(--nero); }
+.interruttore:hover { border-color: var(--stato); color: var(--stato); }
+.interruttore:has(input:checked):hover { color: var(--carta); }
+.interruttore:has(input:checked) { background: var(--nero); color: var(--carta); }
+.interruttore input[type="checkbox"] { accent-color: var(--nero); }
+/* il menu del motore usa la stessa forma di Inverti: pillola, filetto 1px, stessa altezza e corpo */
+.quadrante .riga-opzioni select { border: 1px solid var(--nero); border-radius: 999px; font-size: var(--didascalia-corpo); font-weight: var(--peso-evidenza); }
+.interruttore:has(input:checked) input[type="checkbox"] { accent-color: var(--carta); }
+.varianti-salvate { font-size: 11px; color: var(--grigio-70); }
+.descrizione-motore[title] { cursor: help; }
+
+/* Catalogazione, "Dati raccolti": sola lettura, quindi cornice nera (non arancio come i campi da compilare).
+   Valori in evidenza, etichette grigie, un filetto tenue tra un dato e l'altro. */
+.riepilogo { border: 1px solid var(--nero); border-radius: var(--raggio-grande); }
+.dati-riepilogo dt { color: var(--grigio-scuro); border-top: 1px solid var(--grigio-scuro); }
+.dati-riepilogo dt:first-child { border-top: 0; }
+.dati-riepilogo dd { font-weight: 700; color: var(--nero); }
+.dati-riepilogo dd a { color: var(--nero); }
+.titolo-immagini { color: var(--nero); border-top: 1px solid var(--nero); padding-top: 12px; }
+.riga-riepilogo .t-dato { font-weight: 700; color: var(--nero); }
+
+/* Scelte che mostrano un'immagine (canali, varianti dell'archivio): da selezionate restano sul fondo carta,
+   con filetto e testo arancio. Un fondo arancio pieno coprirebbe l'immagine e non si capirebbe cosa è. */
+button[aria-pressed="true"]:is(:has(img), :has(canvas)),
+button[aria-pressed="true"]:is(:has(img), :has(canvas)):hover:not(:disabled) {
+  background: var(--carta); color: var(--stato); border-color: var(--stato); box-shadow: inset 0 0 0 1px var(--stato);
+}
+
+/* ---------- Scheda A4 (archivio): si stampa in bianco e nero, quindi solo nero su bianco, senza grigi.
+   La gerarchia è fatta con i pesi di Inter; il mono solo per il codice del record e per i tag.
+   Corpi in punti tipografici. Impaginazione in app/archivio/foglio.css ---------- */
+.foglio-finestra { background: var(--carta); color: var(--nero); }
+.m-testa { border-bottom: var(--bordo); }
+.m-modulo { border-right: var(--bordo); }
+.m-gruppo + .m-gruppo { border-top: 1px solid var(--nero); }
+.m-anteprima { background: var(--grigio-scuro); }
+.m-miniatura span { font-size: var(--didascalia-corpo); }
+.m-vuota { border: 1px dashed var(--grigio-scuro); border-radius: var(--raggio); }
+.foglio { background: var(--bianco); color: var(--nero); font-family: var(--font-testo); print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+.f-fori i { border: 0.25mm dashed var(--nero); }
+.f-unghia { background: var(--nero); color: var(--bianco); font: 700 7.5pt/1 var(--font-testo); text-transform: uppercase; }
+.f-testa { border-bottom: 0.5mm solid var(--nero); }
+.f-marchio { font: 700 8pt/1.15 var(--font-testo); text-transform: uppercase; }
+.f-sotto { font: 400 7pt/1.25 var(--font-testo); }
+.f-tipo-scheda { font: 600 7pt/1.2 var(--font-testo); text-transform: uppercase; }
+.f-codice { font: 400 14pt/1 var(--font-macchina); }
+.f-nome { font: 600 15pt/1.15 var(--font-testo); }
+.f-riga { border-top: 0.2mm solid var(--nero); }
+.f-dati .f-riga:last-child { border-bottom: 0.2mm solid var(--nero); }
+.f-riga dt, .f-etichetta { font: 700 6.5pt/1.25 var(--font-testo); text-transform: uppercase; }
+.f-riga dd { font: 400 8pt/1.3 var(--font-testo); }
+.f-immagine { border: 0.3mm solid var(--nero); }
+.f-mini { border: 0.2mm solid var(--nero); }
+.f-blocco { border-top: 0.5mm solid var(--nero); }
+/* titoletti di sezione (Descrizione, Tag, Soggetti della fonte, Note): un pelo più grandi */
+.f-blocco h2 { font: 800 8pt/1.2 var(--font-testo); text-transform: uppercase; }
+.f-blocco p { font: 400 8pt/1.38 var(--font-testo); }
+.f-elenco b { font-weight: 700; }
+.f-voci { font: 400 7.5pt/1.38 var(--font-macchina); }
+.f-piede { border-top: 0.5mm solid var(--nero); }
+.f-cella { font: 400 7.5pt/1.25 var(--font-testo); }
+.f-cella + .f-cella { border-left: 0.2mm solid var(--nero); }
+/* pulsanti del modulo: arancio solo per le elaborazioni; gli altri, se scelti, sono neri pieni con testo chiaro */
+.pillola-nera[aria-pressed="true"], .pillola-nera[aria-pressed="true"]:hover:not(:disabled) { background: var(--nero); border-color: var(--nero); color: var(--carta); }
+@media print { html:has(body.stampa-foglio), body.stampa-foglio { background: var(--bianco); } }

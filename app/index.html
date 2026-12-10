@@ -9,19 +9,30 @@
 <link rel="stylesheet" href="/home.css">
 </head>
 <body class="t-testo">
-<main class="pagina">
-  <div class="intro">
-    <h1 class="t-titolo" data-t="home.titolo"></h1>
-    <p class="t-sottotitolo secondario" data-t="home.sottotitolo"></p>
-    <p class="t-testo" data-t="home.intro"></p>
-  </div>
-  <nav class="voci">
-    <a class="voce pannello" href="/registra/"><span class="t-sottotitolo" data-t="home.registra"></span><span class="t-didascalia" data-t="home.registra_aiuto"></span></a>
-    <a class="voce pannello" href="/archivio/"><span class="t-sottotitolo" data-t="home.archivio"></span><span class="t-didascalia" data-t="home.archivio_aiuto"></span></a>
-    <a class="voce pannello" href="/esporta/"><span class="t-sottotitolo" data-t="home.esporta"></span><span class="t-didascalia" data-t="home.esporta_aiuto"></span></a>
-    <a class="voce pannello" href="/tassonomie/"><span class="t-sottotitolo" data-t="home.tassonomie"></span><span class="t-didascalia" data-t="home.tassonomie_aiuto"></span></a>
-    <a class="voce pannello" href="/stile/"><span class="t-sottotitolo" data-t="home.stile"></span><span class="t-didascalia" data-t="home.stile_aiuto"></span></a>
-    <a class="voce pannello" href="/info/"><span class="t-sottotitolo" data-t="home.info"></span><span class="t-didascalia" data-t="home.info_aiuto"></span></a>
+<main class="pagina home">
+  <section class="intro">
+    <h1 class="t-titolo frase"><span data-t="home.frase_1"></span><span class="accento" data-t="home.frase_accento"></span><span data-t="home.frase_2"></span></h1>
+    <div class="giorni">
+      <div class="filetto-sopra"><p class="t-etichetta" data-t="home.giorno_1"></p><p class="t-didascalia" data-t="home.giorno_1_testo"></p></div>
+      <div class="filetto-sopra"><p class="t-etichetta" data-t="home.giorno_2"></p><p class="t-didascalia" data-t="home.giorno_2_testo"></p></div>
+    </div>
+  </section>
+  <nav class="percorso">
+    <a class="passo" href="/registra/">
+      <span class="t-display passo-numero">01</span><span class="t-etichetta passo-giorno" data-t="home.giorno_1"></span>
+      <span class="passo-corpo"><span class="t-sottotitolo" data-t="home.registra"></span><span class="t-didascalia" data-t="home.registra_aiuto"></span></span>
+      <span class="passo-freccia" aria-hidden="true">→</span>
+    </a>
+    <a class="passo" href="/archivio/">
+      <span class="t-display passo-numero">02</span><span class="t-etichetta passo-giorno" data-t="home.giorno_2"></span>
+      <span class="passo-corpo"><span class="t-sottotitolo" data-t="home.archivio"></span><span class="t-didascalia" data-t="home.archivio_aiuto"></span></span>
+      <span class="passo-freccia" aria-hidden="true">→</span>
+    </a>
+    <a class="passo" href="/visualizzazione/">
+      <span class="t-display passo-numero">03</span><span class="t-etichetta passo-giorno" data-t="home.giorno_2"></span>
+      <span class="passo-corpo"><span class="t-sottotitolo" data-t="home.visualizzazione"></span><span class="t-didascalia" data-t="home.visualizzazione_aiuto"></span></span>
+      <span class="passo-freccia" aria-hidden="true">→</span>
+    </a>
   </nav>
 </main>
 <script type="module">

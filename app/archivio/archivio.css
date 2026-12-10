@@ -91,3 +91,4 @@
 }
 .non-pubblicabile { justify-self: start; padding: 0 6px; border: 1px solid var(--nero); border-radius: var(--raggio); }
 .attribuzione { display: grid; gap: 4px; }
+.azioni-piede { display: flex; gap: 8px; flex-wrap: wrap; }

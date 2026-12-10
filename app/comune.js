@@ -51,11 +51,9 @@ export const eChromium = () =>
 export const SEZIONI = [
   ['registra', '/registra/', ['/registra/']],
   ['archivio', '/archivio/', ['/archivio/', '/ritaglia/', '/stampa/']],
-  ['esporta', '/esporta/', ['/esporta/']],
-  ['tassonomie', '/tassonomie/', ['/tassonomie/']],
-  ['stile', '/stile/', ['/stile/']],
-  ['info', '/info/', ['/info/']],
+  ['visualizzazione', '/visualizzazione/', ['/visualizzazione/']],
 ];
+// Esporta, Laboratorio tassonomie, Stile e Info sono fuori dal menu (le pagine restano raggiungibili dal loro indirizzo).
 
 /** Testata della bozza grafica: riquadro del titolo, riquadro con l'archivista, menu a schede. */
 export function testata({ href = '/', info = null, sezioni = SEZIONI, percorso = location.pathname } = {}) {

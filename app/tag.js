@@ -31,7 +31,7 @@ export async function cancellaCampoGlobale(campi, c) {
 /** Campo con le sue voci a "chip": Invio o virgola aggiungono, × toglie. */
 function campoTag(campi, blocco, c, onCambio, cancella) {
   const chips = el('div', { class: 'chips' });
-  const input = el('input', { type: 'text', list: datalist(campi, c), 'aria-label': campi[c]?.etichetta ?? c });
+  const input = el('input', { type: 'text', list: datalist(campi, c), 'aria-label': campi[c]?.etichetta ?? c, placeholder: t('tag.scrivi') });
   const disegna = () => {
     chips.replaceChildren(...(blocco[c] ?? []).map((v) => el('span', { class: 'chip t-testo' }, v,
       el('button', { type: 'button', 'aria-label': `${t('tassonomie.rimuovi')} ${v}`, onclick: () => {
@@ -53,9 +53,9 @@ function campoTag(campi, blocco, c, onCambio, cancella) {
   const nuovo = !!campi[c]?.solo_qui;
   const titolo = `${t(nuovo ? 'tag.togli_campo' : 'tag.cancella_campo')}: ${nome}`;
   const etichetta = cancella
-    ? el('span', { class: 'etichetta-campo' }, el('span', { class: 't-didascalia' }, nome),
+    ? el('span', { class: 'etichetta-campo' }, el('span', { class: 't-etichetta' }, nome),
       el('button', { type: 'button', class: 'piccolo cancella-campo', title: titolo, 'aria-label': titolo, onclick: () => cancella(c) }, '×'))
-    : el('span', { class: 't-didascalia' }, nome);
+    : el('span', { class: 'etichetta-campo' }, el('span', { class: 't-etichetta' }, nome));
   return el('div', { class: 'tag-campo' }, etichetta, chips);
 }
 
@@ -68,7 +68,7 @@ function campoTag(campi, blocco, c, onCambio, cancella) {
 const BASE = ['soggetti', 'tema', 'evoca'];
 
 export function bloccoTag(campi, blocco, livello, onCambio = () => {}, cancella = null) {
-  const contenitore = el('div', { class: 'cursori' });
+  const contenitore = el('div', { class: 'campi-tag' });
   const togliNuovo = (c) => {
     delete blocco[c];
     const d = campi[c];
@@ -81,9 +81,11 @@ export function bloccoTag(campi, blocco, livello, onCambio = () => {}, cancella 
     // prima i campi di base, nel loro ordine (Soggetti, Tema, Evoca), poi gli altri
     const posto = (c) => { const i = BASE.indexOf(c); return i < 0 ? BASE.length : i; };
     nomi.sort((a, b) => posto(a) - posto(b));
-    // la scelta si fa al clic: un campo "solo qui" diventa del catalogo appena viene salvato
+    // la scelta si fa al clic: un campo "solo qui" diventa del catalogo appena viene salvato.
+    // I campi di base (iniziale: true) non hanno la ×.
     const togli = (c) => (campi[c]?.solo_qui ? togliNuovo(c) : cancella?.(c));
-    contenitore.replaceChildren(...nomi.map((c) => campoTag(campi, blocco, c, onCambio, campi[c]?.solo_qui || cancella ? togli : null)));
+    contenitore.replaceChildren(...nomi.map((c) => campoTag(campi, blocco, c, onCambio,
+      campi[c]?.solo_qui || (cancella && !campi[c]?.iniziale) ? togli : null)));
   };
   const nuovo = el('input', { type: 'text', placeholder: t('registra.nuovo_campo'), 'aria-label': t('registra.nuovo_campo') });
   const aggiungi = () => {
@@ -98,5 +100,5 @@ export function bloccoTag(campi, blocco, livello, onCambio = () => {}, cancella 
   };
   nuovo.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); aggiungi(); } });
   disegna();
-  return el('div', { class: 'cursori' }, contenitore, el('div', { class: 'nuovo-campo' }, nuovo, el('button', { type: 'button', onclick: aggiungi }, t('registra.aggiungi_campo'))));
+  return el('div', { class: 'blocco-tag' }, contenitore, el('div', { class: 'nuovo-campo' }, nuovo, el('button', { type: 'button', onclick: aggiungi }, `+ ${t('registra.aggiungi_campo')}`)));
 }

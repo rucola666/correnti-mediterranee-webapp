@@ -9,6 +9,11 @@ interlinee, pesi o colori: `npm test` lo controlla. Per vedere l'effetto di una 
 
 ## Tipografia
 
+Pesi: Inter è variabile, si usano pesi intermedi. Sulla carta grigia il 400 risulta sottile, quindi il testo sta a 440;
+i corpi piccoli salgono (didascalia 460, etichetta 650), i titoli grandi restano leggeri (titolo 520, display 500).
+
+**Spaziatura delle lettere: sempre 0.** Si usa quella disegnata nel font, in nessuno stile si allarga o si stringe.
+
 Una sola famiglia: **Inter** (variabile, inclusa nella repo). Su tutto il testo: cifre tabellari (`tnum`) e set
 alternativo `ss01`, come nella bozza. Niente più JetBrains Mono nella webapp (resta solo nel PDF).
 
@@ -16,14 +21,14 @@ alternativo `ss01`, come nella bozza. Niente più JetBrains Mono nella webapp (r
 
 | # | Classe | Corpo / interlinea | Peso | Spaziatura | Uso | Corpi della bozza confluiti |
 |---|---|---|---|---|---|---|
-| 1 | `.t-display` | clamp(34–76 px) / 0.92 | 500 | −0.035em | Solo il marchio nella testata | h1 testata |
-| 2 | `.t-titolo` | 30 px / 1.05 | 500 | −0.02em | Titolo di pagina e di scheda | 30 (scheda), 28–52 (tavola) |
-| 3 | `.t-sottotitolo` | 20 px / 1.2 | 500 | −0.01em | Sezioni, gruppi, testo d'apertura | 18 (grappolo), 22 (info), 26 (contatori) |
-| 4 | `.t-testo` | 15 px / 1.4 | 400 | 0 | Testo corrente, campi, pulsanti (14 px, peso 500) | 15, 14 |
-| 5 | `.t-etichetta` | 11 px / 1.3, MAIUSCOLO | 500 | +0.08em | Etichette dei campi, `dt`, voci dell'indice | 11, 10 |
-| 6 | `.t-didascalia` | 13 px / 1.3 | 400 | 0 | Didascalie, aiuti, conteggi, colore grigio | 13, 12, 9 |
+| 1 | `.t-display` | clamp(34–76 px) / 0.92 | 500 | 0 | Solo il marchio nella testata | h1 testata |
+| 2 | `.t-titolo` | 30 px / 1.05 | 520 | 0 | Titolo di pagina e di scheda | 30 (scheda), 28–52 (tavola) |
+| 3 | `.t-sottotitolo` | 20 px / 1.2 | 560 | 0 | Sezioni, gruppi, testo d'apertura | 18 (grappolo), 22 (info), 26 (contatori) |
+| 4 | `.t-testo` | 15 px / 1.4 | 440 | 0 | Testo corrente, campi, pulsanti (14 px, peso 580) | 15, 14 |
+| 5 | `.t-etichetta` | 13 px / 1.3, MAIUSCOLO | 650 | 0 | Etichette dei campi, `dt`, voci dell'indice | 11, 10 |
+| 6 | `.t-didascalia` | 13 px / 1.3 | 460 | 0 | Didascalie, aiuti, conteggi, colore grigio | 13, 12, 9 |
 
-Varianti, **non** stili nuovi: `.t-evidenza` (peso 500 dentro qualsiasi stile) e `.t-dato` (= didascalia con cifre
+Varianti, **non** stili nuovi: `.t-evidenza` (peso 580 dentro qualsiasi stile) e `.t-dato` (= didascalia con cifre
 tabellari, per codici, dimensioni, numeri d'inventario).
 
 Sono **6, cioè uno oltre il limite di 5** del documento di sviluppo. I due in più rispetto ai cinque di prima sono
@@ -33,18 +38,20 @@ a tutta altezza.
 
 ## Colore
 
+**Quattro colori**, nient'altro: carta (grigio chiaro), grigio scuro, nero, arancio.
+
 | Token | Valore | Uso |
 |---|---|---|
-| `--carta` | `#D2D2D2` | Fondo di tutte le pagine (più chiaro del `#B7B7B7` della bozza) |
-| `--carta-chiara` | `#E0E0E0` | Cella o riga sotto il puntatore |
+| `--carta` | `#DCDCDC` | Fondo di tutte le pagine; testo sopra l'arancio pieno |
+| `--grigio-scuro` | `#5C5C5C` | L'unico grigio: etichette, didascalie, testi secondari e disattivati |
 | `--nero` | `#151515` | Inchiostro: testo, filetti, pulsanti pieni |
-| `--grigio-90 … --grigio-05` | `#262626 … #C8C8C8` | Secondari, disattivati, filetti sottili, segnaposto |
-| `--bianco` | `#FFFFFF` | Solo scacchiera della trasparenza e riquadro di ritaglio |
+| `--bianco` | `#FFFFFF` | Solo scacchiera della trasparenza e riquadro di ritaglio (funzionale) |
+| `--grigio-90 … --grigio-05`, `--carta-chiara` | alias | Restano solo come nomi: puntano a nero, grigio scuro o carta |
 | `--stato` | `#FF5A00` | **Solo stati**: scheda attiva, pulsante premuto, voce dell'indice attiva, casella spuntata, maniglie e soglia nei canvas |
-| `--stato-tenue` | `#FF5A00` al 32% | Sotto il puntatore (hover), zona di rilascio attiva |
 
-Regola: l'arancio non decora e non porta contenuto. Se un elemento è arancio, vuol dire che è **scelto/attivo** (pieno)
-o **sotto il puntatore** (tenue). Avvisi ed errori restano senza colore: icona ⚠ + bordo pieno + testo.
+Regola: l'arancio non porta contenuto. Se un elemento è arancio, vuol dire che è **scelto/attivo** (pieno),
+**sotto il puntatore** (filetto o testo arancio) oppure che segna il **percorso** (passi numerati della home, avanzamento, conteggi,
+filetto della scheda compilativa). Su un fondo arancio pieno il testo è sempre nel grigio della carta, mai nero. L'arancio non si usa mai in trasparenza. Le scelte che mostrano un'immagine, da selezionate, restano sul fondo carta con filetto e testo arancio. Avvisi ed errori restano senza colore: icona ⚠ + bordo pieno + testo.
 Le immagini delle tassonomie in archivio sono in `mix-blend-mode: multiply`, così il bianco della carta diventa il grigio
 della pagina.
 

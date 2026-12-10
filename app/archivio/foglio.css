@@ -1,0 +1,85 @@
+/* Scheda A4: solo impaginazione. Font e colori del foglio stanno in shared/stile/stile.css (sezione "Scheda A4"). */
+
+/* ---------- la finestra: modulo a sinistra, anteprima a destra ---------- */
+.foglio-finestra { width: 100vw; height: 100vh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; border-radius: 0; }
+.foglio-finestra[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+.m-testa { display: flex; align-items: center; gap: 24px; padding: 14px 24px; }
+.m-aiuto { flex: 1; max-width: 60ch; }
+.m-azioni { display: flex; gap: 8px; margin-left: auto; }
+.m-corpo { display: grid; grid-template-columns: minmax(300px, 400px) minmax(0, 1fr); min-height: 0; }
+.m-modulo { overflow: auto; padding: 8px 24px 32px; display: grid; align-content: start; }
+.m-gruppo { display: grid; gap: 12px; padding: 18px 0; }
+.m-gruppo textarea { width: 100%; resize: vertical; }
+/* pillole ben distanziate anche in altezza */
+.m-pillole { display: flex; flex-wrap: wrap; gap: 12px 8px; }
+.m-pillole .pillola-scelta { min-height: 32px; padding: 3px 14px; }
+.m-miniature { display: grid; grid-template-columns: repeat(auto-fill, minmax(68px, 1fr)); gap: 8px; }
+.m-miniatura { display: grid; gap: 4px; padding: 4px; min-height: 0; justify-items: center; }
+.m-miniatura img, .m-vuota { width: 100%; aspect-ratio: 1; object-fit: contain; display: block; }
+.m-anteprima { overflow: auto; padding: 16px; display: flex; justify-content: center; align-items: flex-start; }
+.f-scala { position: relative; flex: none; }
+.f-scala > .foglio { position: absolute; top: 0; left: 0; transform-origin: 0 0; }
+@media (width < 820px) { .m-corpo { grid-template-columns: 1fr; overflow: auto; } .m-modulo, .m-anteprima { overflow: visible; } }
+
+/* ---------- il foglio A4: 210 × 297 mm, margine sinistro largo per la foratura ----------
+   Impaginato della prima versione. Altezze limitate per testi e riquadri: il foglio non esce dall'area stampabile. */
+.foglio { position: relative; box-sizing: border-box; width: 210mm; height: 297mm; padding: 12mm 17mm 10mm 27mm; display: flex; flex-direction: column; gap: 4mm; overflow: hidden; }
+/* fori: due, a 80 mm uno dall'altro, centrati sull'altezza (ISO 838), a 12 mm dal bordo */
+.f-fori { position: absolute; inset: 0 auto 0 0; width: 22mm; }
+.f-fori i { position: absolute; left: 9.25mm; width: 5.5mm; height: 5.5mm; border-radius: 50%; }
+.f-fori i:first-child { top: calc(50% - 40mm - 2.75mm); }
+.f-fori i:last-child { top: calc(50% + 40mm - 2.75mm); }
+/* unghia della rubrica: sul bordo destro, a un'altezza che dipende dalla voce (--pos da 0 a 1) */
+.f-unghia { position: absolute; right: 0; width: 11mm; height: 30mm; top: calc(14mm + (297mm - 28mm - 30mm) * var(--pos, 0)); display: grid; place-items: center; }
+.f-unghia span { writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; max-height: 28mm; overflow: hidden; }
+
+.f-testa { flex: none; display: flex; justify-content: space-between; align-items: flex-end; gap: 6mm; padding-bottom: 1.8mm; }
+.f-testa p { margin: 0; }
+.f-titolo { flex: none; display: grid; gap: 1mm; }
+.f-titolo p, .f-titolo h1 { margin: 0; }
+.f-nome { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+
+/* dati a sinistra, immagine a destra: l'immagine ha la parte più grande */
+.f-corpo { flex: none; display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 6mm; align-items: start; }
+.f-dati { margin: 0; display: grid; }
+.f-riga { display: grid; grid-template-columns: 22mm minmax(0, 1fr); gap: 2.5mm; padding: 1.2mm 0; align-items: baseline; }
+.f-riga dt, .f-riga dd { margin: 0; }
+.f-riga dd { overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.f-immagine { position: relative; height: 110mm; }
+.f-immagine img { position: absolute; inset: 3mm; width: calc(100% - 6mm); height: calc(100% - 6mm); object-fit: contain; display: block; }
+
+.f-striscia { flex: none; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 3mm; height: 27mm; }
+.f-mini { position: relative; }
+.f-mini img { position: absolute; inset: 1.5mm; width: calc(100% - 3mm); height: calc(100% - 3mm); object-fit: contain; display: block; }
+
+.f-blocco { flex: none; display: grid; gap: 1.2mm; align-content: start; padding-top: 1.6mm; min-width: 0; }
+.f-blocco h2, .f-blocco p { margin: 0; }
+.f-blocco > p { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
+.f-descrizione > p { -webkit-line-clamp: 6; }
+.f-notizie > p { -webkit-line-clamp: 4; }
+.f-bibliografia > p { -webkit-line-clamp: 2; }
+
+/* tag e note affiancati; prendono l'altezza che resta sopra il cartiglio */
+.f-due { flex: 1 1 auto; min-height: 30mm; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 6mm; overflow: hidden; }
+.f-tag { overflow: hidden; }
+.f-tag h2 + p { margin-top: 0; }
+.f-tag p + h2 { margin-top: 1.6mm; }
+.f-elenco { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.f-note { grid-template-rows: auto 1fr; }
+.f-righe { min-height: 0; }
+
+/* cartiglio: tre celle, basso */
+.f-piede { flex: none; display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr) minmax(0, 1fr); }
+.f-cella { display: grid; gap: 0.5mm; align-content: start; padding: 1.4mm 3mm 0 0; min-width: 0; }
+.f-cella + .f-cella { padding-left: 3mm; }
+.f-cella span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---------- stampa: solo il foglio, a grandezza vera ---------- */
+.foglio-stampa { display: none; }
+@media print {
+  @page { size: A4 portrait; margin: 0; }
+  body.stampa-foglio { margin: 0; }
+  body.stampa-foglio > :not(.foglio-stampa) { display: none !important; }
+  body.stampa-foglio > .foglio-stampa { display: block; }
+  .foglio-stampa .foglio { transform: none; }
+}

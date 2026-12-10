@@ -1,4 +1,25 @@
-/* Home: solo layout. */
-.intro { display: grid; gap: 8px; max-width: 60ch; }
-.voci { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
-.voce { display: grid; gap: 8px; padding: 20px; text-decoration: none; min-height: 120px; align-content: start; }
+/* Home: solo layout. Colori e filetti in shared/stile/stile.css (.passo, .accento, .filetto-sopra). */
+main.pagina.home { gap: 40px; }
+.home .intro { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: end; padding-top: 8px; }
+.home .frase { max-width: 24ch; }
+.giorni { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; justify-self: end; width: min(100%, 520px); }
+.giorni > div { display: grid; gap: 2px; padding-top: 8px; }
+
+.percorso { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; }
+.passo { position: relative; display: grid; grid-template-rows: auto 1fr auto; gap: 14px; min-height: 260px; padding: 18px 20px 20px; margin-right: -1px; text-decoration: none; }
+.passo-giorno { position: absolute; top: 20px; right: 20px; }
+.passo-corpo { display: grid; gap: 8px; align-content: end; }
+
+.strumenti { display: flex; flex-wrap: wrap; gap: 12px 32px; padding-top: 12px; }
+.strumenti a { display: flex; gap: 10px; align-items: baseline; text-decoration: none; }
+
+@media (max-width: 1100px) {
+  .home .intro { grid-template-columns: 1fr; }
+  .giorni { justify-self: start; }
+  .percorso { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .passo { margin-right: 0; }
+}
+@media (max-width: 560px) {
+  .percorso { grid-template-columns: 1fr; }
+  .passo { min-height: 200px; }
+}

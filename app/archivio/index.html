@@ -11,7 +11,14 @@
 </head>
 <body class="t-testo">
 <main class="pagina" id="pagina"></main>
-<script type="importmap">{ "imports": { "zod": "/vendor/zod/index.js" } }</script>
+<!-- pdf-lib, fontkit e fflate servono solo alla scheda A4 in PDF (si caricano quando servono) -->
+<script src="/vendor/fontkit/fontkit.umd.min.js" defer></script>
+<script type="importmap">{ "imports": {
+  "zod": "/vendor/zod/index.js",
+  "pdf-lib": "/vendor/pdf-lib/pdf-lib.esm.min.js",
+  "@pdf-lib/fontkit": "/stampa/fontkit.js",
+  "fflate": "/vendor/fflate/esm/browser.js"
+} }</script>
 <script type="module" src="/archivio/archivio.js"></script>
 </body>
 </html>

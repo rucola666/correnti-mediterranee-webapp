@@ -2,7 +2,7 @@
 // regole di unione per blocco, conflitti sui nativi, importazione di oggetti nuovi, zip di un oggetto.
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
-import { zipSync, unzipSync } from 'fflate';
+import { zipSync, unzipSync, Zip, ZipDeflate, ZipPassThrough } from 'fflate';
 import { percorsiArchivio, leggiImpostazioni } from './archivio.js';
 import { dividiLuogo } from './luoghi.js';
 import { leggiJson, scriviJson, errore, dentro } from './fs-sicuro.js';
@@ -414,12 +414,11 @@ export function togliGps(buf) {
 }
 
 /** Zip della cartella oggetto, pronto da far circolare. GPS tolto dagli originali salvo scelta (D6). */
-export async function zipOggetto(radice, uid) {
-  const dir = await trovaCartella(radice, uid);
+/** File di una cartella oggetto, pronti per lo zip: { 'cartella/percorso': [byte, opzioni] }. GPS tolto se non voluto. */
+async function fileOggetto(dir, prefisso = path.basename(dir)) {
   const nativi = await leggiJson(path.join(dir, 'nativi.json'), { immagini: [] });
   const oggetto = await leggiJson(path.join(dir, 'oggetto.json'));
   const conGps = new Set(nativi.immagini.filter((i) => i.gps).map((i) => oggetto.immagini.find((x) => x.id === i.id)?.file).filter(Boolean));
-  const nome = path.basename(dir);
   const file = {};
   async function aggiungi(rel) {
     for (const v of await fs.readdir(path.join(dir, rel), { withFileTypes: true })) {
@@ -428,11 +427,53 @@ export async function zipOggetto(radice, uid) {
       if (v.isDirectory()) { await aggiungi(r); continue; }
       let dati = await fs.readFile(path.join(dir, r));
       if (r.startsWith('originali/') && !conGps.has(r)) dati = togliGps(dati).buffer;
-      file[`${nome}/${r}`] = [new Uint8Array(dati), { level: /\.(json|jsonl|txt|md)$/.test(r) ? 6 : 0 }];
+      file[`${prefisso}/${r}`] = [new Uint8Array(dati), { level: /\.(json|jsonl|txt|md)$/.test(r) ? 6 : 0 }];
     }
   }
   await aggiungi('');
-  return { nome: `${nome}.zip`, dati: zipSync(file) };
+  return { oggetto, file };
+}
+
+export async function zipOggetto(radice, uid) {
+  const dir = await trovaCartella(radice, uid);
+  const { file } = await fileOggetto(dir);
+  return { nome: `${path.basename(dir)}.zip`, dati: zipSync(file) };
+}
+
+/**
+ * Zip di tutto l'archivio: una cartella per ogni oggetto registrato (quelli a metà registrazione no).
+ * Si scrive a pezzi con `scrivi`, oggetto per oggetto, senza tenere tutto in memoria.
+ * @returns {Promise<number>} quanti oggetti
+ */
+export async function zipArchivio(radice, scrivi) {
+  const reg = percorsiArchivio(radice).registrati;
+  const radiceZip = `archivio-${new Date().toISOString().slice(0, 10)}`;
+  let fine, sbaglio;
+  const finito = new Promise((ok, no) => { fine = ok; sbaglio = no; });
+  const zip = new Zip((err, dati, ultimo) => {
+    if (err) return sbaglio(err);
+    scrivi(dati);
+    if (ultimo) fine();
+  });
+  let n = 0;
+  try {
+    for (const nome of (await fs.readdir(reg)).sort()) {
+      if (nome.startsWith('.')) continue;
+      const dir = path.join(reg, nome);
+      const o = await leggiJson(path.join(dir, 'oggetto.json'), null).catch(() => null);
+      if (!o || o.stato === 'in-registrazione') continue;
+      const { file } = await fileOggetto(dir, `${radiceZip}/${nome}`);
+      for (const [percorso, [dati, { level }]] of Object.entries(file)) {
+        const voce = level ? new ZipDeflate(percorso, { level }) : new ZipPassThrough(percorso);
+        zip.add(voce);
+        voce.push(dati, true);
+      }
+      n++;
+    }
+    zip.end();
+  } catch (e) { zip.terminate(); throw e; }
+  await finito;
+  return n;
 }
 
 /** Riceve uno zip (cartella oggetto o candidato) e lo scompatta in in-arrivo/. */

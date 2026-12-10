@@ -6,7 +6,7 @@ import sharp from 'sharp';
 import { RADICE_REPO, APP_ID, preparaArchivio, leggiImpostazioni, aggiornaImpostazioni, percorsiArchivio } from './archivio.js';
 import { leggiJson, dentro, errore } from './fs-sicuro.js';
 import { siglaArchivista } from '../shared/schema/codice.js';
-import { unisciCandidato, zipOggetto, riceviZip } from './unione.js';
+import { unisciCandidato, zipOggetto, zipArchivio, riceviZip } from './unione.js';
 import { controlloSito, costruisciSito } from './sito.js';
 import { indiceArchivio, elencaViste, salvaVista, eliminaVista } from './indice.js';
 import { creaCandidato, scriviFileCandidato, elencaCandidati, analizzaCandidato, cartellaCandidato } from './candidati.js';
@@ -78,6 +78,12 @@ export async function creaApp({ archivio = path.join(RADICE_REPO, 'archivio') } 
     const z = await zipOggetto(archivio, req.params.uid);
     res.type('application/zip').attachment(z.nome).send(Buffer.from(z.dati));
   });
+  // tutto l'archivio in uno zip: una cartella per oggetto registrato
+  api.get('/archivio/zip', async (_req, res) => {
+    res.type('application/zip').attachment(`archivio-correnti-${new Date().toISOString().slice(0, 10)}.zip`);
+    await zipArchivio(archivio, (pezzo) => res.write(Buffer.from(pezzo)));
+    res.end();
+  });
   api.post('/candidati/zip', binario, async (req, res) => res.json(await riceviZip(archivio, String(req.query.nome ?? 'cartella.zip'), req.body, creaCandidato)));
   api.get('/indice', async (_req, res) => res.json(await indiceArchivio(archivio)));
   api.get('/viste', async (_req, res) => res.json(await elencaViste(archivio)));
@@ -121,6 +127,7 @@ export async function creaApp({ archivio = path.join(RADICE_REPO, 'archivio') } 
   app.use('/vendor/pdf-lib', statico('node_modules/pdf-lib/dist'));
   app.use('/vendor/fontkit', statico('node_modules/@pdf-lib/fontkit/dist'));
   app.use('/vendor/pdfjs', statico('node_modules/pdfjs-dist/build'));
+  app.use('/vendor/fflate', statico('node_modules/fflate'));
   app.use('/docs', statico('docs'));
   // anteprima del sito esportato, così com'è (percorsi relativi: funziona anche da una sottocartella)
   app.use('/sito-anteprima', express.static(path.join(archivio, 'sito'), { index: 'index.html', dotfiles: 'ignore', setHeaders: (r) => r.set('Cache-Control', 'no-cache') }));

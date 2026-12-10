@@ -1,6 +1,7 @@
 // Scheda dell'oggetto nella webapp: rilettura e modifica di dati, tag e varianti senza ripassare
 // dalla registrazione. Le modifiche restano in sospeso finché non si preme Salva (attivo solo se
-// qualcosa è cambiato). L'elaborazione grafica di una colonna (quadrante) si riapre in una finestra con l'editor.
+// qualcosa è cambiato). "Modifica" (uno per immagine) riapre in una finestra l'elaborazione grafica
+// completa, come nella registrazione: ritaglio, sfondo e le tre elaborazioni threshold.
 // Il sito statico non carica questo file: lì la scheda resta in sola lettura (archivio.js).
 
 import { t, el, api, conferma } from '/comune.js';
@@ -8,8 +9,9 @@ import { titoloValido } from '/shared/schema/schema.js';
 import { QUADRANTI, fileVariante, migraRicetta } from '/shared/tassonomie/ricette.js';
 import { bloccoTag, cancellaCampoGlobale } from '/tag.js';
 import { CAMPI_LUOGO, origineLuogo } from '/luoghi.js';
+import { contenutoRitaglio } from '/tassonomie/ritaglio.js';
 
-for (const href of ['/tag.css', '/tassonomie/tassonomie.css']) {
+for (const href of ['/tag.css', '/tassonomie/tassonomie.css', '/ritaglia/ritaglia.css']) {
   if (!document.querySelector(`link[href="${href}"]`)) document.head.append(el('link', { rel: 'stylesheet', href }));
 }
 
@@ -74,12 +76,12 @@ export async function apriSchedaModifica(dialogo, { uid, immagine, quadrante, ca
 
   const stato = el('p', { class: 't-didascalia', role: 'status' });
   const salva = el('button', { type: 'button', class: 'primario', disabled: true }, t('archivio.salva'));
-  // un pulsante "Modifica" per colonna: riapre l'elaborazione grafica solo di quel quadrante
+  // un pulsante "Modifica" per immagine: riapre la sua elaborazione grafica completa
   const modifiche = [];
   const segna = () => {
     const c = cambiato();
     salva.disabled = !c;
-    for (const b of modifiche) { b.disabled = c; b.title = c ? t('archivio.prima_salva') : ''; }
+    for (const b of modifiche) { b.disabled = c; b.title = c ? t('archivio.prima_salva') : t('archivio.modifica_aiuto'); }
   };
 
   const o = () => dati.oggetto;
@@ -126,7 +128,7 @@ export async function apriSchedaModifica(dialogo, { uid, immagine, quadrante, ca
     if (altra) disegnaDati();
   }
 
-  /** Una cella della tabella: le varianti di un'immagine per un quadrante, poi "Modifica". */
+  /** Una cella della tabella: le varianti di un'immagine per un quadrante. */
   function cella(i, q) {
     const voci = ordini[i]?.[q] ?? [];
     let trascinata = null;
@@ -169,11 +171,8 @@ export async function apriSchedaModifica(dialogo, { uid, immagine, quadrante, ca
       });
       return li;
     }));
-    const modifica = el('button', { type: 'button', class: 'modifica', onclick: () => { if (img !== i) scegli(i, q, voci[0] ?? 'principale'); apriElaborazione(q); } }, t('archivio.modifica'));
-    modifiche.push(modifica);
     return el('div', { class: 'cella', role: 'cell' },
-      voci.length ? elenco : el('p', { class: 't-didascalia' }, t('archivio.senza_tassonomie')),
-      modifica);
+      voci.length ? elenco : el('p', { class: 't-didascalia' }, t('archivio.senza_tassonomie')));
   }
 
   /** Tabella delle elaborazioni grafiche: una riga per immagine, una colonna per quadrante. */
@@ -187,14 +186,20 @@ export async function apriSchedaModifica(dialogo, { uid, immagine, quadrante, ca
       ...o().immagini.map((i) => el('div', { class: 'riga-tabella', role: 'row' },
         el('div', { role: 'rowheader', class: 'testa-riga' }, el('button', { type: 'button', class: 'immagine-testa', 'aria-pressed': String(i.id === img),
           onclick: () => scegli(i.id, scelta.q, ordini[i.id]?.[scelta.q]?.[0] ?? 'principale') }, i.id),
-          // lo sfondo vale per tutte le colonne dell'immagine: si corregge da qui
-          (() => { const b = el('button', { type: 'button', class: 'piccolo', title: t('archivio.sfondo_aiuto'), onclick: () => { if (img !== i.id) scegli(i.id, scelta.q, ordini[i.id]?.[scelta.q]?.[0] ?? 'principale'); apriElaborazione(null); } }, t('archivio.sfondo')); modifiche.push(b); return b; })()),
+          // ritaglio, sfondo e le tre elaborazioni dell'immagine: tutto nella stessa finestra
+          (() => { const b = el('button', { type: 'button', class: 'piccolo', title: t('archivio.modifica_aiuto'), onclick: () => { if (img !== i.id) scegli(i.id, scelta.q, ordini[i.id]?.[scelta.q]?.[0] ?? 'principale'); apriElaborazione(); } }, t('archivio.modifica')); modifiche.push(b); return b; })()),
         ...QUADRANTI.map((q) => cella(i.id, q)))));
     segna();
   }
 
   // ------------------------------------------------ colonna dei dati
   const datiBox = el('div', { class: 'dati-scheda' });
+  const aperte = { dati: true, catalogazione: true };
+  const bottoneA4 = el('button', { type: 'button', class: 'apri-a4', title: t('foglio.apri_aiuto'), onclick: async () => {
+    if (cambiato()) { stato.textContent = `⚠ ${t('archivio.prima_salva')}`; return; }
+    const { apriFoglioA4 } = await import('./foglio.js');
+    apriFoglioA4({ uid, immagine: img, campi, motori });
+  } }, t('foglio.apri'));
   const titoloH = el('h2', { class: 't-titolo' });
   const codiceP = el('p', { class: 't-dato secondario' });
 
@@ -216,9 +221,15 @@ export async function apriSchedaModifica(dialogo, { uid, immagine, quadrante, ca
       return [el('dt', { class: 't-etichetta' }, nome), el('dd', { class: 't-testo' }, Array.isArray(val) ? val.map((x) => x?.valore ?? x).join(', ') : String(val))];
     }).filter(Boolean).flat();
     const tagImmagine = (agg.immagini[img] ??= {});
+    // "Dati" e "Catalogazione" si chiudono e si riaprono; restano come li si è lasciati finché la scheda è aperta
+    const tendina = (chiave, titolo, classe, ...figli) => {
+      const d = el('details', { class: `tendina ${classe}`, open: aperte[chiave] }, el('summary', {}, el('h3', { class: 't-sottotitolo' }, titolo)), el('div', { class: 'corpo-tendina' }, ...figli));
+      d.addEventListener('toggle', () => { aperte[chiave] = d.open; });
+      return d;
+    };
     datiBox.replaceChildren(
-      el('section', { class: 'modulo-scheda' },
-        el('h3', { class: 't-sottotitolo' }, t('archivio.scheda_catalogo')),
+      bottoneA4,
+      tendina('dati', t('archivio.scheda_catalogo'), 'modulo-scheda',
         el('p', { class: 't-didascalia' }, t(`archivio.tipo_${tipo}`)),
         campoTesto('titolo', t('registra.campo_titolo')),
         campoTesto('link', t('registra.campo_link')),
@@ -230,8 +241,7 @@ export async function apriSchedaModifica(dialogo, { uid, immagine, quadrante, ca
         ...(tipo === 'ObjA' ? [campoTesto('materiali', t('registra.materiali')), campoTesto('tecniche', t('registra.tecniche')), campoTesto('dimensioni', t('registra.dimensioni'))] : []),
         ...(tipo === 'ObjF' ? [campoTesto('fotografo', t('registra.fotografo')), campoTesto('supporto', t('registra.supporto')), campoTesto('tecnica_foto', t('registra.tecnica_foto')), campoTesto('luogo_ripresa', t('registra.luogo_ripresa'))] : []),
         sola.length ? el('dl', {}, sola) : null),
-      el('section', { class: 'tag-scheda' },
-        el('h3', { class: 't-sottotitolo' }, t('archivio.scheda_noi')),
+      tendina('catalogazione', t('archivio.scheda_noi'), 'tag-scheda',
         el('p', { class: 't-didascalia' }, t('archivio.livello_oggetto')),
         bloccoTag(campi, agg.oggetto, 'oggetto', segna, cancellaCampo),
         el('p', { class: 't-didascalia' }, `${t('archivio.livello_immagine')} ${img}`),
@@ -307,9 +317,11 @@ export async function apriSchedaModifica(dialogo, { uid, immagine, quadrante, ca
   });
 
   // ------------------------------------------------ elaborazione grafica in una finestra
+  // La stessa dell'elaborazione grafica della registrazione: card "Immagine" con il ritaglio, card dello sfondo,
+  // i tre quadranti. Un ritaglio applicato riscrive subito il master: l'editor si riapre sull'inquadratura nuova.
   const finestra = el('dialog', { class: 'finestra-elaborazione' });
   dialogo.after(finestra);
-  async function apriElaborazione(q) {
+  async function apriElaborazione(ricettaInCorso) {
     if (cambiato()) return;
     const voce = o().immagini.find((i) => i.id === img);
     const [{ creaEditor }, { caricaMaster, salvaTassonomie }] = await Promise.all([import('/tassonomie/editor.js'), import('/tassonomie/salva.js')]);
@@ -319,37 +331,36 @@ export async function apriSchedaModifica(dialogo, { uid, immagine, quadrante, ca
     const annulla = el('button', { type: 'button' }, t('app.annulla'));
     const ok = el('button', { type: 'button', class: 'primario' }, t('archivio.salva_elaborazione'));
     finestra.replaceChildren(
-      el('header', {}, el('h2', { class: 't-sottotitolo' }, `${q ? nomeQ(q) : t('archivio.sfondo')} · ${o().codice} · ${img}`)),
+      el('header', {}, el('h2', { class: 't-sottotitolo' }, `${t('archivio.modifica')} · ${o().codice} · ${img}`)),
       corpo,
       el('footer', {}, barra, statoE, annulla, ok));
-    finestra.showModal();
-    let ed = null;
-    const chiudi = () => { ed?.distruggi(); ed = null; finestra.close(); finestra.replaceChildren(); };
+    if (!finestra.open) finestra.showModal();
+    let ed = null, ritagliata = !!ricettaInCorso;
+    const chiudi = () => {
+      ed?.distruggi(); ed = null; finestra.close(); finestra.replaceChildren();
+      // dopo un ritaglio le elaborazioni salvate non valgono più: la scheda lo deve mostrare
+      if (ritagliata) { azzera(); disegnaTutto(); onSalvato?.(); }
+    };
     annulla.onclick = chiudi;
     finestra.oncancel = (e) => { e.preventDefault(); chiudi(); };
     try {
-      ed = await creaEditor(corpo, { ricetta: dati.tassonomie?.[img] ?? undefined });
-      if (q) {
-        // si vede solo il quadrante della colonna: gli altri restano come sono (si ricalcolano uguali)
-        corpo.classList.add('solo-quadrante');
-        corpo.querySelectorAll('.quadrante').forEach((a) => { a.hidden = a.dataset.quadrante !== q; });
-        corpo.querySelector('.schede-lavoro').hidden = true;
-      } else {
-        // sfondo: la sua card, con i tre quadranti sotto per vederne l'effetto
-        corpo.querySelector('.scheda-lavoro.immagine').hidden = true;
-      }
-      await ed.carica(await caricaMaster(o(), voce));
+      const ritaglio = contenutoRitaglio(dati, voce, {
+        ricettaCorrente: () => ed.ricetta(),
+        onAggiornato: (nuovi) => { dati = nuovi; },
+        riapri: (r) => { ed?.distruggi(); ed = null; apriElaborazione(r); },
+      });
+      if (ricettaInCorso) statoE.textContent = `⚠ ${t('archivio.ritaglio_fatto')}`;
+      ed = await creaEditor(corpo, { ricetta: ricettaInCorso ?? dati.tassonomie?.[img] ?? undefined, immagine: ritaglio });
+      await ed.carica(await caricaMaster(o(), o().immagini.find((i) => i.id === img)));
     } catch (e) { statoE.textContent = `⚠ ${e.message}`; }
     ok.onclick = async () => {
       ok.disabled = annulla.disabled = true; barra.hidden = false; statoE.textContent = t('archivio.salvataggio');
       try {
-        dati = await salvaTassonomie(o(), voce, ed, (x) => (barra.value = x));
+        dati = await salvaTassonomie(o(), o().immagini.find((i) => i.id === img), ed, (x) => (barra.value = x));
+        ritagliata = true; // ridisegna la scheda alla chiusura
+        scelta = { q: scelta.q, chiave: 'principale' };
         chiudi();
-        azzera();
-        scelta = { q: q ?? scelta.q, chiave: 'principale' };
-        disegnaTutto();
         stato.textContent = t('archivio.elaborazione_salvata');
-        onSalvato?.();
       } catch (e) {
         statoE.textContent = `⚠ ${e.message}`; ok.disabled = annulla.disabled = false; barra.hidden = true;
       }
@@ -374,11 +385,6 @@ export async function apriSchedaModifica(dialogo, { uid, immagine, quadrante, ca
       datiBox),
     el('footer', { class: 'piede-scheda' },
       el('span', { class: 'azioni-piede' },
-        el('button', { type: 'button', title: t('foglio.apri_aiuto'), onclick: async () => {
-          if (cambiato()) { stato.textContent = `⚠ ${t('archivio.prima_salva')}`; return; }
-          const { apriFoglioA4 } = await import('./foglio.js');
-          apriFoglioA4({ uid, immagine: img, campi, motori });
-        } }, t('foglio.apri')),
         el('a', { class: 'pulsante', href: `/api/oggetti/${uid}/zip`, download: '', title: t('archivio.scarica_zip_aiuto') }, t('archivio.scarica_zip'))),
       el('span', { class: 'salva-scheda' }, stato, salva))));
   disegnaTutto();

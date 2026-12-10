@@ -47,7 +47,6 @@
 .immagine-testa { padding: 4px 12px; }
 .testa-riga { display: grid; gap: 6px; align-content: start; justify-items: start; }
 .cella { display: grid; gap: 6px; align-content: start; }
-.cella .modifica { justify-self: start; }
 .quadrante-testa { width: 100%; }
 .varianti { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .variante { position: relative; }
@@ -58,9 +57,16 @@
 .azioni-variante { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; margin-top: 3px; }
 .azioni-variante .piccolo { min-height: 26px; min-width: 28px; padding: 0 6px; }
 .maniglia { cursor: grab; padding: 0 4px; user-select: none; }
-.finestra-elaborazione .solo-quadrante .quadranti { grid-template-columns: minmax(0, 900px); justify-content: center; }
-.modulo-scheda, .tag-scheda { display: grid; gap: 10px; }
 .modulo-scheda textarea { min-height: 5em; }
+/* "Dati" e "Catalogazione": tendine aperte all'inizio; "Scheda A4" in alto a destra, all'altezza di "Dati" */
+.dati-scheda { position: relative; }
+.dati-scheda > .apri-a4 { position: absolute; top: 0; right: 0; }
+.tendina > summary { list-style: none; display: flex; align-items: center; gap: 8px; min-height: 38px; }
+.tendina > summary::-webkit-details-marker { display: none; }
+.tendina > summary::before { content: "+"; display: inline-block; width: 1em; }
+.tendina[open] > summary::before { content: "−"; }
+.dati-scheda > .tendina:first-of-type > summary { padding-right: 9em; }
+.corpo-tendina { display: grid; gap: 10px; padding-top: 8px; }
 .piede-scheda { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding-top: 12px; border-top: var(--bordo-sottile); }
 .salva-scheda { display: flex; align-items: center; gap: 12px; }
 .finestra-elaborazione { width: min(1500px, 97vw); max-height: 96vh; padding: 16px 20px 20px; }
@@ -80,6 +86,10 @@
 .dati-scheda dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 6px 0 0; }
 .dati-scheda dd { margin: 0; }
 .barra-risultati { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+/* "Esporta zip archivio" in alto a destra, all'altezza del titolo "Archivio" */
+.testa-archivio { display: flex; justify-content: space-between; align-items: start; gap: 16px; flex-wrap: wrap; }
+.azioni-archivio { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: flex-end; }
+.esito-esporta:empty { display: none; }
 
 /* telefono: controlli chiusi sopra i risultati */
 .apri-controlli { display: none; width: 100%; }

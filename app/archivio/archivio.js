@@ -67,7 +67,21 @@ let ui = uiDaFiltro(vista.filtro);
 
 const risultati = el('section', { class: 'risultati', 'aria-live': 'polite' });
 const conteggio = el('p', { class: 't-didascalia', role: 'status' });
-const linkPdf = el('a', { class: 'pulsante' }, t('archivio.pdf'));
+// nella webapp: "Esporta schede A4" (gli oggetti di questa vista) ed "Esporta zip archivio" (tutto l'archivio)
+const statoEsporta = el('p', { class: 't-didascalia esito-esporta', role: 'status' });
+const esportaA4 = SITO ? null : el('button', { type: 'button', class: 'primario', title: t('archivio.esporta_a4_aiuto'), onclick: async () => {
+  const uids = [...new Set(applicaVista(indice, vista).gruppi.flatMap((g) => g.elementi).map((e) => e.oggetto.uid))];
+  if (!uids.length) return;
+  esportaA4.disabled = true;
+  try {
+    const { esportaSchedeA4 } = await import('./foglio.js');
+    const { fatti, errori } = await esportaSchedeA4(uids, { campi, avanza: (f, n) => { statoEsporta.textContent = t('archivio.esporta_a4_in_corso').replace('{fatti}', f).replace('{totale}', n); } });
+    statoEsporta.textContent = [t('archivio.esporta_a4_fatto').replace('{fatti}', fatti),
+      errori.length ? `⚠ ${t('archivio.esporta_a4_errori').replace('{errori}', errori.join('; '))}` : ''].filter(Boolean).join(' · ');
+  } catch (e) { statoEsporta.textContent = `⚠ ${e.message}`; }
+  esportaA4.disabled = false;
+} }, t('archivio.esporta_a4'));
+const esportaZip = SITO ? null : el('a', { class: 'pulsante primario', href: '/api/archivio/zip', download: '', title: t('archivio.esporta_zip_aiuto') }, t('archivio.esporta_zip'));
 const altreBox = el('div', { class: 'altre' });
 const scheda = el('dialog', { class: 'scheda-oggetto' });
 document.body.append(scheda);
@@ -76,7 +90,6 @@ const controlli = el('aside', { class: 'controlli' });
 function aggiorna() {
   vista.filtro = filtroDaUi(ui);
   history.replaceState(null, '', `#${encodeURIComponent(JSON.stringify(vista))}`);
-  if (!SITO) linkPdf.href = `/stampa/${location.hash}`;
   disegnaFaccette();
   disegnaRisultati();
 }
@@ -256,9 +269,11 @@ const apriControlli = el('button', { type: 'button', class: 'apri-controlli', 'a
   apriControlli.setAttribute('aria-expanded', String(aperti));
 } }, t('archivio.filtri_e_vista'));
 pagina.replaceChildren(
-  el('div', { class: 'intro' }, el('h1', { class: 't-titolo' }, t(SITO ? 'sito.titolo' : 'archivio.titolo')), el('p', { class: 't-didascalia' }, t(SITO ? 'sito.intro' : 'archivio.intro'))),
+  el('div', { class: 'testa-archivio' },
+    el('div', { class: 'intro' }, el('h1', { class: 't-titolo' }, t(SITO ? 'sito.titolo' : 'archivio.titolo')), el('p', { class: 't-didascalia' }, t(SITO ? 'sito.intro' : 'archivio.intro'))),
+    esportaZip ? el('div', { class: 'azioni-archivio' }, esportaZip) : null),
   el('div', { class: 'archivio' }, el('div', { class: 'colonna-controlli' }, apriControlli, controlli),
-    el('div', { class: 'colonna-risultati' }, el('div', { class: 'barra-risultati' }, conteggio, SITO ? null : linkPdf), risultati)));
+    el('div', { class: 'colonna-risultati' }, el('div', { class: 'barra-risultati' }, conteggio, el('span', { class: 'azioni-archivio' }, statoEsporta, esportaA4)), risultati)));
 disegnaControlli();
 aggiorna();
 // la cascata ricalcola le colonne quando cambia la larghezza

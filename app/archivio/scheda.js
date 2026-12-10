@@ -376,7 +376,13 @@ export async function apriSchedaModifica(dialogo, { uid, immagine, quadrante, ca
       el('div', { class: 'immagini-scheda' }, grande, tabella),
       datiBox),
     el('footer', { class: 'piede-scheda' },
-      el('a', { class: 'pulsante', href: `/api/oggetti/${uid}/zip`, download: '', title: t('archivio.scarica_zip_aiuto') }, t('archivio.scarica_zip')),
+      el('span', { class: 'azioni-piede' },
+        el('button', { type: 'button', title: t('foglio.apri_aiuto'), onclick: async () => {
+          if (cambiato()) { stato.textContent = `⚠ ${t('archivio.prima_salva')}`; return; }
+          const { apriFoglioA4 } = await import('./foglio.js');
+          apriFoglioA4({ uid, immagine: img, campi, motori });
+        } }, t('foglio.apri')),
+        el('a', { class: 'pulsante', href: `/api/oggetti/${uid}/zip`, download: '', title: t('archivio.scarica_zip_aiuto') }, t('archivio.scarica_zip'))),
       el('span', { class: 'salva-scheda' }, stato, salva))));
   disegnaTutto();
   dialogo.showModal();

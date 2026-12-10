@@ -10,9 +10,9 @@ function datalist(campi, c) {
 }
 
 /** Campo con le sue voci a "chip": Invio o virgola aggiungono, × toglie. */
-function campoTag(campi, blocco, c, onCambio, cancella) {
+function campoTag(campi, blocco, c, onCambio, cancella, testoCancella = t('tag.cancella_campo')) {
   const chips = el('div', { class: 'chips' });
-  const input = el('input', { type: 'text', list: datalist(campi, c), 'aria-label': campi[c]?.etichetta ?? c });
+  const input = el('input', { type: 'text', list: datalist(campi, c), 'aria-label': campi[c]?.etichetta ?? c, placeholder: t('tag.scrivi') });
   const disegna = () => {
     chips.replaceChildren(...(blocco[c] ?? []).map((v) => el('span', { class: 'chip t-testo' }, v,
       el('button', { type: 'button', 'aria-label': `${t('tassonomie.rimuovi')} ${v}`, onclick: () => {
@@ -31,9 +31,9 @@ function campoTag(campi, blocco, c, onCambio, cancella) {
   disegna();
   const nome = campi[c]?.etichetta ?? c;
   const etichetta = cancella
-    ? el('span', { class: 'etichetta-campo' }, el('span', { class: 't-didascalia' }, nome),
-      el('button', { type: 'button', class: 'piccolo cancella-campo', title: `${t('tag.cancella_campo')}: ${nome}`, 'aria-label': `${t('tag.cancella_campo')}: ${nome}`, onclick: () => cancella(c) }, '×'))
-    : el('span', { class: 't-didascalia' }, nome);
+    ? el('span', { class: 'etichetta-campo' }, el('span', { class: 't-etichetta' }, nome),
+      el('button', { type: 'button', class: 'piccolo cancella-campo', title: `${testoCancella}: ${nome}`, 'aria-label': `${testoCancella}: ${nome}`, onclick: () => cancella(c) }, '×'))
+    : el('span', { class: 'etichetta-campo' }, el('span', { class: 't-etichetta' }, nome));
   return el('div', { class: 'tag-campo' }, etichetta, chips);
 }
 
@@ -43,11 +43,20 @@ function campoTag(campi, blocco, c, onCambio, cancella) {
  * campo che esiste già nel catalogo ha una × per cancellarlo da tutto l'archivio.
  */
 export function bloccoTag(campi, blocco, livello, onCambio = () => {}, cancella = null) {
-  const contenitore = el('div', { class: 'cursori' });
+  const contenitore = el('div', { class: 'campi-tag' });
   const disegna = () => {
     const nomi = Object.keys(campi).filter((c) => campi[c].livelli?.includes(livello));
     for (const c of Object.keys(blocco)) if (!nomi.includes(c)) nomi.push(c);
-    contenitore.replaceChildren(...nomi.map((c) => campoTag(campi, blocco, c, onCambio, cancella && !campi[c]?.solo_qui ? cancella : null)));
+    // un campo appena creato qui si toglie subito (solo da qui); quelli aggiunti al catalogo con `cancella`;
+    // i campi iniziali (soggetto, inquadratura, evoca) non si cancellano
+    contenitore.replaceChildren(...nomi.map((c) => (campi[c]?.solo_qui
+      ? campoTag(campi, blocco, c, onCambio, togliNuovo, t('tag.togli_campo'))
+      : campoTag(campi, blocco, c, onCambio, campi[c]?.iniziale ? null : cancella))));
+  };
+  const togliNuovo = (c) => {
+    delete blocco[c];
+    if (campi[c]) { campi[c].livelli = (campi[c].livelli ?? []).filter((l) => l !== livello); if (!campi[c].livelli.length) delete campi[c]; }
+    disegna(); onCambio();
   };
   const nuovo = el('input', { type: 'text', placeholder: t('registra.nuovo_campo'), 'aria-label': t('registra.nuovo_campo') });
   const aggiungi = () => {
@@ -62,5 +71,5 @@ export function bloccoTag(campi, blocco, livello, onCambio = () => {}, cancella 
   };
   nuovo.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); aggiungi(); } });
   disegna();
-  return el('div', { class: 'cursori' }, contenitore, el('div', { class: 'nuovo-campo' }, nuovo, el('button', { type: 'button', onclick: aggiungi }, t('registra.aggiungi_campo'))));
+  return el('div', { class: 'blocco-tag' }, contenitore, el('div', { class: 'nuovo-campo' }, nuovo, el('button', { type: 'button', onclick: aggiungi }, `+ ${t('registra.aggiungi_campo')}`)));
 }

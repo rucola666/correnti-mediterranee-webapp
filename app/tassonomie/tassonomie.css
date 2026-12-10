@@ -4,8 +4,14 @@
 #lavoro { display: grid; gap: 24px; }
 .gruppo { display: grid; gap: 8px; }
 
-.quadranti { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 16px; align-items: start; }
-.quadrante { display: grid; gap: 10px; padding: 12px; }
+/* auto-fit: le colonne occupano sempre tutta la larghezza (3 su schermo largo, poi 2, poi 1); stessa altezza per riga */
+.quadranti { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 16px; align-items: stretch; }
+.quadrante { align-content: start; }
+.quadrante { display: flex; flex-direction: column; gap: 10px; padding: 12px; }
+/* il corpo si allunga fino in fondo: "Salva variante" sta alla stessa altezza in tutti i riquadri della riga */
+.quadrante > .corpo { flex: 1; display: flex; flex-direction: column; }
+.quadrante > .corpo > .cursori { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+.quadrante .alternative { margin-top: auto; padding-top: 8px; }
 .quadrante header { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .quadrante header select { max-width: 60%; }
 .tela { width: 100%; height: auto; display: block; border-radius: 2px; }
@@ -13,13 +19,16 @@ canvas.istogramma { width: 100%; height: 36px; display: block; }
 .cursori { display: grid; gap: 6px; }
 .cursore { display: grid; grid-template-columns: 8.5em minmax(0, 1fr) 4em; gap: 8px; align-items: center; }
 .cursore output { text-align: right; }
-.cursore .aiuto { grid-column: 1 / -1; margin-top: -4px; }
+.cursore[title] label { cursor: help; }
 .riga-opzioni { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 details > summary { cursor: pointer; }
 .alternative { display: grid; gap: 6px; }
+.salva-variante { min-height: 40px; }
+.varianti-salvate { margin: 0; }
+.interruttore { display: inline-flex; align-self: flex-start; align-items: center; gap: 8px; min-height: 32px; padding: 3px 14px 3px 10px; cursor: pointer; }
 .alternative li { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
 .alternative ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
-.alternative button { min-height: 28px; padding: 2px 10px; }
+.alternative li button { min-height: 28px; padding: 2px 10px; }
 
 .schede-lavoro { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 16px; align-items: stretch; }
 .scheda-lavoro { display: grid; gap: 10px; padding: 16px; align-content: start; }
@@ -57,3 +66,20 @@ details > summary { cursor: pointer; }
 .salva .azioni { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .ricetta { white-space: pre-wrap; max-height: 420px; overflow: auto; padding: 12px; margin: 8px 0 0; }
 .zona-rilascio.compatta { min-height: 0; padding: 10px 16px; grid-auto-flow: column; justify-content: start; }
+
+/* Inverti e menu del motore: stesso rettangolo, stessa altezza */
+.quadrante .riga-opzioni select, .quadrante .interruttore { min-height: 32px; height: 32px; }
+.quadrante .riga-opzioni select { padding: 3px 30px 3px 14px; }
+
+/* Rimozione dello sfondo: maschera a tutta altezza a sinistra, comandi a destra, pulsante in fondo a sinistra */
+.scheda-lavoro.sfondo { align-content: stretch; }
+.sfondo-layout { display: grid; grid-template-columns: minmax(140px, 0.8fr) minmax(0, 1fr); gap: 20px; min-height: 100%; }
+@media (width < 600px) { .sfondo-layout { grid-template-columns: 1fr; } .sfondo-layout > .posto-maschera { min-height: 180px; } }
+.sfondo-layout > .posto-maschera { position: relative; min-height: 160px; border-radius: var(--raggio); overflow: hidden; }
+.sfondo-layout > .posto-maschera > .tela-maschera { position: absolute; inset: 0; }
+.sfondo-layout > .posto-maschera > .tela-maschera canvas { width: 100%; height: 100%; object-fit: contain; }
+.sfondo-controlli { display: flex; flex-direction: column; gap: 10px; }
+.sfondo-controlli .interruttori { display: flex; flex-wrap: wrap; gap: 6px; }
+.sfondo-controlli .cursore { grid-template-columns: 6.5em minmax(0, 1fr) 2.5em; }
+.sfondo-controlli .azioni-scheda { margin-top: auto; padding-top: 6px; }
+.sfondo .interruttore { min-height: 32px; }
